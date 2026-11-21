@@ -7,10 +7,10 @@ Status: ready-for-agent
 
 **Blocked by:** None (can start immediately).
 
-- [ ] El usuario puede crear una regla mensual con un día y verla en Próximos.
-- [ ] La lista muestra descripción, cuenta, categoría, monto y próximo vencimiento.
-- [ ] El formulario rechaza cuenta o categoría inexistente, monto menor o igual a cero y primer vencimiento inválido.
-- [ ] El calendario mensual calcula el próximo vencimiento y está cubierto por tests unitarios.
-- [ ] El handler de creación está cubierto por tests, unitario o integración según su dependencia.
-- [ ] Existen la ruta, la entrada del sidebar y el estado vacío de la página.
-- [ ] No hay campo de moneda: se deriva de la cuenta.
+- [x] El usuario puede crear una regla mensual con un día y verla en Próximos.
+- [x] La lista muestra descripción, cuenta, categoría, monto y próximo vencimiento.
+- [x] El formulario rechaza cuenta o categoría inexistente, monto menor o igual a cero y primer vencimiento inválido.
+- [x] El calendario mensual calcula el próximo vencimiento y está cubierto por tests unitarios.
+- [x] El handler de creación está cubierto por tests, unitario o integración según su dependencia.
+- [x] Existen la ruta, la entrada del sidebar y el estado vacío de la página.
+- [x] No hay campo de moneda: se deriva de la cuenta.

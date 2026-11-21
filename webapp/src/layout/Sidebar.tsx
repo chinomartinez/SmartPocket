@@ -5,6 +5,7 @@ import {
   TagIcon,
   ChartBarIcon,
   Cog6ToothIcon,
+  CalendarDaysIcon,
 } from "@heroicons/react/24/outline";
 import { ArrowLeftRight, WalletCards } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
@@ -19,6 +20,7 @@ const menuItems = [
   { icon: HomeIcon, label: "Dashboard", path: ROUTES.DASHBOARD },
   { icon: BanknotesIcon, label: "Transacciones", path: ROUTES.TRANSACTIONS },
   { icon: ArrowLeftRight, label: "Transferencias", path: ROUTES.TRANSFERS },
+  { icon: CalendarDaysIcon, label: "Próximos", path: ROUTES.UPCOMING },
   { icon: CreditCardIcon, label: "Cuentas", path: ROUTES.ACCOUNTS },
   { icon: WalletCards, label: "Tarjetas de crédito", path: ROUTES.CREDIT_CARDS },
   { icon: TagIcon, label: "Categorías", path: ROUTES.CATEGORIES },

@@ -13,6 +13,7 @@ import { CreditCardsPage } from "@/features/credit-cards/CreditCardsPage";
 import { CategoriesPage } from "@/features/categories/CategoriesPage";
 import { TransactionsPage } from "@/features/transactions/TransactionsPage";
 import { TransfersPage } from "@/features/transfers/TransfersPage";
+import { RecurringTransactionsPage } from "@/features/recurring-transactions/RecurringTransactionsPage";
 import { TestErrors } from "@/components/TestErrors";
 import { ROUTES } from "./routes";
 import SmartPocketLayout from "@/layout/SmartPocketLayout";
@@ -39,6 +40,9 @@ export function AppRouter() {
 
           {/* Transfers - Gestión de Transferencias */}
           <Route path={ROUTES.TRANSFERS} element={<TransfersPage />} />
+
+          {/* Upcoming - Próximos pagos e ingresos recurrentes */}
+          <Route path={ROUTES.UPCOMING} element={<RecurringTransactionsPage />} />
 
           {/* Categories - Gestión de Categorías */}
           <Route path={ROUTES.CATEGORIES} element={<CategoriesPage />} />

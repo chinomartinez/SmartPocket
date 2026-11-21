@@ -11,6 +11,8 @@ namespace SmartPocket.WebApi.Setup
 
         public static void AddFeatures(this IServiceCollection services)
         {
+            services.AddSingleton(TimeProvider.System);
+
             services.AddFluentValidations();
             services.AddFeatureHandlers();
 

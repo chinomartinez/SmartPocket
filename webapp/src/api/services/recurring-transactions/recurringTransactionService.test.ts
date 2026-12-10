@@ -3,6 +3,9 @@ import type { ApiResponse } from "@/api/types";
 import { spApiClient } from "@/api/spApiClient";
 import { recurringTransactionService } from "./recurringTransactionService";
 import type {
+  RecurrencePatternRequest,
+  RecurrencePreviewResponse,
+  RecurringTransactionCreateCommand,
   RecurringTransactionCreateResponse,
   RecurringTransactionGetDTO,
 } from "./recurringTransactionTypes";
@@ -21,7 +24,13 @@ const recurringTransaction: RecurringTransactionGetDTO = {
   description: "Alquiler",
   isIncome: false,
   plannedAmount: 150000,
+  frequency: "Monthly",
+  interval: 1,
+  daysOfWeek: [],
+  daysOfMonth: [16],
   firstDueDate: "2026-08-16",
+  endDate: null,
+  occurrenceCount: null,
   nextDueDate: "2026-12-16",
   currency: { code: "ARS", name: "Peso argentino", symbol: "$" },
   account: { id: 1, name: "Caja", icon: { code: "wallet", colorHex: "#FFFFFF" } },
@@ -47,7 +56,7 @@ describe("recurringTransactionService", () => {
     expect(result).toEqual([recurringTransaction]);
   });
 
-  it("create envía la regla mensual y devuelve el id", async () => {
+  it("create envía la regla con su patrón y devuelve el id", async () => {
     // Arrange
     const created: RecurringTransactionCreateResponse = { id: 7 };
     const response: ApiResponse<RecurringTransactionCreateResponse> = {
@@ -58,13 +67,19 @@ describe("recurringTransactionService", () => {
     };
     vi.mocked(spApiClient.post).mockResolvedValue(response);
 
-    const command = {
+    const command: RecurringTransactionCreateCommand = {
       accountId: 1,
       categoryId: 2,
       isIncome: false,
       description: "Alquiler",
       plannedAmount: 150000,
+      frequency: "Weekly",
+      interval: 2,
+      daysOfWeek: [1, 3],
+      daysOfMonth: [],
       firstDueDate: "2026-12-16",
+      endDate: null,
+      occurrenceCount: 6,
     };
 
     // Act
@@ -73,5 +88,36 @@ describe("recurringTransactionService", () => {
     // Assert
     expect(spApiClient.post).toHaveBeenCalledWith("/recurringtransactions", command);
     expect(result).toEqual(created);
+  });
+
+  it("preview envía el patrón y devuelve las próximas fechas", async () => {
+    // Arrange
+    const preview: RecurrencePreviewResponse = {
+      dueDates: ["2026-12-15", "2027-01-01", "2027-01-15"],
+    };
+    const response: ApiResponse<RecurrencePreviewResponse> = {
+      data: preview,
+      status: 200,
+      statusText: "OK",
+      headers: {},
+    };
+    vi.mocked(spApiClient.post).mockResolvedValue(response);
+
+    const pattern: RecurrencePatternRequest = {
+      frequency: "Monthly",
+      interval: 1,
+      daysOfWeek: [],
+      daysOfMonth: [1, 15],
+      firstDueDate: "2026-12-01",
+      endDate: null,
+      occurrenceCount: null,
+    };
+
+    // Act
+    const result = await recurringTransactionService.preview(pattern);
+
+    // Assert
+    expect(spApiClient.post).toHaveBeenCalledWith("/recurringtransactions/preview", pattern);
+    expect(result).toEqual(["2026-12-15", "2027-01-01", "2027-01-15"]);
   });
 });

@@ -48,6 +48,10 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
                 Description = "Alquiler integración",
                 PlannedAmount = 150000,
                 FirstDueDate = new DateOnly(2030, 12, 16),
+                Frequency = RecurrenceFrequency.Monthly,
+                Interval = 3,
+                DaysOfMonth = [31, 16],
+                EndDate = new DateOnly(2031, 12, 31),
             };
 
             // Act
@@ -68,7 +72,12 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
                     x.Description,
                     x.PlannedAmount,
                     x.FirstDueDate,
-                    x.DayOfMonth,
+                    x.Frequency,
+                    x.Interval,
+                    x.DaysOfWeek,
+                    x.DaysOfMonth,
+                    x.EndDate,
+                    x.OccurrenceCount,
                 })
                 .FirstAsync(cancellationToken);
 
@@ -77,7 +86,12 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
             Assert.Equal(command.Description, persisted.Description);
             Assert.Equal(command.PlannedAmount, persisted.PlannedAmount);
             Assert.Equal(command.FirstDueDate, persisted.FirstDueDate);
-            Assert.Equal(16, persisted.DayOfMonth);
+            Assert.Equal(RecurrenceFrequency.Monthly, persisted.Frequency);
+            Assert.Equal(3, persisted.Interval);
+            Assert.Empty(persisted.DaysOfWeek);
+            Assert.Equal([16, 31], persisted.DaysOfMonth);
+            Assert.Equal(new DateOnly(2031, 12, 31), persisted.EndDate);
+            Assert.Null(persisted.OccurrenceCount);
         }
     }
 }

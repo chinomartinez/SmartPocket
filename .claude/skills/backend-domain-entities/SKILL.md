@@ -182,6 +182,24 @@ Ejemplo de forma:
 public readonly record struct DayRange(int StartDay, int EndDay);
 ```
 
+### Enums de dominio expuestos en la API
+
+Exponer un enum de dominio en un Command o DTO es una excepción, no la opción por defecto. Úsalo con criterio: hoy se acepta porque la API tiene un único cliente (el frontend del mismo repo) y el vocabulario de la API coincide con el del dominio (por ejemplo `CreditCardStatementStatus` o `RecurrenceFrequency`).
+
+> ⚠️ **Acopla el contrato de la API al dominio.** El enum se serializa como string en el JSON y, si se persiste con `HasConversion<string>()`, también en la base. Renombrar o eliminar un miembro rompe el frontend y los datos guardados sin error de compilación en el backend. Hoy el riesgo es bajo, pero puede dejar de serlo.
+
+Antes de exponer un enum de dominio, evalúa:
+
+- Si la API tendrá clientes externos o versionado: en ese caso, crea un enum o string propio en Features y mapéalo.
+- Si el vocabulario de la API debe diferir del dominio o el enum tiene miembros internos que el cliente no debe ver: no lo expongas.
+- Si se cumple alguna de estas condiciones para un enum ya expuesto, sepáralo en ese momento.
+
+Si lo expones:
+
+- Serializa como string con `[JsonConverter(typeof(JsonStringEnumConverter<T>))]` en la propiedad del Command/DTO, no en el enum de dominio.
+- Asigna valores numéricos explícitos y no reutilices un valor eliminado.
+- Antes de renombrar o eliminar un miembro, actualiza el tipo TypeScript (union de strings) del frontend y agrega una migración que convierta los valores persistidos.
+
 ## Configurar EF Core
 
 ### Crear la configuración
@@ -311,6 +329,7 @@ internal class Account_EntityConfig : IEntityTypeConfiguration<Account>
 - [ ] Las navegaciones y colecciones se inicializan para evitar estados nulos innecesarios en pruebas.
 - [ ] Existe constructor privado para EF Core cuando el constructor de dominio es complejo.
 - [ ] Los value objects usan `readonly record struct` cuando corresponde.
+- [ ] Exponer un enum de dominio en la API está justificado; si se expone, tiene valores explícitos y sus renombres actualizan el tipo TypeScript y los datos persistidos.
 - [ ] La configuración implementa `IEntityTypeConfiguration<T>`.
 - [ ] La configuración usa el sufijo `_EntityConfig` y está en Persistence.
 - [ ] No se duplican convenciones, filtros globales o timestamps comunes.

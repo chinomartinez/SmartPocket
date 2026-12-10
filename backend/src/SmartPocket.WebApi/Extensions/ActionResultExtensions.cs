@@ -13,11 +13,11 @@ namespace SmartPocket.WebApi.Extensions
         }
 
         internal static ActionResult<TValue> ToActionResult<T, E, TValue>(this ISimpleResult<T, E> result,
-            Func<T, TValue> factory)
+            Func<T, TValue> successFn)
         {
             return result.IsSuccess
-                ? new OkObjectResult(factory(result.Value))
-                : new BadRequestResult();
+                ? new OkObjectResult(successFn(result.Value))
+                : new BadRequestObjectResult(result.Error);
         }
 
         internal static ActionResult ToActionResult<E>(this ISimpleResult<E> result)

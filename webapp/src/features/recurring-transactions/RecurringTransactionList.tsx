@@ -1,6 +1,6 @@
 /**
  * Recurring Transaction List
- * Lista de reglas con su próximo vencimiento
+ * Lista de reglas con su patrón y próximo vencimiento
  */
 
 import { IconBox } from "@/components/iconBoxes/IconBox";
@@ -10,6 +10,7 @@ import { formatDateOnlyLabel } from "@/utils/dateHelpers";
 import { formatSignedCurrency } from "@/utils/formatters";
 import type { RecurringTransactionGetDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { ApiError } from "@/api/types";
+import { describeRecurrence } from "./recurrencePattern";
 
 interface RecurringTransactionListProps {
   recurringTransactions: RecurringTransactionGetDTO[];
@@ -92,6 +93,9 @@ export function RecurringTransactionList({
               <p className="mt-1 truncate text-xs text-text-quaternary">
                 {recurringTransaction.account.name} · {recurringTransaction.category.name}
               </p>
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                {describeRecurrence(recurringTransaction)}
+              </p>
             </div>
           </div>
 
@@ -110,7 +114,9 @@ export function RecurringTransactionList({
               )}
             </p>
             <p className="mt-1 whitespace-nowrap text-xs text-muted-foreground">
-              Próximo: {formatDateOnlyLabel(recurringTransaction.nextDueDate)}
+              {recurringTransaction.nextDueDate
+                ? `Próximo: ${formatDateOnlyLabel(recurringTransaction.nextDueDate)}`
+                : "Sin próximos vencimientos"}
             </p>
           </div>
         </div>

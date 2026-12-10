@@ -20,11 +20,11 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
             _fixture = fixture;
             _handler = new RecurringTransactionGetQueryHandler(
                 fixture.SmartPocketContext,
-                new FixedTimeProvider(Now));
+                TestUserClock.At(Now));
         }
 
         [Fact]
-        public async Task GetAll_WithMonthlyRules_ReturnsNextDueDateAccountAndCurrency()
+        public async Task GetAll_WithSeveralPatterns_ReturnsNextDueDateAccountAndCurrency()
         {
             var cancellationToken = TestContext.Current.CancellationToken;
 
@@ -49,7 +49,10 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
                 isIncome: false,
                 description: "Internet",
                 plannedAmount: 25000,
-                firstDueDate: new DateOnly(2026, 8, 16));
+                pattern: new RecurrencePattern(
+                    RecurrenceFrequency.Monthly,
+                    new DateOnly(2026, 8, 16),
+                    DaysOfMonth: [16]));
 
             var futureRule = new RecurringTransaction(
                 accountId: account.Id,
@@ -57,17 +60,44 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
                 isIncome: true,
                 description: "Sueldo",
                 plannedAmount: 800000,
-                firstDueDate: new DateOnly(2027, 1, 15));
+                pattern: new RecurrencePattern(
+                    RecurrenceFrequency.Monthly,
+                    new DateOnly(2027, 1, 15),
+                    DaysOfMonth: [15]));
+
+            // Lunes y jueves cada 2 semanas desde el lunes 2026-11-02: semanas del 2, 16 y 30 de noviembre
+            var weeklyRule = new RecurringTransaction(
+                accountId: account.Id,
+                categoryId: category.Id,
+                isIncome: false,
+                description: "Clases",
+                plannedAmount: 10000,
+                pattern: new RecurrencePattern(
+                    RecurrenceFrequency.Weekly,
+                    new DateOnly(2026, 11, 2),
+                    Interval: 2,
+                    DaysOfWeek: [DayOfWeek.Monday, DayOfWeek.Thursday]));
+
+            var endedOnce = new RecurringTransaction(
+                accountId: account.Id,
+                categoryId: category.Id,
+                isIncome: false,
+                description: "Patente",
+                plannedAmount: 50000,
+                pattern: new RecurrencePattern(RecurrenceFrequency.Once, new DateOnly(2026, 11, 10)));
 
             _fixture.SmartPocketContext.AddEntity(pastRule);
             _fixture.SmartPocketContext.AddEntity(futureRule);
+            _fixture.SmartPocketContext.AddEntity(weeklyRule);
+            _fixture.SmartPocketContext.AddEntity(endedOnce);
             await _fixture.SmartPocketContext.SaveChangesAsync(cancellationToken);
 
             // Act
             var result = await _handler.GetAll(cancellationToken);
 
             // Assert
-            Assert.Equal(2, result.Count);
+            Assert.Equal(4, result.Count);
+            Assert.Equal("Patente", result[^1].Description);
 
             var internet = result.First(x => x.Description == "Internet");
             Assert.Equal(new DateOnly(2026, 12, 16), internet.NextDueDate);
@@ -78,6 +108,15 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
             var salary = result.First(x => x.Description == "Sueldo");
             Assert.Equal(new DateOnly(2027, 1, 15), salary.NextDueDate);
             Assert.True(salary.IsIncome);
+
+            var classes = result.First(x => x.Description == "Clases");
+            Assert.Equal(new DateOnly(2026, 11, 30), classes.NextDueDate);
+            Assert.Equal(RecurrenceFrequency.Weekly, classes.Frequency);
+            Assert.Equal(2, classes.Interval);
+            Assert.Equal([DayOfWeek.Monday, DayOfWeek.Thursday], classes.DaysOfWeek);
+
+            var licensePlate = result.First(x => x.Description == "Patente");
+            Assert.Null(licensePlate.NextDueDate);
         }
     }
 }

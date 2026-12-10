@@ -1,14 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { recurringTransactionSchema } from "./recurringTransactionSchema";
+import {
+  recurringTransactionSchema,
+  type RecurringTransactionFormValues,
+} from "./recurringTransactionSchema";
 
-const validValues = {
+const validValues: RecurringTransactionFormValues = {
   isIncome: false,
   description: "Alquiler",
   accountId: 1,
   categoryId: 2,
   plannedAmount: 150000,
+  frequency: "Monthly",
+  interval: 1,
+  daysOfWeek: [],
+  daysOfMonth: [16],
   firstDueDate: "2026-12-16",
+  endType: "never",
+  endDate: "",
+  occurrenceCount: 1,
 };
+
+function issuePaths(values: Partial<RecurringTransactionFormValues>) {
+  const result = recurringTransactionSchema.safeParse({ ...validValues, ...values });
+  return result.error?.issues.map((issue) => issue.path.join(".")) ?? [];
+}
 
 describe("recurringTransactionSchema", () => {
   it("acepta una regla mensual válida", () => {
@@ -96,4 +111,112 @@ describe("recurringTransactionSchema", () => {
       expect(result.error?.issues[0]?.path).toEqual(["firstDueDate"]);
     },
   );
+
+  it.each<[string, Partial<RecurringTransactionFormValues>]>([
+    ["única", { frequency: "Once", daysOfMonth: [] }],
+    ["diaria cada 10 días", { frequency: "Daily", interval: 10, daysOfMonth: [] }],
+    [
+      "semanal con varios días",
+      { frequency: "Weekly", interval: 2, daysOfWeek: [1, 3, 5], daysOfMonth: [] },
+    ],
+    ["mensual el 1 y 15", { daysOfMonth: [1, 15], firstDueDate: "2026-12-15" }],
+    ["mensual el 31 en febrero", { daysOfMonth: [31], firstDueDate: "2027-02-28" }],
+    ["anual", { frequency: "Yearly", daysOfMonth: [] }],
+    ["con fin por fecha igual al inicio", { endType: "date", endDate: "2026-12-16" }],
+    ["con fin por cantidad", { endType: "count", occurrenceCount: 12 }],
+  ])("acepta un patrón %s", (_label, values) => {
+    // Act
+    const paths = issuePaths(values);
+
+    // Assert
+    expect(paths).toEqual([]);
+  });
+
+  it.each([0, -1, 1.5, 100])("rechaza el intervalo %s", (interval) => {
+    // Act
+    const paths = issuePaths({ interval });
+
+    // Assert
+    expect(paths).toEqual(["interval"]);
+  });
+
+  it("rechaza una semanal sin días", () => {
+    // Act
+    const paths = issuePaths({ frequency: "Weekly", daysOfWeek: [], daysOfMonth: [] });
+
+    // Assert
+    expect(paths).toEqual(["daysOfWeek"]);
+  });
+
+  it("rechaza una mensual sin días", () => {
+    // Act
+    const paths = issuePaths({ daysOfMonth: [] });
+
+    // Assert
+    expect(paths).toEqual(["daysOfMonth"]);
+  });
+
+  it.each([0, 32])("rechaza el día del mes %s", (day) => {
+    // Act
+    const paths = issuePaths({ daysOfMonth: [16, day] });
+
+    // Assert
+    expect(paths).toContain("daysOfMonth.1");
+  });
+
+  it("rechaza un primer vencimiento que no cae en los días de la semana elegidos", () => {
+    // Act: 2026-12-16 es miércoles
+    const paths = issuePaths({ frequency: "Weekly", daysOfWeek: [1, 5], daysOfMonth: [] });
+
+    // Assert
+    expect(paths).toEqual(["firstDueDate"]);
+  });
+
+  it("rechaza un primer vencimiento que no cae en los días del mes elegidos", () => {
+    // Act
+    const paths = issuePaths({ daysOfMonth: [1, 15] });
+
+    // Assert
+    expect(paths).toEqual(["firstDueDate"]);
+  });
+
+  it("rechaza un fin por fecha anterior al primer vencimiento", () => {
+    // Act
+    const paths = issuePaths({ endType: "date", endDate: "2026-12-15" });
+
+    // Assert
+    expect(paths).toEqual(["endDate"]);
+  });
+
+  it.each(["", "2026-02-30"])("rechaza el fin por fecha %s", (endDate) => {
+    // Act
+    const paths = issuePaths({ endType: "date", endDate });
+
+    // Assert
+    expect(paths).toEqual(["endDate"]);
+  });
+
+  it.each([0, -1, 2.5, 1001])("rechaza el fin por cantidad %s", (occurrenceCount) => {
+    // Act
+    const paths = issuePaths({ endType: "count", occurrenceCount });
+
+    // Assert
+    expect(paths).toEqual(["occurrenceCount"]);
+  });
+
+  it("rechaza un fin en la frecuencia única", () => {
+    // Act
+    const paths = issuePaths({ frequency: "Once", daysOfMonth: [], endType: "count" });
+
+    // Assert
+    expect(paths).toEqual(["endType"]);
+  });
+
+  it("ignora el fin por fecha cuando el fin es por cantidad", () => {
+    // Act
+    const paths = issuePaths({ endType: "count", endDate: "inválida", occurrenceCount: 3 });
+
+    // Assert
+    expect(paths).toEqual([]);
+  });
 });

@@ -414,16 +414,32 @@ namespace SmartPocket.Persistence.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValueSql("datetime('now', 'utc')");
 
-                    b.Property<int>("DayOfMonth")
-                        .HasColumnType("INTEGER");
+                    b.PrimitiveCollection<string>("DaysOfMonth")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("DaysOfWeek")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly>("FirstDueDate")
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Interval")
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("INTEGER");
@@ -435,6 +451,9 @@ namespace SmartPocket.Persistence.Migrations
                         .ValueGeneratedOnUpdate()
                         .HasColumnType("TEXT")
                         .HasDefaultValueSql("datetime('now', 'utc')");
+
+                    b.Property<int?>("OccurrenceCount")
+                        .HasColumnType("INTEGER");
 
                     b.Property<decimal>("PlannedAmount")
                         .HasPrecision(18, 2)

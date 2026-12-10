@@ -2,6 +2,8 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using SmartPocket.Domain.Accounts;
 using SmartPocket.Domain.Transactions;
+using SmartPocket.Features.RecurringTransactions.Shared;
+using SmartPocket.Features.Shared.Clock;
 using SmartPocket.Features.Shared.Validators;
 using SmartPocket.Persistence;
 
@@ -11,9 +13,9 @@ namespace SmartPocket.Features.RecurringTransactions.Create
     {
         public RecurringTransactionCreateCommandValidator(
             ISmartPocketContext context,
-            TimeProvider timeProvider)
+            UserClock userClock)
         {
-            var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+            var today = userClock.Today();
             var earliestAllowedDate = today.AddMonths(-12);
 
             RuleFor(x => x.AccountId)
@@ -31,11 +33,11 @@ namespace SmartPocket.Features.RecurringTransactions.Create
                 .GreaterThan(0);
 
             RuleFor(x => x.FirstDueDate)
-                .CascadeStop()
-                .Must(date => date != default)
-                .WithMessage("El primer vencimiento debe ser una fecha válida.")
                 .Must(date => date >= earliestAllowedDate)
-                .WithMessage("El primer vencimiento no puede ser anterior a 12 meses.");
+                .WithMessage("El primer vencimiento no puede ser anterior a 12 meses.")
+                .When(x => x.FirstDueDate != default);
+
+            Include(new RecurrencePatternValidator<RecurringTransactionCreateCommand>());
         }
     }
 }

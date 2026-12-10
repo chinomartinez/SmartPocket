@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using SmartPocket.Features.Abstractions.Handlers;
 using SmartPocket.Features.CreditCardStatements.Suggestions;
+using SmartPocket.Features.Shared.Clock;
 using System.Reflection;
 
 namespace SmartPocket.WebApi.Setup
@@ -9,9 +10,14 @@ namespace SmartPocket.WebApi.Setup
     {
         public static Assembly FeatureAssembly => Assembly.Load("SmartPocket.Features");
 
-        public static void AddFeatures(this IServiceCollection services)
+        public static void AddFeatures(this IServiceCollection services, IConfiguration? configuration = null)
         {
             services.AddSingleton(TimeProvider.System);
+
+            var userClockOptions = configuration?.GetSection(UserClockOptions.SectionName).Get<UserClockOptions>()
+                ?? new UserClockOptions();
+            services.AddSingleton(userClockOptions);
+            services.AddSingleton<UserClock>();
 
             services.AddFluentValidations();
             services.AddFeatureHandlers();

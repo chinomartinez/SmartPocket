@@ -30,7 +30,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
         }
 
         [Fact]
-        public async Task Create_WithValidCommand_PersistsMonthlyRuleFromFirstDueDate()
+        public async Task Create_WithValidCommand_PersistsRuleWithItsPattern()
         {
             var cancellationToken = TestContext.Current.CancellationToken;
 
@@ -40,7 +40,12 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
                 context,
                 new InlineValidator<RecurringTransactionCreateCommand>());
 
-            var command = CreateCommand(firstDueDate: new DateOnly(2026, 12, 16));
+            // 2026-12-16 es miércoles
+            var command = CreateCommand();
+            command.Frequency = RecurrenceFrequency.Weekly;
+            command.Interval = 2;
+            command.DaysOfWeek = [DayOfWeek.Friday, DayOfWeek.Wednesday, DayOfWeek.Friday];
+            command.OccurrenceCount = 6;
 
             // Act
             var result = await handler.Create(command, cancellationToken);
@@ -55,12 +60,16 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
             Assert.Equal(command.Description, recurring.Description);
             Assert.Equal(command.PlannedAmount, recurring.PlannedAmount);
             Assert.Equal(new DateOnly(2026, 12, 16), recurring.FirstDueDate);
-            Assert.Equal(16, recurring.DayOfMonth);
+            Assert.Equal(RecurrenceFrequency.Weekly, recurring.Frequency);
+            Assert.Equal(2, recurring.Interval);
+            Assert.Equal([DayOfWeek.Wednesday, DayOfWeek.Friday], recurring.DaysOfWeek);
+            Assert.Empty(recurring.DaysOfMonth);
+            Assert.Null(recurring.EndDate);
+            Assert.Equal(6, recurring.OccurrenceCount);
             Assert.Equal(recurring.Id, result.Value.Id);
         }
 
-        private static RecurringTransactionCreateCommand CreateCommand(
-            DateOnly? firstDueDate = null)
+        private static RecurringTransactionCreateCommand CreateCommand()
         {
             return new RecurringTransactionCreateCommand
             {
@@ -69,7 +78,9 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
                 IsIncome = false,
                 Description = "Alquiler",
                 PlannedAmount = 150000,
-                FirstDueDate = firstDueDate ?? new DateOnly(2026, 12, 16),
+                FirstDueDate = new DateOnly(2026, 12, 16),
+                Frequency = RecurrenceFrequency.Monthly,
+                DaysOfMonth = [16],
             };
         }
     }

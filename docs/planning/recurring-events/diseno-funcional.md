@@ -269,12 +269,12 @@ Transiciones:
 - Descripción, cuenta, categoría, monto planificado.
 - Frecuencia (Única vez / Diaria / Semanal / Mensual / Anual) + "Cada N" (oculto en única).
 - Días de la semana (semanal): siete toggles, con el del primer vencimiento preseleccionado.
-- Días del mes (mensual): grilla del 1 al 31, con el del primer vencimiento preseleccionado.
+- Días del mes (mensual): chips con los días elegidos (cada uno se quita con una ×) y un selector "+ Agregar día" con los días restantes del 1 al 31, con el del primer vencimiento preseleccionado.
 - Primer vencimiento.
 - Fin: "Nunca" / "Hasta una fecha" / "Después de N veces" (oculto en única).
 - **Autoconfirmación**: toggle con la leyenda "Se confirmará automáticamente el día del vencimiento".
 - Preview de las próximas 3 ocurrencias y aviso de vencimientos pasados que se materializarán.
-- Si el primer vencimiento no cae en un día elegido, error en línea y no deja guardar.
+- Si el primer vencimiento no cae en un día elegido, error en línea y no deja guardar. Mientras el patrón no sea válido, el preview muestra el motivo en lugar de las fechas.
 - Validación con Zod; errores de API con `useFormErrorHandler`.
 
 ### 7.3 Diálogo de confirmación

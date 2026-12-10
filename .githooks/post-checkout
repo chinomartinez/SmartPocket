@@ -1,0 +1,41 @@
+#!/bin/sh
+# Prepara la worktree nueva después de `git worktree add`.
+#
+# Argumentos de post-checkout: $1 = HEAD anterior, $2 = HEAD nuevo, $3 = 1 si cambió de rama.
+# En `git worktree add` el HEAD anterior es el hash nulo; en un checkout normal de rama no,
+# así que en ese caso el hook no hace nada.
+#
+# Se activa una vez por clon con: git config core.hooksPath .githooks
+
+NULL_SHA=0000000000000000000000000000000000000000
+
+if [ "$1" != "$NULL_SHA" ]; then
+    exit 0
+fi
+
+hook_dir=$(cd "$(dirname "$0")" && pwd)
+script="$hook_dir/../scripts/setup-worktree.ps1"
+
+if [ ! -f "$script" ]; then
+    echo "post-checkout: no se encontró $script; se omite la preparación de la worktree." >&2
+    exit 0
+fi
+
+if command -v cygpath >/dev/null 2>&1; then
+    script=$(cygpath -w "$script")
+fi
+
+if command -v pwsh >/dev/null 2>&1; then
+    powershell_cmd=pwsh
+else
+    powershell_cmd=powershell.exe
+fi
+
+# El código de salida del hook pasa a ser el de `git worktree add`: si el script falla,
+# la worktree ya está creada, así que solo se avisa.
+if ! "$powershell_cmd" -NoProfile -ExecutionPolicy Bypass -File "$script"; then
+    echo "post-checkout: setup-worktree.ps1 falló. Correlo a mano desde la raíz de la worktree:" >&2
+    echo "    powershell -ExecutionPolicy Bypass -File scripts/setup-worktree.ps1" >&2
+fi
+
+exit 0

@@ -38,9 +38,31 @@ dotnet run --project SmartPocket.WebApi/SmartPocket.WebApi.csproj
 
 ## Local Integration
 
-- `webapp/.env.local` sets `VITE_API_BASE_URL=http://localhost:5261/api`; keep this aligned with the HTTP profile in `backend/src/SmartPocket.WebApi/Properties/launchSettings.json`.
+- `webapp/.env.development` (committed) sets `VITE_API_BASE_URL=http://localhost:5261/api`; keep this aligned with the HTTP profile in `backend/src/SmartPocket.WebApi/Properties/launchSettings.json`. It contains no secrets, so every clone or worktree works without copying env files.
+- Use `webapp/.env.local` or `webapp/.env.development.local` (git-ignored) only for personal overrides; never put secrets in `.env.development`.
 - Vite proxies `/api` using `VITE_API_BASE_URL`, falling back to `http://localhost:5000`; do not rely on the fallback when using the default .NET launch profile.
 - The backend applies `/api` as its path base, so frontend service URLs are relative to `/api` and must match the existing REST routes.
+
+## Local Database And Worktrees
+
+- The connection string lives in the `SmartPocket.WebApi` user secrets (shared by every worktree): `Data Source=../../db/smartpocket_lite.db;Mode=ReadWriteCreate;Cache=Shared;Pooling=True;`. `backend/db/*.db*` is git-ignored, so each worktree has its own database.
+- SQLite resolves the relative `Data Source` against the process working directory. `dotnet run --project` and `dotnet ef` both use the startup project folder as working directory, and `SmartPocket.WebApi/` and `SmartPocket.Persistence/` sit at the same depth, so `../../db/` always points to `backend/db/` of the current worktree. Running the compiled executable from another folder would point elsewhere. Production should pass an absolute path through `ConnectionStrings__SmartPocketContext`.
+- The API fails at startup when the connection string is missing or empty (the checked-in `appsettings.json` defines it as `""`).
+- `SmartPocketContextDesignTimeFactory` serves `dotnet ef`: it reads the same user secrets (and `ConnectionStrings__SmartPocketContext`) and shares the context configuration with the API, so no `--startup-project` is needed. Run from `backend/src/`:
+
+```text
+dotnet ef migrations list --project SmartPocket.Persistence
+dotnet ef migrations add <Name> --project SmartPocket.Persistence
+dotnet ef database update --project SmartPocket.Persistence
+```
+
+- Migrations are applied by hand in each worktree; nothing runs `database update` automatically.
+- Enable the repository hooks once per clone: `git config core.hooksPath .githooks`. After `git worktree add`, `.githooks/post-checkout` runs `scripts/setup-worktree.ps1` (only for a new worktree, not for a normal branch checkout).
+- `scripts/setup-worktree.ps1` finds the main worktree with `git worktree list --porcelain`, copies its `backend/db/smartpocket_lite.db` into the current worktree (skipped if a database already exists unless `-Force`), and runs `pnpm install` in `webapp/` (skip with `-SkipInstall`). With `sqlite3` installed (`winget install SQLite.SQLite`) the copy uses `VACUUM INTO` and is consistent even while the main API is running; without it the `.db` and `-wal` files are copied and the main API should be stopped first. Run it by hand from the worktree root:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts/setup-worktree.ps1 [-Force] [-SkipInstall]
+```
 
 ## Architecture Rules
 

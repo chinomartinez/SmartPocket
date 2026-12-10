@@ -1,6 +1,7 @@
 using FluentValidation.TestHelper;
 using SmartPocket.Domain.Accounts;
 using SmartPocket.Domain;
+using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Domain.Transactions;
 using SmartPocket.Features.RecurringTransactions.Create;
 using SmartPocket.Tests.Infrastructures;
@@ -135,6 +136,259 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
             result.ShouldHaveValidationErrorFor(x => x.FirstDueDate);
         }
 
+        [Theory]
+        [MemberData(nameof(ValidPatterns))]
+        public async Task Validate_WithValidPattern_ReturnsNoErrors(RecurringTransactionCreateCommand command)
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(command, cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldNotHaveAnyValidationErrors();
+        }
+
+        public static TheoryData<RecurringTransactionCreateCommand> ValidPatterns() => new()
+        {
+            CreateCommand(frequency: RecurrenceFrequency.Once, daysOfMonth: []),
+            CreateCommand(frequency: RecurrenceFrequency.Daily, interval: 10, daysOfMonth: [], occurrenceCount: 5),
+            CreateCommand(
+                frequency: RecurrenceFrequency.Weekly,
+                interval: 2,
+                daysOfMonth: [],
+                daysOfWeek: [DayOfWeek.Monday, DayOfWeek.Wednesday],
+                firstDueDate: new DateOnly(2026, 12, 16)),
+            CreateCommand(daysOfMonth: [1, 16], endDate: new DateOnly(2027, 6, 1)),
+            CreateCommand(daysOfMonth: [31], firstDueDate: new DateOnly(2027, 2, 28)),
+            CreateCommand(frequency: RecurrenceFrequency.Yearly, daysOfMonth: [], endDate: new DateOnly(2026, 12, 16)),
+        };
+
+        [Fact]
+        public async Task Validate_WithUnknownFrequency_ReturnsErrorForFrequency()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(
+                CreateCommand(frequency: (RecurrenceFrequency)0),
+                cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldHaveValidationErrorFor(x => x.Frequency);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-1)]
+        [InlineData(100)]
+        public async Task Validate_WithIntervalOutOfRange_ReturnsErrorForInterval(int interval)
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(
+                CreateCommand(interval: interval),
+                cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldHaveValidationErrorFor(x => x.Interval);
+        }
+
+        [Fact]
+        public async Task Validate_WithWeeklyWithoutDays_ReturnsErrorForDaysOfWeek()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(
+                CreateCommand(frequency: RecurrenceFrequency.Weekly, daysOfMonth: [], daysOfWeek: []),
+                cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldHaveValidationErrorFor(x => x.DaysOfWeek);
+        }
+
+        [Fact]
+        public async Task Validate_WithDaysOfWeekOnMonthly_ReturnsErrorForDaysOfWeek()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(
+                CreateCommand(daysOfWeek: [DayOfWeek.Wednesday]),
+                cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldHaveValidationErrorFor(x => x.DaysOfWeek);
+        }
+
+        [Theory]
+        [InlineData(new int[0])]
+        [InlineData(new[] { 0, 16 })]
+        [InlineData(new[] { 16, 32 })]
+        public async Task Validate_WithInvalidDaysOfMonth_ReturnsErrorForDaysOfMonth(int[] daysOfMonth)
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(
+                CreateCommand(daysOfMonth: [.. daysOfMonth]),
+                cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldHaveValidationErrorFor(x => x.DaysOfMonth);
+        }
+
+        [Fact]
+        public async Task Validate_WithDaysOfMonthOnYearly_ReturnsErrorForDaysOfMonth()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(
+                CreateCommand(frequency: RecurrenceFrequency.Yearly, daysOfMonth: [16]),
+                cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldHaveValidationErrorFor(x => x.DaysOfMonth);
+        }
+
+        [Fact]
+        public async Task Validate_WhenFirstDueDateIsNotAChosenWeekDay_ReturnsErrorForFirstDueDate()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: 2026-12-16 es miércoles
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(
+                CreateCommand(
+                    frequency: RecurrenceFrequency.Weekly,
+                    daysOfMonth: [],
+                    daysOfWeek: [DayOfWeek.Monday, DayOfWeek.Friday]),
+                cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldHaveValidationErrorFor(x => x.FirstDueDate);
+        }
+
+        [Fact]
+        public async Task Validate_WhenFirstDueDateIsNotAChosenMonthDay_ReturnsErrorForFirstDueDate()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(
+                CreateCommand(daysOfMonth: [1, 15]),
+                cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldHaveValidationErrorFor(x => x.FirstDueDate);
+        }
+
+        [Fact]
+        public async Task Validate_WithEndDateBeforeFirstDueDate_ReturnsErrorForEndDate()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(
+                CreateCommand(endDate: new DateOnly(2026, 12, 15)),
+                cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldHaveValidationErrorFor(x => x.EndDate);
+        }
+
+        [Fact]
+        public async Task Validate_WithEndDateAndOccurrenceCount_ReturnsErrorForEndDate()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(
+                CreateCommand(endDate: new DateOnly(2027, 6, 1), occurrenceCount: 3),
+                cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldHaveValidationErrorFor(x => x.EndDate);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-1)]
+        [InlineData(1001)]
+        public async Task Validate_WithOccurrenceCountOutOfRange_ReturnsErrorForOccurrenceCount(int occurrenceCount)
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(
+                CreateCommand(occurrenceCount: occurrenceCount),
+                cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldHaveValidationErrorFor(x => x.OccurrenceCount);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Validate_WithEndOnOnce_ReturnsErrorForTheEnd(bool byDate)
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var validator = CreateValidator();
+            var command = byDate
+                ? CreateCommand(frequency: RecurrenceFrequency.Once, daysOfMonth: [], endDate: new DateOnly(2027, 1, 1))
+                : CreateCommand(frequency: RecurrenceFrequency.Once, daysOfMonth: [], occurrenceCount: 1);
+
+            // Act
+            var result = await validator.TestValidateAsync(command, cancellationToken: cancellationToken);
+
+            // Assert
+            if (byDate)
+                result.ShouldHaveValidationErrorFor(x => x.EndDate);
+            else
+                result.ShouldHaveValidationErrorFor(x => x.OccurrenceCount);
+        }
+
         private static RecurringTransactionCreateCommandValidator CreateValidator()
         {
             var account = AccountTestData.Create(id: 1);
@@ -149,7 +403,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
 
             return new RecurringTransactionCreateCommandValidator(
                 context,
-                new FixedTimeProvider(Now));
+                TestUserClock.At(Now));
         }
 
         private static RecurringTransactionCreateCommand CreateCommand(
@@ -157,7 +411,13 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
             int categoryId = 2,
             string description = "Alquiler",
             decimal plannedAmount = 150000,
-            DateOnly? firstDueDate = null)
+            DateOnly? firstDueDate = null,
+            RecurrenceFrequency frequency = RecurrenceFrequency.Monthly,
+            int interval = 1,
+            List<DayOfWeek>? daysOfWeek = null,
+            List<int>? daysOfMonth = null,
+            DateOnly? endDate = null,
+            int? occurrenceCount = null)
         {
             return new RecurringTransactionCreateCommand
             {
@@ -167,6 +427,12 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
                 Description = description,
                 PlannedAmount = plannedAmount,
                 FirstDueDate = firstDueDate ?? new DateOnly(2026, 12, 16),
+                Frequency = frequency,
+                Interval = interval,
+                DaysOfWeek = daysOfWeek ?? [],
+                DaysOfMonth = daysOfMonth ?? [16],
+                EndDate = endDate,
+                OccurrenceCount = occurrenceCount,
             };
         }
     }

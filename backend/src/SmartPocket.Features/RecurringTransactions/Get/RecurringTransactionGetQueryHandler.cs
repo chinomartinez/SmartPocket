@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Features.Abstractions.Handlers;
 using SmartPocket.Features.Currencies;
+using SmartPocket.Features.Shared.Clock;
 using SmartPocket.Features.Shared.Icons;
 using SmartPocket.Persistence;
 
@@ -10,19 +11,19 @@ namespace SmartPocket.Features.RecurringTransactions.Get
     public class RecurringTransactionGetQueryHandler : IHandler
     {
         private readonly ISmartPocketContext _smartPocketContext;
-        private readonly TimeProvider _timeProvider;
+        private readonly UserClock _userClock;
 
         public RecurringTransactionGetQueryHandler(
             ISmartPocketContext smartPocketContext,
-            TimeProvider timeProvider)
+            UserClock userClock)
         {
             _smartPocketContext = smartPocketContext;
-            _timeProvider = timeProvider;
+            _userClock = userClock;
         }
 
         public async Task<List<RecurringTransactionGetDTO>> GetAll(CancellationToken cancellationToken)
         {
-            var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+            var today = _userClock.Today();
 
             var rules = await _smartPocketContext.Query<RecurringTransaction>()
                 .Select(x => new
@@ -31,8 +32,13 @@ namespace SmartPocket.Features.RecurringTransactions.Get
                     x.Description,
                     x.IsIncome,
                     x.PlannedAmount,
+                    x.Frequency,
+                    x.Interval,
+                    x.DaysOfWeek,
+                    x.DaysOfMonth,
                     x.FirstDueDate,
-                    x.DayOfMonth,
+                    x.EndDate,
+                    x.OccurrenceCount,
                     Account = new
                     {
                         x.AccountId,
@@ -64,8 +70,23 @@ namespace SmartPocket.Features.RecurringTransactions.Get
                     Description = x.Description,
                     IsIncome = x.IsIncome,
                     PlannedAmount = x.PlannedAmount,
+                    Frequency = x.Frequency,
+                    Interval = x.Interval,
+                    DaysOfWeek = x.DaysOfWeek,
+                    DaysOfMonth = x.DaysOfMonth,
                     FirstDueDate = x.FirstDueDate,
-                    NextDueDate = RecurrenceCalendar.NextMonthlyDueDate(x.FirstDueDate, x.DayOfMonth, today),
+                    EndDate = x.EndDate,
+                    OccurrenceCount = x.OccurrenceCount,
+                    NextDueDate = RecurrenceCalendar.NextDueDate(
+                        new RecurrencePattern(
+                            x.Frequency,
+                            x.FirstDueDate,
+                            x.Interval,
+                            x.DaysOfWeek,
+                            x.DaysOfMonth,
+                            x.EndDate,
+                            x.OccurrenceCount),
+                        today),
                     Currency = CurrencyItemDTOMapper.GetByCode(x.Account.CurrencyCode),
                     Account = new()
                     {
@@ -88,7 +109,9 @@ namespace SmartPocket.Features.RecurringTransactions.Get
                         },
                     },
                 })
-                .OrderBy(x => x.NextDueDate)
+                // Las reglas sin próximo vencimiento van al final.
+                .OrderBy(x => x.NextDueDate is null)
+                .ThenBy(x => x.NextDueDate)
                 .ThenBy(x => x.Description)
                 .ToList();
         }

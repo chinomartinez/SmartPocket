@@ -19,7 +19,18 @@ namespace SmartPocket.Persistence.EntityConfigurations.RecurringTransactions
                 .IsNumeric()
                 .IsRequired();
 
-            builder.Property(x => x.DayOfMonth)
+            builder.Property(x => x.Frequency)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            builder.Property(x => x.Interval)
+                .IsRequired();
+
+            builder.PrimitiveCollection(x => x.DaysOfWeek)
+                .IsRequired();
+
+            builder.PrimitiveCollection(x => x.DaysOfMonth)
                 .IsRequired();
 
             builder.Property(x => x.FirstDueDate)

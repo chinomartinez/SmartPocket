@@ -1,6 +1,6 @@
 /**
  * Recurring Transaction Form Modal
- * Modal para crear una regla mensual con validación dual (client + server)
+ * Modal para crear una regla recurrente con validación dual (client + server)
  */
 
 import { useForm } from "react-hook-form";
@@ -9,9 +9,13 @@ import { useCreateRecurringTransaction } from "@/api/services/recurring-transact
 import { useAccounts } from "@/api/services/accounts/useAccounts";
 import { useCategories } from "@/api/services/categories/useCategories";
 import {
+  recurrencePatternSchema,
   recurringTransactionSchema,
   type RecurringTransactionFormValues,
 } from "./recurringTransactionSchema";
+import { getDayOfMonth, getWeekDay, toRecurrencePatternRequest } from "./recurrencePattern";
+import { RecurrencePatternFields } from "./RecurrencePatternFields";
+import { RecurrencePreview } from "./RecurrencePreview";
 import { useFormErrorHandler } from "@/hooks/useFormErrorHandler";
 import type { ApiError } from "@/api/types";
 import {
@@ -38,10 +42,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Calendar } from "lucide-react";
 import { IconBox } from "@/components/iconBoxes/IconBox";
 import { ErrorAlert } from "@/components/ErrorAlert";
-import { isValidDateOnly, todayDateOnly } from "@/utils/dateHelpers";
+import { todayDateOnly } from "@/utils/dateHelpers";
 import { getNumericInputChangeValue, getNumericInputValue } from "@/utils/numericInput";
 
 interface RecurringTransactionFormModalProps {
@@ -50,13 +53,22 @@ interface RecurringTransactionFormModalProps {
 }
 
 function getCreateValues(principalAccountId?: number): RecurringTransactionFormValues {
+  const firstDueDate = todayDateOnly();
+
   return {
     isIncome: false,
     description: "",
     accountId: principalAccountId ?? 0,
     categoryId: 0,
     plannedAmount: 0,
-    firstDueDate: todayDateOnly(),
+    frequency: "Monthly",
+    interval: 1,
+    daysOfWeek: [getWeekDay(firstDueDate)],
+    daysOfMonth: [getDayOfMonth(firstDueDate)],
+    firstDueDate,
+    endType: "never",
+    endDate: "",
+    occurrenceCount: undefined,
   };
 }
 
@@ -76,7 +88,15 @@ export function RecurringTransactionFormModal({
   });
 
   const isIncome = form.watch("isIncome");
-  const firstDueDate = form.watch("firstDueDate");
+
+  // El preview solo se pide con un patrón válido; si no, muestra el primer motivo
+  const patternResult = recurrencePatternSchema.safeParse(form.watch());
+  const previewPattern = patternResult.success
+    ? toRecurrencePatternRequest(patternResult.data)
+    : null;
+  const previewInvalidReason = patternResult.success
+    ? undefined
+    : patternResult.error.issues[0]?.message;
 
   const { data: categories = [], isLoading: categoriesLoading } = useCategories(isIncome);
 
@@ -103,7 +123,7 @@ export function RecurringTransactionFormModal({
         isIncome: data.isIncome,
         description: data.description,
         plannedAmount: data.plannedAmount,
-        firstDueDate: data.firstDueDate,
+        ...toRecurrencePatternRequest(data),
       },
       {
         onSuccess: () => handleOpenChange(false),
@@ -114,7 +134,6 @@ export function RecurringTransactionFormModal({
 
   const isSubmitting = createMutation.isPending;
   const apiError = createMutation.error as ApiError | null;
-  const dueDay = isValidDateOnly(firstDueDate) ? Number(firstDueDate.slice(8, 10)) : null;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -125,7 +144,8 @@ export function RecurringTransactionFormModal({
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4">
+            {/* Scroll sin barra visible, como el carrusel de tarjetas */}
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {apiError && <ErrorAlert error={apiError} />}
 
               {/* Tipo */}
@@ -286,31 +306,9 @@ export function RecurringTransactionFormModal({
                 )}
               />
 
-              {/* Primer vencimiento */}
-              <FormField
-                control={form.control}
-                name="firstDueDate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Primer vencimiento
-                    </FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input type="date" {...field} className="pr-10" />
-                        <Calendar className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <RecurrencePatternFields form={form} />
 
-              {dueDay !== null && (
-                <p className="text-xs text-text-quaternary">
-                  Se repetirá todos los meses el día {dueDay}.
-                </p>
-              )}
+              <RecurrencePreview pattern={previewPattern} invalidReason={previewInvalidReason} />
             </div>
 
             <DialogFooter className="shrink-0 flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">

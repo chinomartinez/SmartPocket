@@ -3,6 +3,8 @@
  * Servicio para gestión de reglas de transacciones recurrentes
  */
 import type {
+  RecurrencePatternRequest,
+  RecurrencePreviewResponse,
   RecurringTransactionCreateCommand,
   RecurringTransactionCreateResponse,
   RecurringTransactionGetDTO,
@@ -21,10 +23,21 @@ export const recurringTransactionService = {
   },
 
   /**
-   * Crear una regla mensual
+   * Crear una regla con su patrón de recurrencia
    */
   create: async (data: RecurringTransactionCreateCommand) => {
     const response = await spApiClient.post<RecurringTransactionCreateResponse>(BASE_PATH, data);
     return response.data;
+  },
+
+  /**
+   * Calcular las próximas fechas de un patrón sin persistir
+   */
+  preview: async (data: RecurrencePatternRequest) => {
+    const response = await spApiClient.post<RecurrencePreviewResponse>(
+      `${BASE_PATH}/preview`,
+      data,
+    );
+    return response.data.dueDates;
   },
 };

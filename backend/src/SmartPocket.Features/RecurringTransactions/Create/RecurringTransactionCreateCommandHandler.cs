@@ -1,6 +1,7 @@
 using FluentValidation;
 using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Features.Abstractions.Handlers;
+using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Features.Shared.Validators;
 using SmartPocket.Persistence;
 using SmartPocket.SharedKernel.Results;
@@ -33,7 +34,7 @@ namespace SmartPocket.Features.RecurringTransactions.Create
                 isIncome: command.IsIncome,
                 description: command.Description,
                 plannedAmount: command.PlannedAmount,
-                firstDueDate: command.FirstDueDate);
+                pattern: command.ToPattern());
 
             _smartPocketContext.AddEntity(recurringTransaction);
 

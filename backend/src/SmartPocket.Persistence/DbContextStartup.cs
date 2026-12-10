@@ -10,34 +10,44 @@ namespace SmartPocket.Persistence
 {    
     public static class DbContextStartup
     {
+        public const string ConnectionStringName = "SmartPocketContext";
+
         private static Assembly CurrentAssembly => typeof(SmartPocketContext).Assembly;
 
         public static void AddSmartPocketContext(this IServiceCollection services,
             string connectionString,
             bool isProduction)
         {
-            services.AddDbContext<ISmartPocketContext, SmartPocketContext>((x) => {
+            services.AddDbContext<ISmartPocketContext, SmartPocketContext>(
+                x => x.ConfigureSmartPocketContext(connectionString, isProduction));
+        }
 
-                x.UseSqlite(connectionString, opt =>
-                {
-                    opt.MigrationsAssembly(CurrentAssembly);                  
-                });
+        /// <summary>
+        /// Configuración compartida por la API y por la factory de tiempo de diseño (<c>dotnet ef</c>).
+        /// </summary>
+        internal static void ConfigureSmartPocketContext(this DbContextOptionsBuilder x,
+            string connectionString,
+            bool isProduction)
+        {
+            x.UseSqlite(connectionString, opt =>
+            {
+                opt.MigrationsAssembly(CurrentAssembly);
+            });
 
-                x.AddInterceptors(new SoftDeleteSaveChangesInterceptor());
-                x.UseSmartPocketSeeding(true);
+            x.AddInterceptors(new SoftDeleteSaveChangesInterceptor());
+            x.UseSmartPocketSeeding(true);
 
             // Añadir interceptor solo si la cadena NO es una DB en memoria
             if (!IsInMemoryConnectionString(connectionString))
-                {
-                    x.AddInterceptors(new SqliteConnectionInterceptor());                    
-                }                              
+            {
+                x.AddInterceptors(new SqliteConnectionInterceptor());
+            }
 
-                if (!isProduction)
-                {
-                    x.EnableSensitiveDataLogging();
-                    x.EnableDetailedErrors();
-                }
-            }); 
+            if (!isProduction)
+            {
+                x.EnableSensitiveDataLogging();
+                x.EnableDetailedErrors();
+            }
         }
 
         private static bool IsInMemoryConnectionString(string connectionString)

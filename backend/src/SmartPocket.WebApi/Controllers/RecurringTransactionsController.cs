@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SmartPocket.Features.RecurringTransactions.Create;
 using SmartPocket.Features.RecurringTransactions.Get;
+using SmartPocket.Features.RecurringTransactions.Preview;
 using SmartPocket.WebApi.Extensions;
 
 namespace SmartPocket.WebApi.Controllers
@@ -26,6 +27,20 @@ namespace SmartPocket.WebApi.Controllers
             CancellationToken cancellation)
         {
             var result = await handler.Create(command, cancellation);
+
+            return result.ToActionResult();
+        }
+
+        /// <summary>
+        /// Devuelve las próximas ocurrencias de un patrón sin persistir.
+        /// </summary>
+        [HttpPost("preview")]
+        public async Task<ActionResult<RecurringTransactionPreviewResponse>> Preview(
+            [FromServices] RecurringTransactionPreviewQueryHandler handler,
+            [FromBody] RecurringTransactionPreviewRequest request,
+            CancellationToken cancellation)
+        {
+            var result = await handler.Preview(request, cancellation);
 
             return result.ToActionResult();
         }

@@ -33,14 +33,17 @@ namespace SmartPocket.WebApi
 
             services.AddErrors();
             AddDbContext(services, configuration, env);
-            services.AddFeatures();
+            services.AddFeatures(configuration);
         }
 
         private static void AddDbContext(IServiceCollection services, ConfigurationManager configuration,
             IWebHostEnvironment env)
         {
-            var connectionString = configuration.GetConnectionString("SmartPocketContext")
-                ?? throw new InvalidOperationException("Connection string 'SmartPocketContext' not found.");
+            // appsettings.json la define vacía: también se considera faltante.
+            var connectionString = configuration.GetConnectionString(DbContextStartup.ConnectionStringName);
+            if (string.IsNullOrWhiteSpace(connectionString))
+                throw new InvalidOperationException(
+                    $"Connection string '{DbContextStartup.ConnectionStringName}' not found.");
 
             services.AddSmartPocketContext(
                 connectionString: connectionString,

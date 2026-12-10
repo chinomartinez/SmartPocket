@@ -3,9 +3,12 @@
  * Custom hooks para transacciones recurrentes con TanStack Query
  */
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { recurringTransactionService } from "@/api/services/recurring-transactions/recurringTransactionService";
-import type { RecurringTransactionCreateCommand } from "@/api/services/recurring-transactions/recurringTransactionTypes";
+import type {
+  RecurrencePatternRequest,
+  RecurringTransactionCreateCommand,
+} from "@/api/services/recurring-transactions/recurringTransactionTypes";
 
 // ============================================================================
 // Query Keys
@@ -15,6 +18,9 @@ export const recurringTransactionKeys = {
   all: ["recurring-transactions"] as const,
   lists: () => [...recurringTransactionKeys.all, "list"] as const,
   list: () => [...recurringTransactionKeys.lists()] as const,
+  previews: () => [...recurringTransactionKeys.all, "preview"] as const,
+  preview: (pattern: RecurrencePatternRequest | null) =>
+    [...recurringTransactionKeys.previews(), pattern] as const,
 };
 
 // ============================================================================
@@ -31,12 +37,27 @@ export function useRecurringTransactions() {
   });
 }
 
+/**
+ * Hook para obtener las próximas fechas de un patrón.
+ * Recibe null mientras el patrón no es válido; el debounce lo aplica quien llama.
+ */
+export function useRecurrencePreview(pattern: RecurrencePatternRequest | null) {
+  return useQuery({
+    queryKey: recurringTransactionKeys.preview(pattern),
+    queryFn: () => recurringTransactionService.preview(pattern as RecurrencePatternRequest),
+    enabled: pattern !== null,
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
 // ============================================================================
 // Mutations
 // ============================================================================
 
 /**
- * Hook para crear una regla mensual
+ * Hook para crear una regla recurrente
  */
 export function useCreateRecurringTransaction() {
   const queryClient = useQueryClient();

@@ -18,7 +18,8 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
 | 1 | Modelo: regla, ocurrencia, transacción | Cerrado |
 | 2 | Patrón de recurrencia | Cerrado |
 | 3 | Estados y ciclo de vida | Cerrado |
-| 4 | Flujos: crear, confirmar, omitir, deshacer, editar, cancelar, eliminar | Pendiente |
+| 4a | Flujos: crear, confirmar, omitir, deshacer, autoconfirmar | Cerrado |
+| 4b | Flujos: editar, cancelar, eliminar | Pendiente |
 | 5 | UI | Pendiente |
 | 6 | Job, zona horaria y casos borde | Pendiente |
 | — | Spec | Pendiente |
@@ -103,6 +104,27 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
   - **Deshacer** (solo aplica a una confirmación) siempre vuelve a Pendiente.
   - Desaparece el motivo de omisión "gracia vencida".
   - Las dudas sobre la autoconfirmación se tratan en el bloque 4.
+
+## Bloque 4a: Crear, confirmar, omitir, deshacer y autoconfirmar (cerrado)
+
+El bloque 4 se partió en 4a (crear, confirmar, omitir, deshacer, autoconfirmar) y 4b (editar, cancelar, eliminar).
+
+Decidido:
+
+- **H18. Regla nueva que vence hoy:** "Comienza el" incluye hoy. El vencimiento de hoy aparece en el momento como Pendiente, o Confirmada si tiene autoconfirmación.
+- **H19. Autoconfirmación solo el mismo día.** Se autoconfirma si el vencimiento se procesa ese mismo día, ya sea por el job de las 00:10 o por la puesta al día cuando arranca el servidor. Si se procesa un día después o más, queda Pendiente/Vencida para confirmar a mano. Desaparecen los 7 días por completo.
+  - Los vencimientos que el servidor no procesó por estar caído los crea como Pendientes la puesta al día al arrancar (ADR-0002), sin duplicar.
+  - La autoconfirmación no cambia el estado de la regla.
+
+- **H20. Confirmar u omitir por adelantado.** Se puede confirmar u omitir cualquier vencimiento visible en la lista (hasta 90 días), no solo los vencidos. Reemplaza "Confirmación manual de una ocurrencia futura: fuera del MVP" y "Omitir un vencimiento futuro: fuera del MVP".
+  - La ocurrencia se guarda en ese momento, ya resuelta. Se sigue identificando por su **vencimiento** (por ejemplo 16/12); la **fecha de pago** vive en la transacción y no puede ser posterior a hoy, igual que una transacción normal.
+  - El job no toca lo ya resuelto: el día del vencimiento la encuentra resuelta y no hace nada, ni la autoconfirma.
+- **H21. Marca "No se pudo confirmar automáticamente"** en la Pendiente de una regla con autoconfirmación que no se procesó el mismo día.
+- **H22. La descripción también se puede cambiar en el diálogo de confirmación.** El diálogo queda con monto, fecha de pago, cuenta, categoría y descripción, todos precargados con la copia de la ocurrencia: son datos de plantilla.
+
+Para el 4b:
+
+- Pagaste por adelantado el 16/01 y después cambiás el patrón al día 20. El patrón nuevo proyecta el 20/01: ¿enero queda con dos pagos? Idea inicial del usuario: lo pagado se mantiene (P1) y el patrón nuevo afecta a las Programadas, pero falta resolver este caso.
 
 ## Temas abiertos
 

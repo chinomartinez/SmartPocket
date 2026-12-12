@@ -16,7 +16,7 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
 | # | Bloque | Estado |
 |---|---|---|
 | 1 | Modelo: regla, ocurrencia, transacción | Cerrado |
-| 2 | Patrón de recurrencia | Pendiente (arranca con H5) |
+| 2 | Patrón de recurrencia | Cerrado |
 | 3 | Estados y ciclo de vida | Pendiente (incluye H6) |
 | 4 | Flujos: crear, confirmar, omitir, deshacer, editar, cancelar, eliminar | Pendiente |
 | 5 | UI | Pendiente |
@@ -75,18 +75,33 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
 | Editar una cancelada | No dice | No se edita; se usa "Duplicar" |
 | Cambio de moneda | No dice | Se muestra una advertencia |
 
+## Bloque 2: Patrón de recurrencia (cerrado)
+
+- **H5. "Primer vencimiento" pasa a ser "Comienza el"** (por defecto, hoy). Es solo la fecha desde la que corre la regla; no es un vencimiento ni un recordatorio, y ese día no pasa nada si no coincide con el patrón.
+  - **Semanal y mensual:** el primer vencimiento se calcula como el primer día elegido a partir de "Comienza el". Ejemplo: "cada mes, días 2, 3 y 4", comienza el 09/12 → 02/01, 03/01, 04/01; comienza el 09/01 → 02/02.
+  - **Diaria y anual:** "Comienza el" es el primer vencimiento.
+  - **Única:** el campo se llama "Fecha".
+  - Desaparecen el error "el primer vencimiento debe caer en uno de los días elegidos" y el cambio automático de días. Hay que actualizar ADR-0003 y RN-31/32.
+  - Se validó contra otra app de recordatorios, que usa "fecha de inicio" con la misma lógica.
+- **H11. El preview destaca el primer vencimiento calculado**, por ejemplo "Primer vencimiento: viernes 2 de enero", y abajo los siguientes.
+- **H12. El "cada N" se cuenta desde el primer vencimiento.** "Cada 3 meses, día 16", comienza el 20/12 → 16/01, 16/04, 16/07.
+- **H13. La fecha de fin está incluida.** "Hasta el 16/06" incluye el 16/06.
+- **H14. Límites:** intervalo hasta 99 y cantidad hasta 1000. Se agregaron en el ticket 02; se mantienen y se escriben en la spec.
+- **H15. Textos del formulario:** "Comienza el: [fecha]" y "Termina: Nunca / Hasta una fecha / Después de N veces". Con "Hasta una fecha" aparece "Termina el: [fecha]". Igual que "Comienza el", "Termina el" es un límite, no un vencimiento: con día 16 y termina el 10/06, el último es el 16/05.
+- **H16. Un patrón sin vencimientos es un error.** Ejemplo: "cada mes, días 2, 3 y 4", comienza el 09/12, termina el 20/12. Da error ("entre esas fechas no hay vencimientos") y el preview muestra el motivo.
+- **Recordatorios (fuera de alcance):** queda para la feature de recordatorios definir si se basan en "Comienza el" / "Termina el", en las fechas de cada vencimiento ("2 días antes") o en ambas.
+- Si "Comienza el" puede ser una fecha pasada se decide con H6 (bloque 3).
+
 ## Temas abiertos
 
 | # | Tema | Dónde se trata |
 |---|---|---|
-| H5 | "Primer vencimiento" cumple dos funciones: fecha de arranque y fecha que debe coincidir con los días elegidos. Eso produce el error "debe caer en un día elegido" y el cambio automático de días. Alternativa: días elegidos + fecha "desde", y el primer vencimiento se calcula. Contradice ADR-0003 y RN-31/32. No usar "recordatorio" como nombre: en el glosario es la notificación. | Bloque 2 |
-| H6 | Fechas pasadas. Hoy se permite un primer vencimiento de hasta 12 meses atrás y se registran los vencimientos pasados al crear. Casos: pago único con fecha pasada (el preview dice "sin próximas ocurrencias"), preview que acepta más de 12 meses atrás pero el guardado lo rechaza, y extender el fin de una Finalizada (las cuotas nuevas pueden caer en el pasado). | Bloque 3 |
+| H6 | Fechas pasadas, incluido si "Comienza el" puede ser pasado. Hoy se permite un primer vencimiento de hasta 12 meses atrás y se registran los vencimientos pasados al crear. Casos: pago único con fecha pasada (el preview dice "sin próximas ocurrencias"), preview que acepta más de 12 meses atrás pero el guardado lo rechaza, y extender el fin de una Finalizada (las cuotas nuevas pueden caer en el pasado). | Bloque 3 |
 | H8 | Patrón general de eliminación para todo lo que depende de cuentas y categorías (tarjetas, transacciones, etc.). | Fuera de esta feature: ADR o issue aparte |
 
 ## Observaciones de los tickets 01 y 02 (para la revisión de tickets)
 
 - Ticket 01: el estado sigue en `ready-for-agent` aunque está completo.
-- Ticket 02: límites no definidos en la spec (intervalo hasta 99, cantidad hasta 1000). Se revisan más adelante.
 - Ticket 02: los textos del fin quedaron "Nunca / En fecha / Cantidad"; se quiere "Nunca / Hasta una fecha / Después de N veces".
 - Ticket 02: el preview muestra el motivo cuando el patrón no es válido. Generó dudas; revisar en el bloque 5 (UI).
 - Ticket 02: los chips con "+ Agregar día" para los días del mes fueron un pedido explícito. Se mantienen.

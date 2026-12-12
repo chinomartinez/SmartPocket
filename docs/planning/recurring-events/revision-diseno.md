@@ -1,0 +1,92 @@
+# Revisión del diseño de transacciones recurrentes
+
+Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `issues/`. Se hace antes de seguir con el ticket 03, porque un error en el diseño se arrastra a todos los tickets.
+
+**Regla de la revisión:** no se modifican el diseño, la spec ni los tickets hasta cerrar todos los bloques. Las decisiones se anotan acá y al final se aplican juntas.
+
+## Método
+
+1. **Diseño funcional por bloques**, uno a la vez: resumen, lo que está mal o incompleto, y 2 o 3 preguntas con casos concretos.
+2. **Spec**, completa, marcando lo que agrega o contradice al diseño.
+3. **Tickets**: primero una vista general (corte, orden, dependencias, qué falta) y después uno por uno.
+4. **Pasada final de coherencia** antes de actualizar los documentos, porque una decisión de un bloque posterior puede romper uno anterior.
+
+## Bloques
+
+| # | Bloque | Estado |
+|---|---|---|
+| 1 | Modelo: regla, ocurrencia, transacción | Cerrado |
+| 2 | Patrón de recurrencia | Pendiente (arranca con H5) |
+| 3 | Estados y ciclo de vida | Pendiente (incluye H6) |
+| 4 | Flujos: crear, confirmar, omitir, deshacer, editar, cancelar, eliminar | Pendiente |
+| 5 | UI | Pendiente |
+| 6 | Job, zona horaria y casos borde | Pendiente |
+| — | Spec | Pendiente |
+| — | Tickets | Pendiente |
+
+## Bloque 1: Modelo (cerrado)
+
+### Principio
+
+- **P1. Lo pasado es independiente.** Editar la regla solo afecta lo que viene. Lo confirmado u omitido y sus transacciones nunca cambian solos.
+
+### Regla
+
+- Es la **plantilla** (cuenta, categoría, descripción, monto) más el **patrón** (cuándo se repite).
+- **H2. El tipo sale de la categoría.** No hay un campo ingreso/gasto aparte. No puede haber una regla de gasto con categoría de ingreso. Hoy el backend no valida que coincidan; solo filtra la pantalla.
+- **H3. Cambio de moneda:** si se cambia a una cuenta con otra moneda, se avisa ("estás pasando de 100k pesos a 100k dólares").
+- **H1. Estados de la regla:**
+
+| Estado | Cuándo |
+|---|---|
+| Activa | Tiene vencimientos futuros o pendientes sin resolver. |
+| Cancelada | El usuario la canceló. Es el único estado que se guarda. |
+| Finalizada | Sin futuro y sin pendientes. Se deduce. Si se edita el fin y vuelve a haber futuro, queda Activa sola. |
+
+  No existe "Inactiva": mezclaba el estado de la regla con lo que les pasa a la cuenta o la categoría.
+
+### Ocurrencia
+
+- **Estados:** Programada (solo proyección), Pendiente (o "Vencida"), Confirmada y Omitida. Son distintos de los estados de la regla.
+- **H4. Copia de datos:** al vencer, guarda una copia de los datos de la regla. Así el historial muestra qué se esperaba, incluso en las omitidas.
+
+### Confirmar
+
+- **H4. El diálogo se precarga con la copia** y deja cambiar **cuenta, categoría, monto y fecha**. La plantilla es solo una propuesta.
+- **Confirmación tardía:** se puede confirmar tarde aunque la regla esté cancelada o su cuenta eliminada; se elige otra cuenta en el diálogo.
+- Una ocurrencia no se "edita": se resuelve (confirmar, omitir, deshacer).
+
+### Cancelar y eliminar
+
+- **H9. Cancelar corta todo lo posterior a hoy.** Lo que ya venció, pendiente o confirmado (incluso autoconfirmado ese mismo día), sigue y se puede resolver.
+- **H10. Una cancelada no se edita.** Se retoma con **"Duplicar"**, que crea una regla nueva desde hoy. Motivo: reactivar deja un hueco de vencimientos entre la cancelación y la reactivación.
+- **H7. Cuenta o categoría eliminada:** si la usa una regla activa, se avisa y la regla se cancela. Hoy eliminar es un borrado lógico sin aviso y la regla probablemente desaparezca en silencio de la lista (no verificado).
+
+### Qué cambia respecto del diseño actual
+
+| Tema | Hoy dice | Pasa a decir |
+|---|---|---|
+| Tipo ingreso/gasto | Campo propio de la regla | Sale de la categoría |
+| Estado de la regla | No está definido | Activa, Cancelada o Finalizada |
+| "Inactiva" (cuenta o categoría eliminada) | La regla no se proyecta (RN-28) | Se avisa y se cancela |
+| Diálogo de confirmación | Monto y fecha | Monto, fecha, cuenta y categoría |
+| Transacción hereda de la ocurrencia (RN-11) | Hereda la copia | Toma lo que se eligió en el diálogo, precargado con la copia |
+| Cancelar | "Desde hoy" (ambiguo) | Corta lo posterior a hoy |
+| Editar una cancelada | No dice | No se edita; se usa "Duplicar" |
+| Cambio de moneda | No dice | Se muestra una advertencia |
+
+## Temas abiertos
+
+| # | Tema | Dónde se trata |
+|---|---|---|
+| H5 | "Primer vencimiento" cumple dos funciones: fecha de arranque y fecha que debe coincidir con los días elegidos. Eso produce el error "debe caer en un día elegido" y el cambio automático de días. Alternativa: días elegidos + fecha "desde", y el primer vencimiento se calcula. Contradice ADR-0003 y RN-31/32. No usar "recordatorio" como nombre: en el glosario es la notificación. | Bloque 2 |
+| H6 | Fechas pasadas. Hoy se permite un primer vencimiento de hasta 12 meses atrás y se registran los vencimientos pasados al crear. Casos: pago único con fecha pasada (el preview dice "sin próximas ocurrencias"), preview que acepta más de 12 meses atrás pero el guardado lo rechaza, y extender el fin de una Finalizada (las cuotas nuevas pueden caer en el pasado). | Bloque 3 |
+| H8 | Patrón general de eliminación para todo lo que depende de cuentas y categorías (tarjetas, transacciones, etc.). | Fuera de esta feature: ADR o issue aparte |
+
+## Observaciones de los tickets 01 y 02 (para la revisión de tickets)
+
+- Ticket 01: el estado sigue en `ready-for-agent` aunque está completo.
+- Ticket 02: límites no definidos en la spec (intervalo hasta 99, cantidad hasta 1000). Se revisan más adelante.
+- Ticket 02: los textos del fin quedaron "Nunca / En fecha / Cantidad"; se quiere "Nunca / Hasta una fecha / Después de N veces".
+- Ticket 02: el preview muestra el motivo cuando el patrón no es válido. Generó dudas; revisar en el bloque 5 (UI).
+- Ticket 02: los chips con "+ Agregar día" para los días del mes fueron un pedido explícito. Se mantienen.

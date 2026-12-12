@@ -17,7 +17,7 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
 |---|---|---|
 | 1 | Modelo: regla, ocurrencia, transacción | Cerrado |
 | 2 | Patrón de recurrencia | Cerrado |
-| 3 | Estados y ciclo de vida | Pendiente (incluye H6) |
+| 3 | Estados y ciclo de vida | Cerrado |
 | 4 | Flujos: crear, confirmar, omitir, deshacer, editar, cancelar, eliminar | Pendiente |
 | 5 | UI | Pendiente |
 | 6 | Job, zona horaria y casos borde | Pendiente |
@@ -59,7 +59,7 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
 ### Cancelar y eliminar
 
 - **H9. Cancelar corta todo lo posterior a hoy.** Lo que ya venció, pendiente o confirmado (incluso autoconfirmado ese mismo día), sigue y se puede resolver.
-- **H10. Una cancelada no se edita.** Se retoma con **"Duplicar"**, que crea una regla nueva desde hoy. Motivo: reactivar deja un hueco de vencimientos entre la cancelación y la reactivación.
+- **H10. Reemplazado en el bloque 3:** una cancelada se reactiva editándola, igual que una finalizada. No hay "Duplicar". (La propuesta original era no editar canceladas por el hueco de vencimientos pasados; con H6 ese hueco dejó de ser un problema.)
 - **H7. Cuenta o categoría eliminada:** si la usa una regla activa, se avisa y la regla se cancela. Hoy eliminar es un borrado lógico sin aviso y la regla probablemente desaparezca en silencio de la lista (no verificado).
 
 ### Qué cambia respecto del diseño actual
@@ -72,7 +72,7 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
 | Diálogo de confirmación | Monto y fecha | Monto, fecha, cuenta y categoría |
 | Transacción hereda de la ocurrencia (RN-11) | Hereda la copia | Toma lo que se eligió en el diálogo, precargado con la copia |
 | Cancelar | "Desde hoy" (ambiguo) | Corta lo posterior a hoy |
-| Editar una cancelada | No dice | No se edita; se usa "Duplicar" |
+| Editar una cancelada | No dice | Se edita y se reactiva desde hoy (ver H10 en el bloque 3) |
 | Cambio de moneda | No dice | Se muestra una advertencia |
 
 ## Bloque 2: Patrón de recurrencia (cerrado)
@@ -92,11 +92,22 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
 - **Recordatorios (fuera de alcance):** queda para la feature de recordatorios definir si se basan en "Comienza el" / "Termina el", en las fechas de cada vencimiento ("2 días antes") o en ambas.
 - Si "Comienza el" puede ser una fecha pasada se decide con H6 (bloque 3).
 
+## Bloque 3: Estados y ciclo de vida (cerrado)
+
+- **H6. Siempre de hoy en adelante.** "Comienza el" no puede ser pasado y nunca se generan vencimientos pasados, ni al crear ni al editar o reactivar una regla. Desaparecen la "materialización del pasado al crear", el límite de 12 meses y los casos del pago único con fecha pasada y del preview que no coincidía con el guardado. Si algo de este mes ya venció, se carga como transacción normal.
+- **El hueco es consecuencia de P1.** Si una regla estuvo cancelada o finalizada y se reactiva, los vencimientos del período inactivo no existen: no se activó la regla. Con fin por cantidad, esas fechas cuentan igual (extender de 12 a 18 veces tres meses tarde deja 3 vencimientos nuevos), y el preview muestra los próximos como siempre. No hace falta un aviso especial.
+- **H10 (reemplaza al del bloque 1). Cancelada y Finalizada se reactivan editándolas**, desde hoy. No hay "Duplicar".
+- **H17. Lo vencido no se omite solo.** Una pendiente queda como "Vencida" hasta que el usuario la confirme u omita. No hay un estado nuevo: "Vencida" es la etiqueta de una Pendiente con fecha pasada. Consecuencias:
+  - Se agrega la acción **"Omitir todas las vencidas"** de una regla, para no acumularlas.
+  - Los 7 días dejan de ser "gracia" y quedan solo como **ventana de autoconfirmación**: si el servidor estuvo caído más de 7 días, esas ocurrencias quedan pendientes para confirmar a mano.
+  - **Deshacer** (solo aplica a una confirmación) siempre vuelve a Pendiente.
+  - Desaparece el motivo de omisión "gracia vencida".
+  - Las dudas sobre la autoconfirmación se tratan en el bloque 4.
+
 ## Temas abiertos
 
 | # | Tema | Dónde se trata |
 |---|---|---|
-| H6 | Fechas pasadas, incluido si "Comienza el" puede ser pasado. Hoy se permite un primer vencimiento de hasta 12 meses atrás y se registran los vencimientos pasados al crear. Casos: pago único con fecha pasada (el preview dice "sin próximas ocurrencias"), preview que acepta más de 12 meses atrás pero el guardado lo rechaza, y extender el fin de una Finalizada (las cuotas nuevas pueden caer en el pasado). | Bloque 3 |
 | H8 | Patrón general de eliminación para todo lo que depende de cuentas y categorías (tarjetas, transacciones, etc.). | Fuera de esta feature: ADR o issue aparte |
 
 ## Observaciones de los tickets 01 y 02 (para la revisión de tickets)

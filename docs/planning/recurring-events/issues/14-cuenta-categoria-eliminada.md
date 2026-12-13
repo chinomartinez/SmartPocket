@@ -1,0 +1,16 @@
+# 14: Cuenta o categoría eliminada
+
+Type: enhancement
+Status: ready-for-agent
+
+**What to build:** Al eliminar una cuenta o una categoría que usa una regla activa, se avisa cuántas reglas se van a cancelar y se cancelan. Lo vencido se sigue pudiendo confirmar eligiendo otra cuenta o categoría (H7, C14).
+
+**Blocked by:** 04 — Confirmar una ocurrencia; 12 — Cancelar y volver a activar.
+
+- [ ] La información de la cuenta y de la categoría, o una consulta propia, incluye la cantidad de reglas activas que la usan; el diálogo de eliminación lo muestra.
+- [ ] Eliminar la cuenta o la categoría cancela esas reglas, con fecha de cancelación hoy.
+- [ ] En el diálogo de ocurrencia, si la cuenta o la categoría de la copia fue eliminada, el campo aparece vacío, con el aviso "La cuenta original fue eliminada" o "La categoría original fue eliminada", y hay que elegir otra del mismo tipo.
+- [ ] Volver a activar una regla con cuenta o categoría eliminada no se guarda hasta elegir otra que exista.
+- [ ] Tests de integración: eliminar una cuenta y una categoría con reglas activas, confirmar una Vencida con cuenta eliminada y volver a activar una regla.
+
+Spec: `../spec.md`.

@@ -22,7 +22,7 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
 | 4b | Flujos: editar, cancelar, eliminar | Cerrado |
 | 5a | UI: página, detalle de la regla y diálogos | Cerrado |
 | 5b | UI: formulario de la regla y preview | Cerrado |
-| 6 | Job, zona horaria y casos borde | Pendiente |
+| 6 | Job, zona horaria y casos borde | Cerrado |
 | — | Spec | Pendiente |
 | — | Tickets | Pendiente |
 
@@ -236,11 +236,35 @@ El bloque 5 se partió en 5a (página, detalle y diálogos) y 5b (formulario de 
 | Error del patrón | En línea y también en el preview | Solo debajo del campo |
 | Autoconfirmación | "Se confirmará automáticamente el día del vencimiento" | Agrega qué pasa si ese día no se pudo |
 
+## Bloque 6: Job, zona horaria y casos borde (cerrado)
+
+Cómo queda el job con lo ya decidido:
+
+- Corre a las 00:10 y al arrancar el servidor (puesta al día).
+- Guarda los vencimientos del día como Pendientes, o como Confirmadas si la regla tiene autoconfirmación (H19).
+- Si el servidor estuvo caído, crea como Pendientes las que faltan, sin duplicar.
+- No toca lo resuelto por adelantado (H20).
+- Antes de editar una regla, se guardan los vencimientos ya llegados que todavía no estaban guardados, para que conserven los datos viejos (H24).
+
+Decidido:
+
+- **H35. "Después de N veces" cuenta vencimientos**, pagados u omitidos. Doce cuotas son doce vencimientos: si se omite una, la regla no se estira un mes. Coincide con H6, donde las fechas del hueco también cuentan.
+- **H36. Deshacer.** Una Confirmada (a mano, autoconfirmada o confirmada por adelantado) o una Omitida vuelve a:
+  - **Pendiente**, si su fecha ya llegó;
+  - **Programada**, si su fecha todavía no llegó, como si nunca se hubiera tocado. Cuando llega el día, el job la crea normalmente y la autoconfirma si corresponde.
+
+  **El job nunca toca una ocurrencia que ya existe.** Solo autoconfirma al crearla por primera vez, así que después de deshacer no la vuelve a confirmar, ni ese día ni después. Ajusta H17 ("deshacer siempre vuelve a Pendiente").
+- **H37. La zona horaria queda fija en la configuración.** Cambiarla o contemplar viajes queda fuera del MVP.
+- **Vencimiento de hoy entre las 00:00 y las 00:10:** se ve como Programada hasta que corre el job. Con H20 igual se puede confirmar; no hace falta nada más.
+- **La tabla de casos borde del diseño (sección 10) se reescribe completa en la pasada final.** Casi toda quedó vieja: primer vencimiento pasado, gracia, `Superseded`, omitir una futura fuera del MVP, la Pendiente que se actualiza al editar el monto, cuenta o categoría eliminada.
+
 ## Temas abiertos
 
 | # | Tema | Dónde se trata |
 |---|---|---|
 | H8 | Patrón general de eliminación para todo lo que depende de cuentas y categorías (tarjetas, transacciones, etc.). | Fuera de esta feature: ADR o issue aparte |
+| H37 | Zona horaria configurable o viajes. | Fuera del MVP |
+| — | Recordatorios: si se basan en "Comienza el" / "Termina el", en los vencimientos o en ambos (bloque 2). | Feature de recordatorios |
 
 ## Observaciones de los tickets 01 y 02 (para la revisión de tickets)
 

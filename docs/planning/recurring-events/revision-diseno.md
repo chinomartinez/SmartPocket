@@ -313,3 +313,7 @@ Revisión de todas las decisiones juntas, antes de regenerar la spec y los ticke
 - Ticket 02: los textos del fin quedaron "Nunca / En fecha / Cantidad"; se quiere "Nunca / Hasta una fecha / Después de N veces".
 - Ticket 02: el preview muestra el motivo cuando el patrón no es válido. Generó dudas; revisar en el bloque 5 (UI).
 - Ticket 02: los chips con "+ Agregar día" para los días del mes fueron un pedido explícito. Se mantienen.
+
+## Decisiones tomadas al implementar
+
+- Ticket 02 (13/12/2026): el filtro de período de Próximos es propio y reemplaza "Hoy / Semana / Mes / Año / Personalizado, por defecto Mes" de H29. Opciones: Hoy, Próximos 7, 30, 90, 180 y 365 días, y Personalizado. Por defecto, Próximos 7 días. Los días se cuentan incluyendo hoy. Personalizado elige solo la fecha "hasta", sin límite por ahora (se limita si hace falta).

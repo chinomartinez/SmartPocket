@@ -120,6 +120,17 @@ export function daysBetweenDateOnly(from: string, to: string): number {
 }
 
 /**
+ * Suma días de calendario a una fecha date-only (YYYY-MM-DD).
+ * @returns La fecha resultante, o "" si la fecha es inválida
+ */
+export function addDaysToDateOnly(dateOnly: string, days: number): string {
+  const ms = dateOnlyToUtcMs(dateOnly);
+
+  if (ms === null) return "";
+  return toDateOnlyUtc(new Date(ms + days * MS_PER_DAY));
+}
+
+/**
  * Obtiene el rango de fechas para el día actual
  * @returns DateRange con from y to del día actual
  */

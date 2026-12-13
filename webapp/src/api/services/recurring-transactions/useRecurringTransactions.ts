@@ -8,6 +8,7 @@ import { recurringTransactionService } from "@/api/services/recurring-transactio
 import type {
   RecurrencePatternRequest,
   RecurringTransactionCreateCommand,
+  UpcomingOccurrencesRequest,
 } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 
 // ============================================================================
@@ -18,6 +19,9 @@ export const recurringTransactionKeys = {
   all: ["recurring-transactions"] as const,
   lists: () => [...recurringTransactionKeys.all, "list"] as const,
   list: () => [...recurringTransactionKeys.lists()] as const,
+  upcomings: () => [...recurringTransactionKeys.all, "upcoming"] as const,
+  upcoming: (filters: UpcomingOccurrencesRequest) =>
+    [...recurringTransactionKeys.upcomings(), filters] as const,
   previews: () => [...recurringTransactionKeys.all, "preview"] as const,
   preview: (pattern: RecurrencePatternRequest | null) =>
     [...recurringTransactionKeys.previews(), pattern] as const,
@@ -34,6 +38,17 @@ export function useRecurringTransactions() {
   return useQuery({
     queryKey: recurringTransactionKeys.list(),
     queryFn: recurringTransactionService.getAll,
+  });
+}
+
+/**
+ * Hook para obtener Próximos con los filtros elegidos
+ */
+export function useUpcomingOccurrences(filters: UpcomingOccurrencesRequest) {
+  return useQuery({
+    queryKey: recurringTransactionKeys.upcoming(filters),
+    queryFn: () => recurringTransactionService.getUpcoming(filters),
+    placeholderData: keepPreviousData,
   });
 }
 

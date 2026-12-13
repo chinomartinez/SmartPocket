@@ -9,12 +9,12 @@ Introduce la **línea de tiempo de una regla**: la función pura que combina el 
 
 **Blocked by:** 01 — Adaptar lo hecho a "Comienza el".
 
-- [ ] Pestañas Próximos y Reglas dentro de Recurrentes (H29).
-- [ ] Función pura de línea de tiempo: dada una regla, sus ocurrencias guardadas y hoy, devuelve cada ocurrencia con su estado. Una fecha del calendario igual o posterior a hoy y sin ocurrencia guardada es Programada.
-- [ ] Consulta de Próximos: recibe la fecha "hasta" del período y los filtros (tipo, cuenta, categoría, texto) y devuelve las ocurrencias desde hoy hasta esa fecha, identificadas por regla + vencimiento.
-- [ ] Filtro de período: Hoy / Semana / Mes / Año / Personalizado, por defecto Mes, siempre desde hoy. Además, filtros de tipo, cuenta, categoría y búsqueda.
-- [ ] Cada fila muestra el ícono y el color de la categoría, la descripción, la cuenta, la fecha, el monto planificado, la etiqueta "Programada" (slate) y los días que faltan, ordenadas por fecha.
-- [ ] Estado vacío cuando no hay nada en el período.
-- [ ] Tests: línea de tiempo (función pura), consulta de Próximos (integración con hoy fijo), service del frontend.
+- [x] Pestañas Próximos y Reglas dentro de Recurrentes (H29).
+- [x] Función pura de línea de tiempo: dada una regla, sus ocurrencias guardadas y hoy, devuelve cada ocurrencia con su estado. Una fecha del calendario igual o posterior a hoy y sin ocurrencia guardada es Programada.
+- [x] Consulta de Próximos: recibe la fecha "hasta" del período y los filtros (tipo, cuenta, categoría, texto) y devuelve las ocurrencias desde hoy hasta esa fecha, identificadas por regla + vencimiento.
+- [x] Filtro de período propio de Próximos: Hoy / Próximos 7, 30, 90, 180 y 365 días / Personalizado (solo la fecha "hasta", sin límite), por defecto Próximos 7 días, siempre desde hoy y contando hoy. Además, filtros de tipo, cuenta, categoría y búsqueda.
+- [x] Cada fila muestra el ícono y el color de la categoría, la descripción, la cuenta, la fecha, el monto planificado, la etiqueta "Programada" (slate) y los días que faltan, ordenadas por fecha.
+- [x] Estado vacío cuando no hay nada en el período.
+- [x] Tests: línea de tiempo (función pura), consulta de Próximos (integración con hoy fijo), service del frontend.
 
 Spec: `../spec.md`.

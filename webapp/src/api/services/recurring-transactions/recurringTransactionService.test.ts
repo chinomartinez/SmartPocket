@@ -8,6 +8,8 @@ import type {
   RecurringTransactionCreateCommand,
   RecurringTransactionCreateResponse,
   RecurringTransactionGetDTO,
+  UpcomingOccurrenceDTO,
+  UpcomingOccurrencesRequest,
 } from "./recurringTransactionTypes";
 
 vi.mock("@/api/spApiClient", () => ({
@@ -118,5 +120,44 @@ describe("recurringTransactionService", () => {
     // Assert
     expect(spApiClient.post).toHaveBeenCalledWith("/recurringtransactions/preview", pattern);
     expect(result).toEqual(["2026-12-15", "2027-01-01", "2027-01-15"]);
+  });
+
+  it("getUpcoming pide Próximos hasta la fecha elegida con los filtros y devuelve las ocurrencias", async () => {
+    // Arrange
+    const occurrence: UpcomingOccurrenceDTO = {
+      recurringTransactionId: 1,
+      dueDate: "2026-12-16",
+      status: "Scheduled",
+      description: "Alquiler",
+      isIncome: false,
+      plannedAmount: 150000,
+      currency: { code: "ARS", name: "Peso argentino", symbol: "$" },
+      account: { id: 1, name: "Caja", icon: { code: "wallet", colorHex: "#FFFFFF" } },
+      category: { id: 2, name: "Alquiler", icon: { code: "home", colorHex: "#FFFFFF" } },
+    };
+    const response: ApiResponse<UpcomingOccurrenceDTO[]> = {
+      data: [occurrence],
+      status: 200,
+      statusText: "OK",
+      headers: {},
+    };
+    vi.mocked(spApiClient.get).mockResolvedValue(response);
+
+    const request: UpcomingOccurrencesRequest = {
+      to: "2026-12-19",
+      isIncome: false,
+      accountId: 1,
+      categoryId: null,
+      search: "",
+    };
+
+    // Act
+    const result = await recurringTransactionService.getUpcoming(request);
+
+    // Assert: los filtros vacíos no se envían
+    expect(spApiClient.get).toHaveBeenCalledWith("/recurringtransactions/upcoming", {
+      params: { to: "2026-12-19", isIncome: false, accountId: 1 },
+    });
+    expect(result).toEqual([occurrence]);
   });
 });

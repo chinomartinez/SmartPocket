@@ -53,7 +53,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 
 24. Como usuario, quiero una sección "Recurrentes" en el menú con las pestañas Próximos y Reglas, para tener todo en un lugar.
 25. Como usuario, quiero ver arriba de Próximos todas mis Vencidas, cualquiera sea el período elegido, porque son tareas pendientes y no historia.
-26. Como usuario, quiero ver debajo lo que viene en el período elegido (Hoy, Semana, Mes, Año o Personalizado; por defecto Mes), siempre contado desde hoy, para saber qué me toca pagar o cobrar.
+26. Como usuario, quiero ver debajo lo que viene en el período elegido (Hoy, Próximos 7, 30, 90, 180 o 365 días, o Personalizado hasta una fecha; por defecto Próximos 7 días), siempre contado desde hoy, para saber qué me toca pagar o cobrar.
 27. Como usuario, quiero que lo resuelto por adelantado siga en su fecha con su etiqueta, para ver que ya está hecho.
 28. Como usuario, quiero distinguir Programada, Pendiente, Vencida, Confirmada y Omitida con una etiqueta de color, para entender el estado de cada ocurrencia.
 29. Como usuario, quiero ver en cada fila el ícono y color de la categoría, la descripción, la cuenta, la fecha, el monto (planificado si no está confirmada, real si lo está), el estado y los días que faltan, para priorizar.
@@ -275,7 +275,10 @@ Todas las rutas son relativas a `/api`. Los errores usan el pipeline existente d
 - **Próximos:**
   - bloque de Vencidas arriba;
   - lista del período debajo;
-  - filtros de período (Hoy / Semana / Mes / Año / Personalizado, por defecto Mes), tipo, cuenta, categoría y búsqueda;
+  - filtros de período (Hoy / Próximos 7 días / Próximos 30 días / Próximos 90 días / Próximos 180 días / Próximos 365 días / Personalizado, por defecto Próximos 7 días), tipo, cuenta, categoría y búsqueda;
+    - los días se cuentan incluyendo hoy: "Próximos 7 días" con hoy 13/12 llega al 19/12;
+    - "Personalizado" elige solo la fecha "hasta" (siempre empieza hoy), sin límite por ahora;
+    - es un filtro propio de Próximos: el historial del detalle usa el de Transacciones;
   - acciones por estado, según la tabla de C5;
   - link a la regla;
   - estado vacío.

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  addDaysToDateOnly,
   compareDateOnly,
   daysBetweenDateOnly,
   formatDateOnlyLabel,
@@ -83,6 +84,15 @@ describe("daysBetweenDateOnly", () => {
   it("devuelve NaN para fechas inválidas", () => {
     expect(Number.isNaN(daysBetweenDateOnly("", "2026-10-21"))).toBe(true);
     expect(Number.isNaN(daysBetweenDateOnly("2026-10-21", "sin-fecha"))).toBe(true);
+  });
+});
+
+describe("addDaysToDateOnly", () => {
+  it("suma días de calendario cruzando mes, año y bisiesto", () => {
+    expect(addDaysToDateOnly("2026-12-13", 6)).toBe("2026-12-19");
+    expect(addDaysToDateOnly("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDaysToDateOnly("2028-02-28", 1)).toBe("2028-02-29");
+    expect(addDaysToDateOnly("2026-03-01", -1)).toBe("2026-02-28");
   });
 });
 

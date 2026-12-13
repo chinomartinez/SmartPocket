@@ -8,6 +8,8 @@ import type {
   RecurringTransactionCreateCommand,
   RecurringTransactionCreateResponse,
   RecurringTransactionGetDTO,
+  UpcomingOccurrenceDTO,
+  UpcomingOccurrencesRequest,
 } from "./recurringTransactionTypes";
 import { spApiClient } from "@/api/spApiClient";
 
@@ -19,6 +21,24 @@ export const recurringTransactionService = {
    */
   getAll: async () => {
     const response = await spApiClient.get<RecurringTransactionGetDTO[]>(BASE_PATH);
+    return response.data;
+  },
+
+  /**
+   * Obtener Próximos: las ocurrencias desde hoy hasta la fecha elegida.
+   * Los filtros vacíos no se envían.
+   */
+  getUpcoming: async (filters: UpcomingOccurrencesRequest) => {
+    const search = filters.search.trim();
+    const response = await spApiClient.get<UpcomingOccurrenceDTO[]>(`${BASE_PATH}/upcoming`, {
+      params: {
+        to: filters.to,
+        ...(filters.isIncome !== null && { isIncome: filters.isIncome }),
+        ...(filters.accountId !== null && { accountId: filters.accountId }),
+        ...(filters.categoryId !== null && { categoryId: filters.categoryId }),
+        ...(search && { search }),
+      },
+    });
     return response.data;
   },
 

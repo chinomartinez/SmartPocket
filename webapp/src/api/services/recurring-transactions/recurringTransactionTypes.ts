@@ -64,6 +64,41 @@ export interface RecurringTransactionGetDTO {
 }
 
 // ============================================================================
+// Próximos
+// ============================================================================
+
+/**
+ * Estado de una ocurrencia. "Vencida" no es un estado: es una Pendiente con fecha pasada.
+ */
+export type OccurrenceStatus = "Scheduled" | "Pending" | "Confirmed" | "Skipped";
+
+export interface UpcomingOccurrencesRequest {
+  /** Último día del período (incluido); siempre empieza hoy */
+  to: string; // YYYY-MM-DD (DateOnly)
+  /** null: ingresos y gastos */
+  isIncome: boolean | null;
+  accountId: number | null;
+  categoryId: number | null;
+  search: string;
+}
+
+/**
+ * Ocurrencia de Próximos. Se identifica por regla + vencimiento.
+ */
+export interface UpcomingOccurrenceDTO {
+  recurringTransactionId: number;
+  dueDate: string; // YYYY-MM-DD (DateOnly)
+  status: OccurrenceStatus;
+  description: string;
+  /** Sale de la categoría */
+  isIncome: boolean;
+  plannedAmount: number;
+  currency: CurrencyItemDTO;
+  account: RecurringTransactionAccountDTO;
+  category: RecurringTransactionCategoryDTO;
+}
+
+// ============================================================================
 // DTOs para Commands
 // ============================================================================
 

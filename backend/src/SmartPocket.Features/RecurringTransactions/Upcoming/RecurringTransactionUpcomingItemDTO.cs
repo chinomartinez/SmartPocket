@@ -1,0 +1,27 @@
+using System.Text.Json.Serialization;
+using SmartPocket.Domain.RecurringTransactions;
+using SmartPocket.Features.Currencies;
+using SmartPocket.Features.RecurringTransactions.Get;
+
+namespace SmartPocket.Features.RecurringTransactions.Upcoming
+{
+    /// <summary>
+    /// Ocurrencia de Próximos. Se identifica por regla + vencimiento: las Programadas no tienen id.
+    /// </summary>
+    public class RecurringTransactionUpcomingItemDTO
+    {
+        public int RecurringTransactionId { get; set; }
+        public DateOnly DueDate { get; set; }
+        [JsonConverter(typeof(JsonStringEnumConverter<OccurrenceStatus>))]
+        public OccurrenceStatus Status { get; set; }
+        public string Description { get; set; } = default!;
+        /// <summary>
+        /// Sale de la categoría.
+        /// </summary>
+        public bool IsIncome { get; set; }
+        public decimal PlannedAmount { get; set; }
+        public CurrencyItemDTO Currency { get; set; } = default!;
+        public RecurringTransactionAccountDTO Account { get; set; } = default!;
+        public RecurringTransactionCategoryDTO Category { get; set; } = default!;
+    }
+}

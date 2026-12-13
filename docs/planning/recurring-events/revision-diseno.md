@@ -20,7 +20,8 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
 | 3 | Estados y ciclo de vida | Cerrado |
 | 4a | Flujos: crear, confirmar, omitir, deshacer, autoconfirmar | Cerrado |
 | 4b | Flujos: editar, cancelar, eliminar | Cerrado |
-| 5 | UI | Pendiente |
+| 5a | UI: página, detalle de la regla y diálogos | Cerrado |
+| 5b | UI: formulario de la regla y preview | Pendiente |
 | 6 | Job, zona horaria y casos borde | Pendiente |
 | — | Spec | Pendiente |
 | — | Tickets | Pendiente |
@@ -165,6 +166,53 @@ Para el 4b:
 | Categoría al confirmar o editar | No dice | Solo del mismo tipo |
 | Eliminar una regla | Borra la regla; las transacciones quedan bloqueadas | Advertencia: conservar (pasan a normales) o eliminar las transacciones, o cancelar |
 | Fin antes de algo resuelto (RN-23) | Prohibido | Permitido; lo resuelto se conserva |
+
+## Bloque 5a: Página, detalle de la regla y diálogos (cerrado)
+
+El bloque 5 se partió en 5a (página, detalle y diálogos) y 5b (formulario de la regla y preview).
+
+- **H29. Estructura.** La sección del menú pasa de "Próximos" a **"Recurrentes"**, con dos pestañas:
+
+| Pestaña | Qué muestra | Acciones |
+|---|---|---|
+| Próximos | Arriba, las **Vencidas**, siempre visibles cualquiera sea el período (no son historia, son tareas pendientes). Debajo, **lo que viene** en el período elegido, contado desde hoy. Lo resuelto por adelantado queda en su fecha con su badge. | Confirmar, omitir, deshacer y editar la ocurrencia; ir a la regla |
+| Reglas | Grilla con todas las reglas y su estado (Activa, Cancelada, Finalizada). En mobile, tarjetas. | Crear, editar (también reactiva), cancelar, eliminar, ver detalle |
+
+  - **Filtros de Próximos:** período (Hoy / Semana / Mes / Año / Personalizado, por defecto Mes, siempre desde hoy), tipo, cuenta, categoría y búsqueda.
+  - **Filtros de Reglas:** estado, tipo, cuenta, categoría y búsqueda.
+  - Desaparece el filtro "incluir canceladas", porque lo cubre el filtro de estado de Reglas.
+  - Desaparece el límite de 90 días: lo que se ve lo decide el período. Con H20, todo lo que se ve se puede confirmar u omitir por adelantado.
+  - **Próximos mira hacia adelante; el historial mira hacia atrás y vive en cada regla.**
+- **H30. El detalle de la regla tiene página propia** (por ejemplo "Recurrentes › Netflix"), con link desde Próximos y desde el dashboard. Muestra:
+  - los datos de la regla y el sello "Autoconfirmación";
+  - sus Vencidas, con "Omitir todas las vencidas";
+  - sus próximas fechas;
+  - el **historial**, con el mismo filtro de período que Transacciones;
+  - las acciones Editar, Cancelar y Eliminar (con la advertencia de H27).
+
+  No hay un historial general de todas las reglas: los pagos ya están en Transacciones.
+- **H31. Dos diálogos, cada uno para crear y editar:**
+  - **Regla:** crear y editar.
+  - **Ocurrencia:** confirmar y editar. Tienen los mismos campos (monto, fecha de pago, cuenta, categoría del mismo tipo y descripción), con el aviso de moneda (H3). Solo cambia el botón: "Registrar pago" o "Registrar cobro" al confirmar, "Guardar cambios" al editar.
+- **Acciones según el estado de la ocurrencia:**
+  - Programada: confirmar u omitir.
+  - Pendiente o Vencida: confirmar u omitir.
+  - Confirmada: editar o deshacer.
+  - Omitida: deshacer.
+- **Widget del dashboard:** queda como está, con un link al detalle de la regla.
+
+### Qué cambia respecto del diseño actual
+
+| Tema | Hoy dice | Pasa a decir |
+|---|---|---|
+| Layout (7.1) | Maestro-detalle: lista y panel de la regla | Pestañas Próximos y Reglas, más una página de detalle |
+| Menú | "Próximos" | "Recurrentes" |
+| Lista (5.2) | Pendientes y Programadas hasta hoy + 90 días | Vencidas siempre visibles, más lo que viene en el período elegido |
+| Filtros (5.2) | Búsqueda, tipo, estado, cuenta, categoría, "incluir canceladas" | Próximos: período, tipo, cuenta, categoría, búsqueda. Reglas: estado, tipo, cuenta, categoría, búsqueda |
+| Historial | En el detalle, sin filtro | En el detalle, con el filtro de período de Transacciones |
+| Acciones por fila (5.2) | Confirmar (pendiente u omitida), Omitir, Ver regla | Según el estado, como se describe arriba |
+| Diálogo de confirmación (7.3) | Monto y fecha; el resto es solo un resumen | Edita todo; el mismo diálogo sirve para editar la transacción |
+| Cuenta o categoría eliminada (5.3) | Aviso y la regla no se proyecta | Lo reemplaza H7 |
 
 ## Temas abiertos
 

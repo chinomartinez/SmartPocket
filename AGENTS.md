@@ -4,8 +4,6 @@
 
 - This is a monorepo without a workspace manager: `webapp/` is the React SPA, `backend/src/` is the .NET API, and `docs/` contains planning and technical documentation.
 - The existing project guidance is in `.github/copilot-instructions.md`; read it for project-specific constraints. The focused rules in `.github/instructions/` apply to matching files, and repository skills live under `.claude/skills/`.
-- AI work covers `webapp/`, `backend/`, `docs/` and `GLOSSARY.md`.
-- Do not invent API endpoints. Confirm the existing controller/service contract before adding frontend calls.
 
 ## Commands
 

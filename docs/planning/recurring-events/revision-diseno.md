@@ -19,7 +19,7 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
 | 2 | Patrón de recurrencia | Cerrado |
 | 3 | Estados y ciclo de vida | Cerrado |
 | 4a | Flujos: crear, confirmar, omitir, deshacer, autoconfirmar | Cerrado |
-| 4b | Flujos: editar, cancelar, eliminar | Pendiente |
+| 4b | Flujos: editar, cancelar, eliminar | Cerrado |
 | 5 | UI | Pendiente |
 | 6 | Job, zona horaria y casos borde | Pendiente |
 | — | Spec | Pendiente |
@@ -29,7 +29,10 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
 
 ### Principio
 
-- **P1. Lo pasado es independiente.** Editar la regla solo afecta lo que viene. Lo confirmado u omitido y sus transacciones nunca cambian solos.
+- **P1. Lo que ya sucedió no cambia al editar la regla.** (Redacción ajustada en el bloque 4b.)
+  - Ya sucedió todo lo guardado: pendientes, vencidas, confirmadas, omitidas y sus transacciones.
+  - Editar la regla solo cambia lo que todavía no sucedió: las fechas futuras que se muestran como Programadas.
+  - Lo que ya sucedió solo cambia si el usuario actúa sobre esa ocurrencia: confirmar, omitir, deshacer o editar su transacción.
 
 ### Regla
 
@@ -55,7 +58,7 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
 
 - **H4. El diálogo se precarga con la copia** y deja cambiar **cuenta, categoría, monto y fecha**. La plantilla es solo una propuesta.
 - **Confirmación tardía:** se puede confirmar tarde aunque la regla esté cancelada o su cuenta eliminada; se elige otra cuenta en el diálogo.
-- Una ocurrencia no se "edita": se resuelve (confirmar, omitir, deshacer).
+- Una ocurrencia no se "edita": se resuelve (confirmar, omitir, deshacer). **Ampliado en H25 (bloque 4b):** la transacción de una ocurrencia confirmada sí se edita desde la ocurrencia.
 
 ### Cancelar y eliminar
 
@@ -124,7 +127,44 @@ Decidido:
 
 Para el 4b:
 
-- Pagaste por adelantado el 16/01 y después cambiás el patrón al día 20. El patrón nuevo proyecta el 20/01: ¿enero queda con dos pagos? Idea inicial del usuario: lo pagado se mantiene (P1) y el patrón nuevo afecta a las Programadas, pero falta resolver este caso.
+- Pagaste por adelantado el 16/01 y después cambiás el patrón al día 20. El patrón nuevo proyecta el 20/01: ¿enero queda con dos pagos? Idea inicial del usuario: lo pagado se mantiene (P1) y el patrón nuevo afecta a las Programadas, pero falta resolver este caso. **Resuelto en H23.**
+
+## Bloque 4b: Editar, cancelar y eliminar (cerrado)
+
+- **H23. Cambio de patrón sin "período".** Al editar el patrón se elige "Comienza el" (por defecto, hoy) y el preview muestra lo que viene. Las ocurrencias ya guardadas (Pendientes, Vencidas o resueltas) quedan como están y el usuario decide qué hacer con cada una. Ejemplo: el alquiler pasa del día 10 al 15 con el 10/12 vencido. El 10/12 sigue vencido y aparece el 15/12; si no se quieren dos pagos en diciembre, se omite uno o se pone "Comienza el 01/01". También resuelve el caso del 16/01 pagado por adelantado con cambio al día 20. Desaparecen el concepto de "período" y el motivo de omisión "Reemplazada" (`Superseded`), y RN-24 se reemplaza.
+- **H24. Una ocurrencia guardada no cambia al editar la regla**, ni siquiera si está Pendiente (aplica P1). Su copia de datos queda fija desde que se guardó. Editar la regla solo afecta a las Programadas. Si la regla sube de precio y hay una Vencida, el diálogo de confirmar trae el monto viejo y se corrige ahí (H22). Reemplaza "las Pendientes se actualizan con la plantilla nueva".
+- **H25. Qué se edita en una ocurrencia.** Reemplaza "una ocurrencia no se edita, se resuelve" (bloque 1).
+
+| Dato | ¿Editable? | Por qué |
+|---|---|---|
+| Fecha de vencimiento | No | Es su identidad (H20). |
+| Copia de la plantilla | No | Es lo que estaba previsto. Solo precarga el diálogo de confirmar (H4). |
+| Estado | No se edita | Cambia con acciones: confirmar, omitir, deshacer. |
+| Marcas del sistema ("No se pudo confirmar automáticamente", motivo de omisión) | No | Las pone el sistema. |
+| Transacción (solo si está Confirmada) | Sí | Monto, fecha de pago (no futura), cuenta (con aviso de moneda, H3), categoría y descripción. Son los mismos datos que el diálogo de confirmar (H22). |
+
+  - Una Pendiente o una Omitida no tienen transacción, así que no tienen nada para editar: se confirman, se omiten o se deshacen.
+  - **La transacción de una ocurrencia se edita solo desde la ocurrencia**, nunca desde Transacciones, para que no se desincronicen (se mantiene RN-12, ampliado: antes solo permitía deshacer).
+- **H26. La categoría se cambia solo por una del mismo tipo**, tanto al confirmar como al editar la transacción. Como el tipo sale de la categoría (H2), cambiarla a una de otro tipo convertiría un gasto en ingreso.
+- **H27. Eliminar una regla con historia muestra una advertencia:**
+  > "Esta regla tiene N pagos registrados. Si solo querés que no vengan más, cancelala."
+  > - **Conservar las transacciones:** pasan a ser transacciones normales y se editan desde Transacciones.
+  > - **Eliminar también las transacciones:** los saldos de las cuentas cambian.
+  > - Cancelar la regla en lugar de eliminarla.
+
+  Con la regla eliminada ya no hay una ocurrencia con la que desincronizarse, así que no se contradice H25. Las Pendientes y Vencidas se eliminan con la regla. Antes, las transacciones quedaban bloqueadas porque no se editaban desde Transacciones y su ocurrencia ya no se veía.
+- **H28. El fin puede quedar antes de algo ya resuelto.** Ejemplo: el 05/12 se paga por adelantado el alquiler del 10/01 y después la regla pasa a terminar el 31/12. El pago queda como historia (P1) y después del fin no hay más ocurrencias. Se elimina RN-23 ("el fin no puede excluir una ocurrencia ya materializada").
+
+### Qué cambia respecto del diseño actual
+
+| Tema | Hoy dice | Pasa a decir |
+|---|---|---|
+| Cambio de patrón (RN-24) | Reemplaza la Pendiente del período (`Superseded`) | Se elige "Comienza el"; lo guardado queda y lo resuelve el usuario |
+| Pendientes al editar la regla | Se actualizan con la plantilla nueva | No cambian; solo cambian las Programadas |
+| Editar la transacción recurrente (RN-12) | Solo se deshace desde la ocurrencia | Se edita y se deshace desde la ocurrencia |
+| Categoría al confirmar o editar | No dice | Solo del mismo tipo |
+| Eliminar una regla | Borra la regla; las transacciones quedan bloqueadas | Advertencia: conservar (pasan a normales) o eliminar las transacciones, o cancelar |
+| Fin antes de algo resuelto (RN-23) | Prohibido | Permitido; lo resuelto se conserva |
 
 ## Temas abiertos
 

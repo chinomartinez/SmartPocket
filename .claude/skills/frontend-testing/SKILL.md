@@ -1,6 +1,6 @@
 ---
 name: frontend-testing
-description: Patrones de testing con Vitest 4 para la app React de SmartPocket en entorno node: funciones puras, schemas Zod, formateo de montos y fechas, manejo de errores y services con vi.mock. Úsala al escribir tests, mockear el cliente HTTP, usar it.each, organizar tests o decidir qué no testear. No cubre tests de componentes ni hooks porque el stack DOM no está instalado.
+description: "Patrones de testing con Vitest 4 para la app React de SmartPocket en entorno node: funciones puras, schemas Zod, formateo de montos y fechas, manejo de errores y services con vi.mock. Úsala al escribir tests, mockear el cliente HTTP, usar it.each, organizar tests o decidir qué no testear. No cubre tests de componentes ni hooks porque el stack DOM no está instalado."
 ---
 
 # Testing del frontend (Vitest)

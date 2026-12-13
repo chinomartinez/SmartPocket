@@ -1,6 +1,6 @@
 # ADR-0001 — Modelo de transacciones recurrentes: ocurrencias persistidas y futuro proyectado
 
-- **Estado:** Aceptado
+- **Estado:** Reemplazado por ADR-0004 (2026-12-13)
 - **Fecha:** 2026-11-14
 - **Reemplaza:** la propuesta del 2026-11-02 (modelo de ocurrencias derivadas)
 - **Contexto:** Fase 3.5 del roadmap (FR24–FR30, FR33). La app es single-user, corre sobre SQLite y es online-only. El usuario necesita ver el próximo vencimiento, conservar el historial de lo que pagó o cobró y de lo que no, y editar la regla sin reescribir el pasado.

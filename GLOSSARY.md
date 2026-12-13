@@ -16,45 +16,61 @@ _Avoid_: alerta, aviso
 
 ## Transacciones recurrentes
 
-**Transacción recurrente**:
-Regla que define un pago o ingreso que se repite en el tiempo: cuenta, categoría, tipo, monto
-planificado, descripción, patrón y fin. Una frecuencia única representa un pago de una sola vez.
-_Avoid_: evento recurrente, serie, recurrencia
+**Regla**:
+Define un pago o cobro que se repite en el tiempo: plantilla, patrón de recurrencia, fin y
+confirmación automática. El tipo (ingreso o gasto) sale de la categoría. Una frecuencia única
+representa un pago de una sola vez.
+_Avoid_: transacción recurrente, evento recurrente, serie, recurrencia
+
+**Plantilla**:
+Datos de la regla que se copian a cada ocurrencia: cuenta, categoría, descripción y monto planificado.
+
+**Copia de la plantilla**:
+Datos de la plantilla guardados en una ocurrencia en el momento en que se guarda. No cambian al
+editar la regla y precargan el diálogo de confirmar.
+_Avoid_: snapshot
 
 **Patrón de recurrencia**:
-Frecuencia, intervalo y días de la semana o del mes. Define cuándo ocurre la transacción recurrente.
+Frecuencia, intervalo, días de la semana o del mes, "Comienza el" y fin. Define cuándo vence la regla.
 _Avoid_: periodicidad
 
+**Comienza el**:
+Fecha desde la que corre la regla y desde la que se cuentan el "cada N" y el fin. No es un
+vencimiento, salvo en las reglas diarias y anuales. En el pago único se llama "Fecha".
+_Avoid_: fecha de inicio del primer vencimiento
+
 **Primer vencimiento**:
-Fecha de la primera ocurrencia. Es la referencia del patrón y puede ser pasada o futura.
+Primera fecha que genera el patrón a partir de "Comienza el". Se calcula; no es un dato que se cargue.
 
 **Días de la semana**:
-Días elegidos para una recurrencia semanal, de lunes a domingo. La UI preselecciona el del primer
-vencimiento; siempre hay al menos uno.
+Días elegidos para una regla semanal, de lunes a domingo. Siempre hay al menos uno.
 
 **Días del mes**:
-Días elegidos para una recurrencia mensual, del 1 al 31. Si un día no existe en el mes se ajusta al
-último. La UI preselecciona el del primer vencimiento; siempre hay al menos uno.
+Días elegidos para una regla mensual, del 1 al 31. Si un día no existe en el mes se ajusta al último.
+Siempre hay al menos uno.
+
+**Fin de la regla**:
+Límite opcional: hasta una fecha (incluida) o después de N veces (cuenta vencimientos, pagados u
+omitidos). Si no se define, la regla no termina.
 
 **Ocurrencia**:
-Instancia de una transacción recurrente en una fecha de vencimiento. Se persiste cuando vence.
+Una fecha de vencimiento de una regla. Se guarda cuando vence o cuando se resuelve por adelantado.
 _Avoid_: instancia, evento
 
 **Vencimiento**:
-Fecha de una ocurrencia. Es la clave que la identifica dentro de la transacción recurrente.
-_Avoid_: fecha de pago, due date
+Fecha de una ocurrencia. La identifica dentro de la regla.
+_Avoid_: due date
 
 **Programada**:
-Ocurrencia futura que todavía no venció. Se proyecta desde el patrón y no se persiste.
+Ocurrencia futura que todavía no se guardó. Se calcula desde el patrón.
 _Avoid_: pendiente, próxima
 
 **Pendiente**:
-Ocurrencia vencida que está dentro de los días de gracia y todavía no se confirmó ni se omitió.
-_Avoid_: vencida, impaga
+Ocurrencia guardada cuya fecha llegó y que todavía no se confirmó ni se omitió.
+_Avoid_: impaga
 
 **Vencida**:
-Etiqueta de UI para una ocurrencia pendiente cuya fecha de vencimiento ya pasó. No es un estado
-persistido.
+Etiqueta de una ocurrencia pendiente cuya fecha de vencimiento ya pasó. No es un estado aparte.
 _Avoid_: impaga, atrasada
 
 **Confirmada**:
@@ -64,6 +80,9 @@ _Avoid_: pagada, realizada
 **Omitida**:
 Ocurrencia que no se pagó ni se cobró. No tiene transacción asociada.
 _Avoid_: salteada, cancelada
+
+**Resolver**:
+Confirmar u omitir una ocurrencia, antes o después de su vencimiento.
 
 **Confirmación**:
 Acto de marcar una ocurrencia como pagada o cobrada y crear la transacción.
@@ -77,59 +96,54 @@ Confirmación de un ingreso.
 **Omisión**:
 Acto de marcar una ocurrencia como no pagada ni cobrada, sin crear transacción.
 
+**Deshacer**:
+Volver atrás una ocurrencia resuelta. Queda pendiente si su fecha ya llegó, o programada si no.
+
 **Confirmación automática**:
-Propiedad de la transacción recurrente que confirma la ocurrencia el día del vencimiento, dentro de
-los días de gracia, sin intervención del usuario.
+Propiedad de la regla que confirma la ocurrencia el día del vencimiento, sin intervención del
+usuario, solo si ese día se procesa.
 _Avoid_: pago automático, débito automático
 
 **Confirmada por**:
 Origen de una confirmación: manual o automática.
 
-**Motivo de omisión**:
-Por qué una ocurrencia quedó omitida: manual, gracia vencida o reemplazada por un cambio de patrón.
-
-**Días de gracia**:
-Días que una ocurrencia vencida permanece pendiente antes de pasar a omitida. Siete por defecto.
-
 **Monto planificado**:
-Monto sugerido de la transacción recurrente. Es el valor por defecto al confirmar y el que usa la
-confirmación automática; no es un hecho hasta que se confirma.
+Monto previsto de la regla. No es un hecho hasta que se confirma.
 _Avoid_: monto estimado, presupuesto
 
 **Monto confirmado**:
 Monto real de la transacción creada al confirmar. Puede diferir del planificado.
 
-**Fecha de confirmación**:
-Fecha en la que el pago o ingreso impacta en la cuenta. En la confirmación automática es el
-vencimiento; en la manual la elige el usuario y no puede ser futura.
+**Fecha de pago**:
+Fecha en la que el pago o cobro impacta en la cuenta. No puede ser posterior a hoy; en la
+confirmación automática es el vencimiento.
+_Avoid_: fecha de confirmación
 
 **Próxima ocurrencia**:
-La ocurrencia programada o pendiente más antigua de una transacción recurrente. Es la que se muestra
-en la lista y en el dashboard.
+La ocurrencia programada o pendiente más antigua de una regla.
 _Avoid_: próximo vencimiento
 
 **Calendario**:
-Secuencia completa de ocurrencias de una transacción recurrente, desde el primer vencimiento hasta su
-fin o cancelación.
+Secuencia completa de vencimientos de una regla, desde "Comienza el" hasta su fin o cancelación.
 
-**Ancla**:
-Punto de referencia del patrón: la semana del primer vencimiento en una semanal, o el mes y día en una
-anual. En una mensual los días son explícitos.
+**Hueco**:
+Fechas del patrón que nunca se generaron porque la regla no estaba activa o eran anteriores a hoy.
 
-**Horizonte**:
-Ventana de la vista de Próximos: ocurrencias no resueltas hasta hoy + 90 días, más todas las vencidas.
+**Regla activa**:
+Regla a la que le queda alguna ocurrencia programada o pendiente.
 
-**Fin de transacción recurrente**:
-Límite opcional: una fecha tope o una cantidad de ocurrencias. Si no se define, es indefinida.
+**Regla cancelada**:
+Regla que el usuario canceló: deja de generar fechas posteriores a hoy y lo ya guardado sigue. Se
+vuelve a activar editándola.
+_Avoid_: eliminada, inactiva
 
-**Transacción recurrente cancelada**:
-Deja de proyectar ocurrencias desde una fecha, pero conserva su historial.
-_Avoid_: eliminada
+**Regla finalizada**:
+Regla a la que no le queda nada por resolver. Se deduce; no se guarda.
+_Avoid_: inactiva
 
-**Transacción recurrente eliminada**:
-Soft delete. Desaparece de la UI; las transacciones ya creadas se conservan porque son movimientos
-reales.
+**Regla eliminada**:
+Regla borrada por el usuario. Sus transacciones se conservan como transacciones normales o se
+eliminan, según lo que elija.
 
 **Zona horaria**:
-Zona IANA del usuario que define "hoy" y cuándo corre el job. Los vencimientos no tienen hora; los
-timestamps van en UTC.
+Zona fija en la configuración que define "hoy" y cuándo corre el job. Los vencimientos no tienen hora.

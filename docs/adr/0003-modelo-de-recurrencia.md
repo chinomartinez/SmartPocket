@@ -1,6 +1,6 @@
 # ADR-0003 — Modelo de recurrencia: patrón estructurado (sin RRULE)
 
-- **Estado:** Aceptado
+- **Estado:** Reemplazado por ADR-0006 (2026-12-13)
 - **Fecha:** 2026-11-02
 - **Actualizado:** 2026-11-14 (terminología: "serie" → "transacción recurrente")
 - **Contexto:** El roadmap pide frecuencias diaria, semanal, mensual y anual. El usuario necesita además "cada N" (cada 2 semanas, cada 3 meses), patrones con varios días de la semana (lunes-miércoles-viernes, lunes a viernes), varios días del mes (1 y 15) y pagos únicos. La mayoría de los casos reales son mensuales, pero el modelo no debe cerrarse.

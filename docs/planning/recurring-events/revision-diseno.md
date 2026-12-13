@@ -23,6 +23,7 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
 | 5a | UI: página, detalle de la regla y diálogos | Cerrado |
 | 5b | UI: formulario de la regla y preview | Cerrado |
 | 6 | Job, zona horaria y casos borde | Cerrado |
+| — | Pasada de coherencia | Cerrada |
 | — | Spec | Pendiente |
 | — | Tickets | Pendiente |
 
@@ -257,6 +258,46 @@ Decidido:
 - **H37. La zona horaria queda fija en la configuración.** Cambiarla o contemplar viajes queda fuera del MVP.
 - **Vencimiento de hoy entre las 00:00 y las 00:10:** se ve como Programada hasta que corre el job. Con H20 igual se puede confirmar; no hace falta nada más.
 - **La tabla de casos borde del diseño (sección 10) se reescribe completa en la pasada final.** Casi toda quedó vieja: primer vencimiento pasado, gracia, `Superseded`, omitir una futura fuera del MVP, la Pendiente que se actualiza al editar el monto, cuenta o categoría eliminada.
+
+## Pasada de coherencia (cerrada)
+
+Revisión de todas las decisiones juntas, antes de regenerar la spec y los tickets. Busca decisiones que se contradicen y temas que quedaron sin decidir. **Donde esta sección choca con un bloque anterior, manda esta sección.**
+
+### Contradicciones resueltas
+
+- **C1. Los 7 días desaparecen del todo (H17 contra H19 y H36).** Valen H19 y H36. No quedan 7 días de gracia, ni como plazo de la autoconfirmación ni como configuración. De H17 quedan solo: lo vencido no se omite solo, "Omitir todas las vencidas" y la eliminación del motivo "gracia vencida".
+- **C2. Deshacer (H17 contra H36).** Vale H36: se deshace una Confirmada o una Omitida. Vuelve a Pendiente si su fecha ya llegó, o a Programada si todavía no llegó.
+- **C3. Error de un patrón sin fechas (H16 contra H34).** Vale H34. El error va en rojo debajo de "Termina el"; el preview dice "Completá el patrón para ver las fechas". De H16 queda solo que un patrón sin fechas no deja guardar.
+- **C4. Editar una regla cancelada (H10 del bloque 1 contra H10 del bloque 3).** Vale el del bloque 3: se edita y vuelve a estar Activa. No existe "Duplicar".
+
+### Decisiones nuevas
+
+- **C5. Atajos entre Confirmada y Omitida.** Además de deshacer, se puede pasar directo de un estado resuelto al otro. Ajusta las acciones del bloque 5a:
+
+| Estado | Acciones |
+|---|---|
+| Programada | Confirmar, omitir |
+| Pendiente o Vencida | Confirmar, omitir |
+| Confirmada | Editar, omitir (borra la transacción y pide confirmación), deshacer |
+| Omitida | Confirmar (abre el diálogo de pago), deshacer |
+
+- **C6. Se elimina el motivo de omisión.** Solo quedaba "manual", porque toda omisión la hace el usuario. No se guarda ni se muestra. La única marca del sistema que queda en una resuelta es "Confirmada por" (manual o automática). Ajusta H25.
+- **C7. Finalizada = nada por resolver.** Una regla está Activa si le queda alguna Programada o Pendiente; si no, está Finalizada, aunque tenga pagos con fecha futura. Si se deshace uno de esos pagos, vuelve a ser Programada y la regla vuelve sola a Activa. Ajusta H1.
+- **C8. "Comienza el" y "Termina el" al editar.** Ajusta H33 y aclara H6:
+  - "Comienza el" está siempre en el formulario, en todas las frecuencias ("Fecha" en la única). Al editar, viene con la fecha actual de la regla, aunque sea pasada.
+  - Si no se toca, el patrón sigue contando desde esa fecha. Si se cambia, solo se puede elegir hoy o una fecha posterior; la fecha anterior se reemplaza y el historial muestra lo que pasó antes.
+  - Nunca se generan fechas pasadas (H6). Las que caen entre "Comienza el" y hoy no aparecen, pero cuentan para "después de N veces".
+  - "Termina el" ("Hasta una fecha"): cualquier fecha desde hoy y no antes de "Comienza el". "Después de N veces" se cuenta desde "Comienza el".
+  - No hace falta distinguir entre cambiar el patrón, cambiar el fin, cambiar solo los datos o volver a activar la regla: es la misma regla para todos los casos.
+  - Ejemplos: con cuotas del auto (5 de 12 pagadas), se deja el inicio y se pone 18; el seguro anual del 16/11 se extiende sin moverse de fecha; Netflix cancelado en marzo vuelve en diciembre y el hueco se ve en el historial.
+- **C9. Una fecha ya guardada cuenta.** Si el patrón nuevo cae en una fecha que ya tiene ocurrencia guardada, esa ocurrencia queda como está y cuenta para "después de N veces". Ejemplo: el 05/06 ya pagado, "Comienza el 05/06", 13 veces → el 05/06 + 12 Programadas. Se deduce de H35 y H36.
+- **C10. Lo resuelto por adelantado que queda fuera de la regla.**
+  - Cancelar no toca lo resuelto, igual que cambiar el fin (H28), por P1. "Corta todo lo posterior a hoy" (H9) se refiere solo a las Programadas.
+  - Si se deshace algo resuelto que la regla ya no genera (por cancelar, cambiar el fin o cambiar el patrón), desaparece; si era un pago, se borra la transacción. Antes se avisa: "Esta fecha ya no está en la regla; al deshacer, desaparece."
+- **C11. En el detalle de la regla, lo resuelto por adelantado va en próximas fechas**, en su lugar y con su etiqueta, igual que en Próximos (H29). El historial muestra solo lo que tiene fecha anterior a hoy.
+- **C12. Editar se comporta igual que crear cuando hoy es vencimiento** (extiende H18). Si hoy es vencimiento y no está guardado, se guarda en el momento, como Pendiente o como Confirmada si tiene autoconfirmación.
+- **C13. La marca "No se pudo confirmar automáticamente" (H21)** se pone solo cuando el sistema crea la ocurrencia como Pendiente porque la procesó tarde. Deshacer no la agrega ni la quita.
+- **C14. Categoría eliminada, igual que la cuenta.** Al confirmar o editar una ocurrencia cuya categoría se eliminó, el campo aparece vacío, con el aviso "La categoría original fue eliminada", y hay que elegir otra del mismo tipo (H26). Al editar la regla para que vuelva a estar Activa, no se guarda hasta elegir una cuenta y una categoría que existan.
 
 ## Temas abiertos
 

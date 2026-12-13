@@ -1,6 +1,6 @@
 # ADR-0002 — Disparador: job diario + catch-up, sin escrituras en GET
 
-- **Estado:** Aceptado
+- **Estado:** Reemplazado por ADR-0005 (2026-12-13)
 - **Fecha:** 2026-11-14
 - **Reemplaza:** la propuesta del 2026-11-02 (FR27 sin scheduler)
 - **Contexto:** Las ocurrencias se persisten al vencer y transicionan de estado con el tiempo. Hace falta un disparador. La app es un proceso único sobre SQLite, online-only, y el backend puede estar apagado.

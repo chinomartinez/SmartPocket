@@ -3,7 +3,8 @@
  * Modal para crear una regla recurrente con validación dual (client + server)
  */
 
-import { useForm } from "react-hook-form";
+import { useCallback, useMemo, useState } from "react";
+import { useForm, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCreateRecurringTransaction } from "@/api/services/recurring-transactions/useRecurringTransactions";
 import { useAccounts } from "@/api/services/accounts/useAccounts";
@@ -13,7 +14,8 @@ import {
   recurringTransactionSchema,
   type RecurringTransactionFormValues,
 } from "./recurringTransactionSchema";
-import { getDayOfMonth, getWeekDay, toRecurrencePatternRequest } from "./recurrencePattern";
+import { toRecurrencePatternRequest } from "./recurrencePattern";
+import { getCurrencyChangeWarning } from "./currencyChange";
 import { RecurrencePatternFields } from "./RecurrencePatternFields";
 import { RecurrencePreview } from "./RecurrencePreview";
 import { useFormErrorHandler } from "@/hooks/useFormErrorHandler";
@@ -52,9 +54,20 @@ interface RecurringTransactionFormModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
-function getCreateValues(principalAccountId?: number): RecurringTransactionFormValues {
-  const firstDueDate = todayDateOnly();
+/** Campos del patrón que pueden recibir un error del cálculo del preview */
+const PATTERN_FIELDS: Path<RecurringTransactionFormValues>[] = [
+  "frequency",
+  "interval",
+  "daysOfWeek",
+  "daysOfMonth",
+  "startDate",
+  "endDate",
+  "occurrenceCount",
+];
 
+const PREVIEW_ERROR_TYPE = "preview";
+
+function getCreateValues(principalAccountId?: number): RecurringTransactionFormValues {
   return {
     isIncome: false,
     description: "",
@@ -63,9 +76,10 @@ function getCreateValues(principalAccountId?: number): RecurringTransactionFormV
     plannedAmount: 0,
     frequency: "Monthly",
     interval: 1,
-    daysOfWeek: [getWeekDay(firstDueDate)],
-    daysOfMonth: [getDayOfMonth(firstDueDate)],
-    firstDueDate,
+    // No se preselecciona ningún día
+    daysOfWeek: [],
+    daysOfMonth: [],
+    startDate: todayDateOnly(),
     endType: "never",
     endDate: "",
     occurrenceCount: undefined,
@@ -82,21 +96,53 @@ export function RecurringTransactionFormModal({
 
   const principalAccountId = accounts.find((account) => account.isPrincipal)?.id;
 
+  // Se calculan una sola vez por cuenta principal: si "hoy" cambiara entre renders (pasada la
+  // medianoche), RHF reiniciaría el formulario y se perdería lo cargado
+  const createValues = useMemo(() => getCreateValues(principalAccountId), [principalAccountId]);
+
   const form = useForm<RecurringTransactionFormValues>({
     resolver: zodResolver(recurringTransactionSchema),
-    values: getCreateValues(principalAccountId),
+    values: createValues,
   });
 
   const isIncome = form.watch("isIncome");
+  const accountId = form.watch("accountId");
+  const plannedAmount = form.watch("plannedAmount");
 
-  // El preview solo se pide con un patrón válido; si no, muestra el primer motivo
+  // Cuenta elegida antes de la actual, para avisar el cambio de moneda (H3)
+  const [previousAccountId, setPreviousAccountId] = useState<number>();
+
+  const currencyChangeWarning = getCurrencyChangeWarning(
+    plannedAmount,
+    accounts.find((account) => account.id === previousAccountId)?.currency,
+    accounts.find((account) => account.id === accountId)?.currency,
+  );
+
+  // El preview solo se pide con un patrón válido
   const patternResult = recurrencePatternSchema.safeParse(form.watch());
   const previewPattern = patternResult.success
     ? toRecurrencePatternRequest(patternResult.data)
     : null;
-  const previewInvalidReason = patternResult.success
-    ? undefined
-    : patternResult.error.issues[0]?.message;
+
+  // Los errores del cálculo (por ejemplo, "entre esas fechas no hay vencimientos") se muestran
+  // debajo de su campo, no en el preview (H34)
+  const handlePreviewErrorChange = useCallback(
+    (error: ApiError | null) => {
+      PATTERN_FIELDS.forEach((name) => {
+        if (form.getFieldState(name).error?.type === PREVIEW_ERROR_TYPE) {
+          form.clearErrors(name);
+        }
+      });
+
+      error?.errors?.forEach(({ propertyName, message }) => {
+        const name = PATTERN_FIELDS.find(
+          (field) => field.toLowerCase() === propertyName?.toLowerCase(),
+        );
+        if (name) form.setError(name, { type: PREVIEW_ERROR_TYPE, message });
+      });
+    },
+    [form],
+  );
 
   const { data: categories = [], isLoading: categoriesLoading } = useCategories(isIncome);
 
@@ -106,11 +152,14 @@ export function RecurringTransactionFormModal({
     if (!isOpen) {
       createMutation.reset();
       form.reset(getCreateValues(principalAccountId));
+      setPreviousAccountId(undefined);
     }
     onOpenChange(isOpen);
   };
 
+  // El tipo solo filtra las categorías; si cambia, se borra la categoría elegida (H32)
   const handleTypeChange = (value: boolean) => {
+    if (value === form.getValues("isIncome")) return;
     form.setValue("isIncome", value);
     form.setValue("categoryId", 0);
   };
@@ -120,7 +169,6 @@ export function RecurringTransactionFormModal({
       {
         accountId: data.accountId,
         categoryId: data.categoryId,
-        isIncome: data.isIncome,
         description: data.description,
         plannedAmount: data.plannedAmount,
         ...toRecurrencePatternRequest(data),
@@ -209,7 +257,10 @@ export function RecurringTransactionFormModal({
                       Cuenta
                     </FormLabel>
                     <Select
-                      onValueChange={(value) => field.onChange(parseInt(value))}
+                      onValueChange={(value) => {
+                        setPreviousAccountId(field.value);
+                        field.onChange(parseInt(value));
+                      }}
                       value={field.value === 0 ? "" : field.value.toString()}
                       disabled={accountsLoading}
                     >
@@ -236,6 +287,11 @@ export function RecurringTransactionFormModal({
                         ))}
                       </SelectContent>
                     </Select>
+                    {currencyChangeWarning && (
+                      <p role="status" className="text-xs text-amber-500">
+                        {currencyChangeWarning}
+                      </p>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -308,7 +364,10 @@ export function RecurringTransactionFormModal({
 
               <RecurrencePatternFields form={form} />
 
-              <RecurrencePreview pattern={previewPattern} invalidReason={previewInvalidReason} />
+              <RecurrencePreview
+                pattern={previewPattern}
+                onErrorChange={handlePreviewErrorChange}
+              />
             </div>
 
             <DialogFooter className="shrink-0 flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">

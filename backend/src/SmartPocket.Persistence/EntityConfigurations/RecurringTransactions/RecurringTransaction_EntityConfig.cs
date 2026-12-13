@@ -33,7 +33,7 @@ namespace SmartPocket.Persistence.EntityConfigurations.RecurringTransactions
             builder.PrimitiveCollection(x => x.DaysOfMonth)
                 .IsRequired();
 
-            builder.Property(x => x.FirstDueDate)
+            builder.Property(x => x.StartDate)
                 .IsRequired();
 
             builder

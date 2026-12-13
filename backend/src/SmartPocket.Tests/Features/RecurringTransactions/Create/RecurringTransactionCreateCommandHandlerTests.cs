@@ -56,10 +56,9 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
             var recurring = Assert.Single(context.Saved<RecurringTransaction>());
             Assert.Equal(command.AccountId, recurring.AccountId);
             Assert.Equal(command.CategoryId, recurring.CategoryId);
-            Assert.Equal(command.IsIncome, recurring.IsIncome);
             Assert.Equal(command.Description, recurring.Description);
             Assert.Equal(command.PlannedAmount, recurring.PlannedAmount);
-            Assert.Equal(new DateOnly(2026, 12, 16), recurring.FirstDueDate);
+            Assert.Equal(new DateOnly(2026, 12, 16), recurring.StartDate);
             Assert.Equal(RecurrenceFrequency.Weekly, recurring.Frequency);
             Assert.Equal(2, recurring.Interval);
             Assert.Equal([DayOfWeek.Wednesday, DayOfWeek.Friday], recurring.DaysOfWeek);
@@ -75,10 +74,9 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
             {
                 AccountId = 1,
                 CategoryId = 2,
-                IsIncome = false,
                 Description = "Alquiler",
                 PlannedAmount = 150000,
-                FirstDueDate = new DateOnly(2026, 12, 16),
+                StartDate = new DateOnly(2026, 12, 16),
                 Frequency = RecurrenceFrequency.Monthly,
                 DaysOfMonth = [16],
             };

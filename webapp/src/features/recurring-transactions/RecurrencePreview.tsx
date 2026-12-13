@@ -1,9 +1,10 @@
 /**
  * Recurrence Preview
- * Muestra las próximas ocurrencias calculadas por el backend para el patrón del formulario
+ * Muestra el primer vencimiento y los siguientes, calculados por el backend para el patrón del
+ * formulario. No muestra errores: cada error va debajo de su campo (H34).
  */
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useRecurrencePreview } from "@/api/services/recurring-transactions/useRecurringTransactions";
 import type { RecurrencePatternRequest } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { ApiError } from "@/api/types";
@@ -12,14 +13,21 @@ import { formatDateOnlyLabel } from "@/utils/dateHelpers";
 
 const PREVIEW_DEBOUNCE_MS = 400;
 
+const DATE_FORMAT: Intl.DateTimeFormatOptions = {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+};
+
 interface RecurrencePreviewProps {
   /** Patrón válido del formulario, o null si todavía no es válido */
   pattern: RecurrencePatternRequest | null;
-  /** Motivo por el que el patrón no es válido, para mostrarlo en lugar del preview */
-  invalidReason?: string;
+  /** Recibe el error del cálculo (o null) para mostrarlo debajo de cada campo */
+  onErrorChange: (error: ApiError | null) => void;
 }
 
-export function RecurrencePreview({ pattern, invalidReason }: RecurrencePreviewProps) {
+export function RecurrencePreview({ pattern, onErrorChange }: RecurrencePreviewProps) {
   // Se debouncea la serialización para no depender de la identidad del objeto
   const patternKey = pattern ? JSON.stringify(pattern) : null;
   const debouncedKey = useDebouncedValue(patternKey, PREVIEW_DEBOUNCE_MS);
@@ -29,22 +37,16 @@ export function RecurrencePreview({ pattern, invalidReason }: RecurrencePreviewP
   );
 
   const { data: dueDates, isFetching, error } = useRecurrencePreview(debouncedPattern);
-  const apiError = error as ApiError | null;
+  const apiError = debouncedPattern ? (error as ApiError | null) : null;
+
+  useEffect(() => {
+    onErrorChange(apiError);
+  }, [apiError, onErrorChange]);
 
   const renderContent = () => {
-    if (!pattern) {
+    if (!pattern || apiError) {
       return (
-        <p className="text-xs text-text-quaternary">
-          {invalidReason ?? "Completá el patrón para ver las próximas fechas."}
-        </p>
-      );
-    }
-
-    if (apiError) {
-      return (
-        <p className="text-xs text-destructive">
-          {apiError.errors?.[0]?.message ?? "No se pudieron calcular las próximas fechas."}
-        </p>
+        <p className="text-xs text-text-quaternary">Completá el patrón para ver las fechas</p>
       );
     }
 
@@ -53,24 +55,27 @@ export function RecurrencePreview({ pattern, invalidReason }: RecurrencePreviewP
     }
 
     if (!dueDates.length) {
-      return (
-        <p className="text-xs text-text-quaternary">El patrón no tiene próximas ocurrencias.</p>
-      );
+      return <p className="text-xs text-text-quaternary">El patrón no tiene próximas fechas.</p>;
     }
 
+    const [firstDueDate, ...nextDueDates] = dueDates;
+
     return (
-      <ul className="space-y-1">
-        {dueDates.map((dueDate) => (
-          <li key={dueDate} className="text-sm text-foreground first-letter:uppercase">
-            {formatDateOnlyLabel(dueDate, {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}
-          </li>
-        ))}
-      </ul>
+      <div className="space-y-2">
+        <p className="text-sm font-semibold text-foreground">
+          Primer vencimiento:{" "}
+          <span className="font-normal">{formatDateOnlyLabel(firstDueDate, DATE_FORMAT)}</span>
+        </p>
+        {nextDueDates.length > 0 && (
+          <ul className="space-y-1">
+            {nextDueDates.map((dueDate) => (
+              <li key={dueDate} className="text-xs text-muted-foreground first-letter:uppercase">
+                {formatDateOnlyLabel(dueDate, DATE_FORMAT)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     );
   };
 
@@ -81,7 +86,7 @@ export function RecurrencePreview({ pattern, invalidReason }: RecurrencePreviewP
     >
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Próximas ocurrencias
+          Próximas fechas
         </h3>
         {isFetching && <span className="text-[11px] text-text-quaternary">Actualizando...</span>}
       </div>

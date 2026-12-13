@@ -103,7 +103,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
         }
 
         [Fact]
-        public async Task Validate_WithDefaultFirstDueDate_ReturnsErrorForFirstDueDate()
+        public async Task Validate_WithDefaultStartDate_ReturnsErrorForStartDate()
         {
             var cancellationToken = TestContext.Current.CancellationToken;
 
@@ -112,15 +112,37 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
 
             // Act
             var result = await validator.TestValidateAsync(
-                CreateCommand(firstDueDate: new DateOnly()),
+                CreateCommand(startDate: new DateOnly()),
                 cancellationToken: cancellationToken);
 
             // Assert
-            result.ShouldHaveValidationErrorFor(x => x.FirstDueDate);
+            result.ShouldHaveValidationErrorFor(x => x.StartDate);
+        }
+
+        [Theory]
+        [InlineData(RecurrenceFrequency.Monthly)]
+        [InlineData(RecurrenceFrequency.Once)]
+        public async Task Validate_WhenStartDateIsBeforeToday_ReturnsErrorForStartDate(RecurrenceFrequency frequency)
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: hoy es 2026-11-21
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(
+                CreateCommand(
+                    frequency: frequency,
+                    daysOfMonth: frequency == RecurrenceFrequency.Monthly ? [16] : [],
+                    startDate: new DateOnly(2026, 11, 20)),
+                cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldHaveValidationErrorFor(x => x.StartDate);
         }
 
         [Fact]
-        public async Task Validate_WhenFirstDueDateIsOlderThanTwelveMonths_ReturnsErrorForFirstDueDate()
+        public async Task Validate_WhenStartDateIsToday_ReturnsNoErrors()
         {
             var cancellationToken = TestContext.Current.CancellationToken;
 
@@ -129,11 +151,11 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
 
             // Act
             var result = await validator.TestValidateAsync(
-                CreateCommand(firstDueDate: new DateOnly(2025, 11, 20)),
+                CreateCommand(startDate: new DateOnly(2026, 11, 21)),
                 cancellationToken: cancellationToken);
 
             // Assert
-            result.ShouldHaveValidationErrorFor(x => x.FirstDueDate);
+            result.ShouldNotHaveAnyValidationErrors();
         }
 
         [Theory]
@@ -161,9 +183,15 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
                 interval: 2,
                 daysOfMonth: [],
                 daysOfWeek: [DayOfWeek.Monday, DayOfWeek.Wednesday],
-                firstDueDate: new DateOnly(2026, 12, 16)),
+                startDate: new DateOnly(2026, 12, 16)),
             CreateCommand(daysOfMonth: [1, 16], endDate: new DateOnly(2027, 6, 1)),
-            CreateCommand(daysOfMonth: [31], firstDueDate: new DateOnly(2027, 2, 28)),
+            CreateCommand(daysOfMonth: [31], startDate: new DateOnly(2027, 2, 28)),
+            // "Comienza el" no tiene que caer en un día elegido
+            CreateCommand(daysOfMonth: [1, 15]),
+            CreateCommand(
+                frequency: RecurrenceFrequency.Weekly,
+                daysOfMonth: [],
+                daysOfWeek: [DayOfWeek.Monday, DayOfWeek.Friday]),
             CreateCommand(frequency: RecurrenceFrequency.Yearly, daysOfMonth: [], endDate: new DateOnly(2026, 12, 16)),
         };
 
@@ -276,44 +304,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
         }
 
         [Fact]
-        public async Task Validate_WhenFirstDueDateIsNotAChosenWeekDay_ReturnsErrorForFirstDueDate()
-        {
-            var cancellationToken = TestContext.Current.CancellationToken;
-
-            // Arrange: 2026-12-16 es miércoles
-            var validator = CreateValidator();
-
-            // Act
-            var result = await validator.TestValidateAsync(
-                CreateCommand(
-                    frequency: RecurrenceFrequency.Weekly,
-                    daysOfMonth: [],
-                    daysOfWeek: [DayOfWeek.Monday, DayOfWeek.Friday]),
-                cancellationToken: cancellationToken);
-
-            // Assert
-            result.ShouldHaveValidationErrorFor(x => x.FirstDueDate);
-        }
-
-        [Fact]
-        public async Task Validate_WhenFirstDueDateIsNotAChosenMonthDay_ReturnsErrorForFirstDueDate()
-        {
-            var cancellationToken = TestContext.Current.CancellationToken;
-
-            // Arrange
-            var validator = CreateValidator();
-
-            // Act
-            var result = await validator.TestValidateAsync(
-                CreateCommand(daysOfMonth: [1, 15]),
-                cancellationToken: cancellationToken);
-
-            // Assert
-            result.ShouldHaveValidationErrorFor(x => x.FirstDueDate);
-        }
-
-        [Fact]
-        public async Task Validate_WithEndDateBeforeFirstDueDate_ReturnsErrorForEndDate()
+        public async Task Validate_WithEndDateBeforeStartDate_ReturnsErrorForEndDate()
         {
             var cancellationToken = TestContext.Current.CancellationToken;
 
@@ -327,6 +318,48 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
 
             // Assert
             result.ShouldHaveValidationErrorFor(x => x.EndDate);
+        }
+
+        [Fact]
+        public async Task Validate_WhenThereAreNoDueDatesBetweenStartAndEnd_ReturnsErrorForEndDate()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: ejemplo de H16, cada mes los días 2, 3 y 4, del 09/12 al 20/12
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(
+                CreateCommand(
+                    daysOfMonth: [2, 3, 4],
+                    startDate: new DateOnly(2026, 12, 9),
+                    endDate: new DateOnly(2026, 12, 20)),
+                cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldHaveValidationErrorFor(x => x.EndDate)
+                .WithErrorMessage("Entre esas fechas no hay vencimientos.");
+            result.ShouldNotHaveValidationErrorFor(x => x.StartDate);
+        }
+
+        [Fact]
+        public async Task Validate_WhenTheOnlyDueDateIsTheEndDate_ReturnsNoErrors()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: "Termina el" está incluido
+            var validator = CreateValidator();
+
+            // Act
+            var result = await validator.TestValidateAsync(
+                CreateCommand(
+                    daysOfMonth: [2],
+                    startDate: new DateOnly(2026, 12, 9),
+                    endDate: new DateOnly(2027, 1, 2)),
+                cancellationToken: cancellationToken);
+
+            // Assert
+            result.ShouldNotHaveAnyValidationErrors();
         }
 
         [Fact]
@@ -411,7 +444,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
             int categoryId = 2,
             string description = "Alquiler",
             decimal plannedAmount = 150000,
-            DateOnly? firstDueDate = null,
+            DateOnly? startDate = null,
             RecurrenceFrequency frequency = RecurrenceFrequency.Monthly,
             int interval = 1,
             List<DayOfWeek>? daysOfWeek = null,
@@ -423,10 +456,9 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
             {
                 AccountId = accountId,
                 CategoryId = categoryId,
-                IsIncome = false,
                 Description = description,
                 PlannedAmount = plannedAmount,
-                FirstDueDate = firstDueDate ?? new DateOnly(2026, 12, 16),
+                StartDate = startDate ?? new DateOnly(2026, 12, 16),
                 Frequency = frequency,
                 Interval = interval,
                 DaysOfWeek = daysOfWeek ?? [],

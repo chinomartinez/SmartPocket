@@ -28,7 +28,7 @@ const recurringTransaction: RecurringTransactionGetDTO = {
   interval: 1,
   daysOfWeek: [],
   daysOfMonth: [16],
-  firstDueDate: "2026-08-16",
+  startDate: "2026-08-10",
   endDate: null,
   occurrenceCount: null,
   nextDueDate: "2026-12-16",
@@ -56,7 +56,7 @@ describe("recurringTransactionService", () => {
     expect(result).toEqual([recurringTransaction]);
   });
 
-  it("create envía la regla con su patrón y devuelve el id", async () => {
+  it("create envía la regla con su patrón, sin el tipo, y devuelve el id", async () => {
     // Arrange
     const created: RecurringTransactionCreateResponse = { id: 7 };
     const response: ApiResponse<RecurringTransactionCreateResponse> = {
@@ -70,14 +70,13 @@ describe("recurringTransactionService", () => {
     const command: RecurringTransactionCreateCommand = {
       accountId: 1,
       categoryId: 2,
-      isIncome: false,
       description: "Alquiler",
       plannedAmount: 150000,
       frequency: "Weekly",
       interval: 2,
       daysOfWeek: [1, 3],
       daysOfMonth: [],
-      firstDueDate: "2026-12-16",
+      startDate: "2026-12-16",
       endDate: null,
       occurrenceCount: 6,
     };
@@ -90,7 +89,7 @@ describe("recurringTransactionService", () => {
     expect(result).toEqual(created);
   });
 
-  it("preview envía el patrón y devuelve las próximas fechas", async () => {
+  it("preview envía el patrón con \"Comienza el\" y devuelve el primer vencimiento y los siguientes", async () => {
     // Arrange
     const preview: RecurrencePreviewResponse = {
       dueDates: ["2026-12-15", "2027-01-01", "2027-01-15"],
@@ -108,7 +107,7 @@ describe("recurringTransactionService", () => {
       interval: 1,
       daysOfWeek: [],
       daysOfMonth: [1, 15],
-      firstDueDate: "2026-12-01",
+      startDate: "2026-12-01",
       endDate: null,
       occurrenceCount: null,
     };

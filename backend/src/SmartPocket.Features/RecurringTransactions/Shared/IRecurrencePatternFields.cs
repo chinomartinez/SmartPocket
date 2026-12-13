@@ -11,7 +11,7 @@ namespace SmartPocket.Features.RecurringTransactions.Shared
         int Interval { get; }
         List<DayOfWeek> DaysOfWeek { get; }
         List<int> DaysOfMonth { get; }
-        DateOnly FirstDueDate { get; }
+        DateOnly StartDate { get; }
         DateOnly? EndDate { get; }
         int? OccurrenceCount { get; }
     }
@@ -22,7 +22,7 @@ namespace SmartPocket.Features.RecurringTransactions.Shared
         {
             return new RecurrencePattern(
                 fields.Frequency,
-                fields.FirstDueDate,
+                fields.StartDate,
                 fields.Interval,
                 fields.DaysOfWeek,
                 fields.DaysOfMonth,

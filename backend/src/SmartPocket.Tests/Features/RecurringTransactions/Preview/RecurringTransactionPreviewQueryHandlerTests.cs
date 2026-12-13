@@ -22,7 +22,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
                 Frequency = RecurrenceFrequency.Monthly,
                 Interval = 1,
                 DaysOfMonth = [1, 15],
-                FirstDueDate = new DateOnly(2026, 12, 1),
+                StartDate = new DateOnly(2026, 12, 1),
             };
 
             // Act
@@ -46,7 +46,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
             var request = new RecurringTransactionPreviewRequest
             {
                 Frequency = RecurrenceFrequency.Once,
-                FirstDueDate = new DateOnly(2026, 12, 20),
+                StartDate = new DateOnly(2026, 12, 20),
             };
 
             // Act
@@ -70,7 +70,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
             var request = new RecurringTransactionPreviewRequest
             {
                 Frequency = RecurrenceFrequency.Once,
-                FirstDueDate = new DateOnly(2026, 12, 8),
+                StartDate = new DateOnly(2026, 12, 8),
             };
 
             // Act
@@ -93,7 +93,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
             {
                 Frequency = RecurrenceFrequency.Once,
                 Interval = 0,
-                FirstDueDate = new DateOnly(2026, 12, 20),
+                StartDate = new DateOnly(2026, 12, 20),
             };
 
             // Act
@@ -124,18 +124,44 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
         }
 
         [Fact]
-        public async Task Preview_WhenFirstDueDateIsNotAChosenDay_ReturnsErrorForFirstDueDate()
+        public async Task Preview_WhenStartDateIsNotAChosenDay_StartsOnTheFirstChosenDay()
         {
             var cancellationToken = TestContext.Current.CancellationToken;
 
-            // Arrange: 2026-12-16 es miércoles
+            // Arrange: 2026-12-16 es miércoles; el primer lunes es el 21
             var handler = CreateHandler(new RecurringTransactionPreviewRequestValidator());
 
             var request = new RecurringTransactionPreviewRequest
             {
                 Frequency = RecurrenceFrequency.Weekly,
                 DaysOfWeek = [DayOfWeek.Monday],
-                FirstDueDate = new DateOnly(2026, 12, 16),
+                StartDate = new DateOnly(2026, 12, 16),
+            };
+
+            // Act
+            var result = await handler.Preview(request, cancellationToken);
+
+            // Assert
+            Assert.True(result.IsSuccess);
+            Assert.Equal(
+                [new DateOnly(2026, 12, 21), new DateOnly(2026, 12, 28), new DateOnly(2027, 1, 4)],
+                result.Value.DueDates);
+        }
+
+        [Fact]
+        public async Task Preview_WhenThereAreNoDueDates_ReturnsErrorForEndDate()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var handler = CreateHandler(new RecurringTransactionPreviewRequestValidator());
+
+            var request = new RecurringTransactionPreviewRequest
+            {
+                Frequency = RecurrenceFrequency.Monthly,
+                DaysOfMonth = [2, 3, 4],
+                StartDate = new DateOnly(2026, 12, 9),
+                EndDate = new DateOnly(2026, 12, 20),
             };
 
             // Act
@@ -143,7 +169,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
 
             // Assert
             Assert.True(result.IsFailure);
-            Assert.Contains(result.Error, error => error.PropertyName == "FirstDueDate");
+            Assert.Contains(result.Error, error => error.PropertyName == "EndDate");
         }
 
         private static RecurringTransactionPreviewQueryHandler CreateHandler(

@@ -17,7 +17,7 @@ namespace SmartPocket.Tests.Domain.RecurringTransactions
         [InlineData("2024-01-29", "2025-02-01", 29, "2025-02-28")] // 29 en año no bisiesto
         [InlineData("2026-08-16", "2027-08-16", 16, "2027-08-16")] // Mismo día un año después
         public void NextDueDate_WithMonthlySingleDay_ReturnsExpectedDate(
-            string firstDueDate,
+            string startDate,
             string today,
             int dayOfMonth,
             string expected)
@@ -25,7 +25,7 @@ namespace SmartPocket.Tests.Domain.RecurringTransactions
             // Arrange
             var pattern = new RecurrencePattern(
                 RecurrenceFrequency.Monthly,
-                DateOnly.Parse(firstDueDate),
+                DateOnly.Parse(startDate),
                 DaysOfMonth: [dayOfMonth]);
 
             // Act
@@ -39,13 +39,13 @@ namespace SmartPocket.Tests.Domain.RecurringTransactions
         [InlineData("2026-12-15", "2026-12-01", "2026-12-15")] // Futuro
         [InlineData("2026-12-15", "2026-12-15", "2026-12-15")] // Vence hoy
         [InlineData("2026-12-15", "2026-12-16", null)] // Ya pasó: no hay próximo
-        public void NextDueDate_WithOnce_ReturnsOnlyTheFirstDueDate(
-            string firstDueDate,
+        public void NextDueDate_WithOnce_ReturnsOnlyTheDate(
+            string startDate,
             string today,
             string? expected)
         {
             // Arrange
-            var pattern = new RecurrencePattern(RecurrenceFrequency.Once, DateOnly.Parse(firstDueDate));
+            var pattern = new RecurrencePattern(RecurrenceFrequency.Once, DateOnly.Parse(startDate));
 
             // Act
             var result = RecurrenceCalendar.NextDueDate(pattern, DateOnly.Parse(today));
@@ -108,7 +108,7 @@ namespace SmartPocket.Tests.Domain.RecurringTransactions
         }
 
         [Fact]
-        public void Upcoming_WithDailyAndPastFirstDueDate_StartsFromToday()
+        public void Upcoming_WithDailyAndPastStartDate_StartsFromToday()
         {
             // Arrange
             var pattern = new RecurrencePattern(
@@ -286,7 +286,7 @@ namespace SmartPocket.Tests.Domain.RecurringTransactions
         }
 
         [Fact]
-        public void Upcoming_WithOccurrenceCount_CountsFromTheFirstDueDate()
+        public void Upcoming_WithOccurrenceCountAndPastDueDates_KeepsCountingThem()
         {
             // Arrange: 3 cuotas, la primera ya pasó
             var pattern = new RecurrencePattern(
@@ -333,48 +333,158 @@ namespace SmartPocket.Tests.Domain.RecurringTransactions
             Assert.Equal([new DateOnly(9998, 6, 1), new DateOnly(9999, 6, 1)], result);
         }
 
-        [Theory]
-        [InlineData(RecurrenceFrequency.Weekly, "2026-12-09", true)] // miércoles elegido
-        [InlineData(RecurrenceFrequency.Weekly, "2026-12-10", false)] // jueves no elegido
-        public void IncludesFirstDueDate_WithWeekly_ChecksTheWeekDay(
-            RecurrenceFrequency frequency,
-            string firstDueDate,
-            bool expected)
+        [Fact]
+        public void Upcoming_WithWeeklyStartingOnANonChosenDay_StartsOnTheNextChosenDay()
         {
-            // Arrange
+            // Arrange: comienza el jueves 2026-12-10, lunes y miércoles
             var pattern = new RecurrencePattern(
-                frequency,
-                DateOnly.Parse(firstDueDate),
+                RecurrenceFrequency.Weekly,
+                new DateOnly(2026, 12, 10),
                 DaysOfWeek: [DayOfWeek.Monday, DayOfWeek.Wednesday]);
 
             // Act
-            var result = RecurrenceCalendar.IncludesFirstDueDate(pattern);
+            var result = RecurrenceCalendar.Upcoming(pattern, new DateOnly(2026, 12, 10), 3);
 
             // Assert
-            Assert.Equal(expected, result);
+            Assert.Equal(
+                [new DateOnly(2026, 12, 14), new DateOnly(2026, 12, 16), new DateOnly(2026, 12, 21)],
+                result);
+        }
+
+        [Fact]
+        public void Upcoming_WithEveryTwoWeeks_CountsTheIntervalFromTheFirstDueDate()
+        {
+            // Arrange: comienza el jueves 2026-12-10; el primer lunes es el 14
+            var pattern = new RecurrencePattern(
+                RecurrenceFrequency.Weekly,
+                new DateOnly(2026, 12, 10),
+                Interval: 2,
+                DaysOfWeek: [DayOfWeek.Monday]);
+
+            // Act
+            var result = RecurrenceCalendar.Upcoming(pattern, new DateOnly(2026, 12, 10), 3);
+
+            // Assert
+            Assert.Equal(
+                [new DateOnly(2026, 12, 14), new DateOnly(2026, 12, 28), new DateOnly(2027, 1, 11)],
+                result);
         }
 
         [Theory]
-        [InlineData("2026-12-15", true)]
-        [InlineData("2026-12-14", false)]
-        [InlineData("2027-02-28", true)] // el 31 se ajusta al 28 de febrero
-        [InlineData("2027-04-30", true)] // el 31 se ajusta al 30 de abril
-        [InlineData("2027-03-30", false)] // marzo tiene 31
-        public void IncludesFirstDueDate_WithMonthly_ConsidersMonthEndAdjustment(
-            string firstDueDate,
-            bool expected)
+        [InlineData("2026-12-09", "2027-01-02", "2027-01-03", "2027-01-04")] // Ejemplo de H5
+        [InlineData("2027-01-09", "2027-02-02", "2027-02-03", "2027-02-04")]
+        [InlineData("2026-12-03", "2026-12-03", "2026-12-04", "2027-01-02")] // Comienza en un día elegido
+        public void Upcoming_WithMonthly_StartsOnTheFirstChosenDayFromTheStartDate(
+            string startDate,
+            string first,
+            string second,
+            string third)
+        {
+            // Arrange: cada mes, días 2, 3 y 4
+            var pattern = new RecurrencePattern(
+                RecurrenceFrequency.Monthly,
+                DateOnly.Parse(startDate),
+                DaysOfMonth: [2, 3, 4]);
+
+            // Act
+            var result = RecurrenceCalendar.Upcoming(pattern, DateOnly.Parse(startDate), 3);
+
+            // Assert
+            Assert.Equal([DateOnly.Parse(first), DateOnly.Parse(second), DateOnly.Parse(third)], result);
+        }
+
+        [Fact]
+        public void Upcoming_WithEveryThreeMonths_CountsTheIntervalFromTheFirstDueDate()
+        {
+            // Arrange: ejemplo de H12, cada 3 meses el 16, comienza el 20/12
+            var pattern = new RecurrencePattern(
+                RecurrenceFrequency.Monthly,
+                new DateOnly(2026, 12, 20),
+                Interval: 3,
+                DaysOfMonth: [16]);
+
+            // Act
+            var result = RecurrenceCalendar.Upcoming(pattern, new DateOnly(2026, 12, 20), 3);
+
+            // Assert
+            Assert.Equal(
+                [new DateOnly(2027, 1, 16), new DateOnly(2027, 4, 16), new DateOnly(2027, 7, 16)],
+                result);
+        }
+
+        [Fact]
+        public void Occurrences_WithOccurrenceCount_CountsDueDatesFromTheStartDate()
+        {
+            // Arrange: 3 veces, comienza el 20/12; el 16/12 no cuenta
+            var pattern = new RecurrencePattern(
+                RecurrenceFrequency.Monthly,
+                new DateOnly(2026, 12, 20),
+                DaysOfMonth: [16],
+                OccurrenceCount: 3);
+
+            // Act
+            var result = RecurrenceCalendar.Occurrences(pattern).ToList();
+
+            // Assert
+            Assert.Equal(
+                [new DateOnly(2027, 1, 16), new DateOnly(2027, 2, 16), new DateOnly(2027, 3, 16)],
+                result);
+        }
+
+        [Theory]
+        [InlineData("2027-06-16", "2027-06-16")] // Termina el está incluido
+        [InlineData("2027-06-10", "2027-05-16")] // Termina el es un límite, no un vencimiento
+        public void Occurrences_WithEndDate_LastDueDateIsTheLastOneUpToTheEndDate(
+            string endDate,
+            string expectedLast)
         {
             // Arrange
             var pattern = new RecurrencePattern(
                 RecurrenceFrequency.Monthly,
-                DateOnly.Parse(firstDueDate),
-                DaysOfMonth: [15, 31]);
+                new DateOnly(2026, 12, 20),
+                DaysOfMonth: [16],
+                EndDate: DateOnly.Parse(endDate));
 
             // Act
-            var result = RecurrenceCalendar.IncludesFirstDueDate(pattern);
+            var result = RecurrenceCalendar.Occurrences(pattern).Last();
 
             // Assert
-            Assert.Equal(expected, result);
+            Assert.Equal(DateOnly.Parse(expectedLast), result);
+        }
+
+        [Theory]
+        [InlineData(RecurrenceFrequency.Daily, "2026-12-20")]
+        [InlineData(RecurrenceFrequency.Yearly, "2026-12-20")]
+        [InlineData(RecurrenceFrequency.Once, "2026-12-20")]
+        public void FirstDueDate_WithDailyYearlyOrOnce_IsTheStartDate(
+            RecurrenceFrequency frequency,
+            string expected)
+        {
+            // Arrange
+            var pattern = new RecurrencePattern(frequency, new DateOnly(2026, 12, 20));
+
+            // Act
+            var result = RecurrenceCalendar.FirstDueDate(pattern);
+
+            // Assert
+            Assert.Equal(DateOnly.Parse(expected), result);
+        }
+
+        [Fact]
+        public void FirstDueDate_WhenThereAreNoDueDatesBetweenStartAndEnd_ReturnsNull()
+        {
+            // Arrange: ejemplo de H16, días 2, 3 y 4, del 09/12 al 20/12
+            var pattern = new RecurrencePattern(
+                RecurrenceFrequency.Monthly,
+                new DateOnly(2026, 12, 9),
+                DaysOfMonth: [2, 3, 4],
+                EndDate: new DateOnly(2026, 12, 20));
+
+            // Act
+            var result = RecurrenceCalendar.FirstDueDate(pattern);
+
+            // Assert
+            Assert.Null(result);
         }
     }
 }

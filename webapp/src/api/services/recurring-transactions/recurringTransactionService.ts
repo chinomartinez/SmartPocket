@@ -31,7 +31,7 @@ export const recurringTransactionService = {
   },
 
   /**
-   * Calcular las próximas fechas de un patrón sin persistir
+   * Calcular el primer vencimiento y los siguientes de un patrón sin persistir
    */
   preview: async (data: RecurrencePatternRequest) => {
     const response = await spApiClient.post<RecurrencePreviewResponse>(

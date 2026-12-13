@@ -41,8 +41,8 @@ export function AppRouter() {
           {/* Transfers - Gestión de Transferencias */}
           <Route path={ROUTES.TRANSFERS} element={<TransfersPage />} />
 
-          {/* Upcoming - Próximos pagos e ingresos recurrentes */}
-          <Route path={ROUTES.UPCOMING} element={<RecurringTransactionsPage />} />
+          {/* Recurrentes - Transacciones recurrentes */}
+          <Route path={ROUTES.RECURRING} element={<RecurringTransactionsPage />} />
 
           {/* Categories - Gestión de Categorías */}
           <Route path={ROUTES.CATEGORIES} element={<CategoriesPage />} />

@@ -38,15 +38,16 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
                 isPrincipal: false);
 
             var category = new Category("Servicios", new Icon("home", "#FFFFFF"), isIncome: false);
+            var incomeCategory = new Category("Sueldo", new Icon("cash", "#FFFFFF"), isIncome: true);
 
             _fixture.SmartPocketContext.AddEntity(account);
             _fixture.SmartPocketContext.AddEntity(category);
+            _fixture.SmartPocketContext.AddEntity(incomeCategory);
             await _fixture.SmartPocketContext.SaveChangesAsync(cancellationToken);
 
             var pastRule = new RecurringTransaction(
                 accountId: account.Id,
                 categoryId: category.Id,
-                isIncome: false,
                 description: "Internet",
                 plannedAmount: 25000,
                 pattern: new RecurrencePattern(
@@ -56,8 +57,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
 
             var futureRule = new RecurringTransaction(
                 accountId: account.Id,
-                categoryId: category.Id,
-                isIncome: true,
+                categoryId: incomeCategory.Id,
                 description: "Sueldo",
                 plannedAmount: 800000,
                 pattern: new RecurrencePattern(
@@ -69,7 +69,6 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
             var weeklyRule = new RecurringTransaction(
                 accountId: account.Id,
                 categoryId: category.Id,
-                isIncome: false,
                 description: "Clases",
                 plannedAmount: 10000,
                 pattern: new RecurrencePattern(
@@ -81,7 +80,6 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
             var endedOnce = new RecurringTransaction(
                 accountId: account.Id,
                 categoryId: category.Id,
-                isIncome: false,
                 description: "Patente",
                 plannedAmount: 50000,
                 pattern: new RecurrencePattern(RecurrenceFrequency.Once, new DateOnly(2026, 11, 10)));
@@ -104,10 +102,11 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
             Assert.Equal("Cuenta próximos", internet.Account.Name);
             Assert.Equal("Servicios", internet.Category.Name);
             Assert.Equal("ARS", internet.Currency.Code);
+            Assert.False(internet.IsIncome);
 
             var salary = result.First(x => x.Description == "Sueldo");
             Assert.Equal(new DateOnly(2027, 1, 15), salary.NextDueDate);
-            Assert.True(salary.IsIncome);
+            Assert.True(salary.IsIncome); // El tipo sale de la categoría
 
             var classes = result.First(x => x.Description == "Clases");
             Assert.Equal(new DateOnly(2026, 11, 30), classes.NextDueDate);

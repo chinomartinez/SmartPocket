@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   recurringTransactionSchema,
   type RecurringTransactionFormValues,
@@ -14,7 +14,7 @@ const validValues: RecurringTransactionFormValues = {
   interval: 1,
   daysOfWeek: [],
   daysOfMonth: [16],
-  firstDueDate: "2026-12-16",
+  startDate: "2026-12-16",
   endType: "never",
   endDate: "",
   occurrenceCount: 1,
@@ -26,6 +26,17 @@ function issuePaths(values: Partial<RecurringTransactionFormValues>) {
 }
 
 describe("recurringTransactionSchema", () => {
+  // Hoy es 2026-12-13
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // eslint-disable-next-line no-restricted-syntax -- fija el reloj local del test
+    vi.setSystemTime(new Date(2026, 11, 13, 12, 0, 0));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("acepta una regla mensual válida", () => {
     // Act
     const result = recurringTransactionSchema.safeParse(validValues);
@@ -98,17 +109,17 @@ describe("recurringTransactionSchema", () => {
   });
 
   it.each(["", "16/12/2026", "2026-02-30", "2026-12-16T00:00:00", "2026-13-01"])(
-    "rechaza el primer vencimiento %s",
-    (firstDueDate) => {
+    "rechaza \"Comienza el\" %s",
+    (startDate) => {
       // Act
       const result = recurringTransactionSchema.safeParse({
         ...validValues,
-        firstDueDate,
+        startDate,
       });
 
       // Assert
       expect(result.success).toBe(false);
-      expect(result.error?.issues[0]?.path).toEqual(["firstDueDate"]);
+      expect(result.error?.issues[0]?.path).toEqual(["startDate"]);
     },
   );
 
@@ -119,8 +130,11 @@ describe("recurringTransactionSchema", () => {
       "semanal con varios días",
       { frequency: "Weekly", interval: 2, daysOfWeek: [1, 3, 5], daysOfMonth: [] },
     ],
-    ["mensual el 1 y 15", { daysOfMonth: [1, 15], firstDueDate: "2026-12-15" }],
-    ["mensual el 31 en febrero", { daysOfMonth: [31], firstDueDate: "2027-02-28" }],
+    ["mensual el 1 y 15", { daysOfMonth: [1, 15], startDate: "2026-12-15" }],
+    ["que comienza en un día no elegido", { daysOfMonth: [1, 15] }],
+    ["semanal que comienza en un día no elegido", { frequency: "Weekly", daysOfWeek: [1, 5], daysOfMonth: [] }],
+    ["que comienza hoy", { startDate: "2026-12-13" }],
+    ["mensual el 31 en febrero", { daysOfMonth: [31], startDate: "2027-02-28" }],
     ["anual", { frequency: "Yearly", daysOfMonth: [] }],
     ["con fin por fecha igual al inicio", { endType: "date", endDate: "2026-12-16" }],
     ["con fin por cantidad", { endType: "count", occurrenceCount: 12 }],
@@ -164,23 +178,24 @@ describe("recurringTransactionSchema", () => {
     expect(paths).toContain("daysOfMonth.1");
   });
 
-  it("rechaza un primer vencimiento que no cae en los días de la semana elegidos", () => {
-    // Act: 2026-12-16 es miércoles
-    const paths = issuePaths({ frequency: "Weekly", daysOfWeek: [1, 5], daysOfMonth: [] });
-
-    // Assert
-    expect(paths).toEqual(["firstDueDate"]);
-  });
-
-  it("rechaza un primer vencimiento que no cae en los días del mes elegidos", () => {
+  it.each<[string, Partial<RecurringTransactionFormValues>, string]>([
+    ["mensual", {}, '"Comienza el" no puede ser anterior a hoy'],
+    ["única", { frequency: "Once", daysOfMonth: [] }, "La fecha no puede ser anterior a hoy"],
+  ])("rechaza una %s que comienza antes de hoy", (_label, values, message) => {
     // Act
-    const paths = issuePaths({ daysOfMonth: [1, 15] });
+    const result = recurringTransactionSchema.safeParse({
+      ...validValues,
+      ...values,
+      startDate: "2026-12-12",
+    });
 
     // Assert
-    expect(paths).toEqual(["firstDueDate"]);
+    expect(result.error?.issues.map((issue) => [issue.path.join("."), issue.message])).toEqual([
+      ["startDate", message],
+    ]);
   });
 
-  it("rechaza un fin por fecha anterior al primer vencimiento", () => {
+  it("rechaza \"Termina el\" anterior a \"Comienza el\"", () => {
     // Act
     const paths = issuePaths({ endType: "date", endDate: "2026-12-15" });
 

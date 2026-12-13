@@ -44,13 +44,12 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
             {
                 AccountId = account.Id,
                 CategoryId = category.Id,
-                IsIncome = false,
                 Description = "Alquiler integración",
                 PlannedAmount = 150000,
-                FirstDueDate = new DateOnly(2030, 12, 16),
+                StartDate = new DateOnly(2030, 12, 16),
                 Frequency = RecurrenceFrequency.Monthly,
                 Interval = 3,
-                DaysOfMonth = [31, 16],
+                DaysOfMonth = [31, 20], // "Comienza el" no tiene que caer en un día elegido
                 EndDate = new DateOnly(2031, 12, 31),
             };
 
@@ -71,7 +70,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
                     x.CategoryId,
                     x.Description,
                     x.PlannedAmount,
-                    x.FirstDueDate,
+                    x.StartDate,
                     x.Frequency,
                     x.Interval,
                     x.DaysOfWeek,
@@ -85,11 +84,11 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
             Assert.Equal(command.CategoryId, persisted.CategoryId);
             Assert.Equal(command.Description, persisted.Description);
             Assert.Equal(command.PlannedAmount, persisted.PlannedAmount);
-            Assert.Equal(command.FirstDueDate, persisted.FirstDueDate);
+            Assert.Equal(command.StartDate, persisted.StartDate);
             Assert.Equal(RecurrenceFrequency.Monthly, persisted.Frequency);
             Assert.Equal(3, persisted.Interval);
             Assert.Empty(persisted.DaysOfWeek);
-            Assert.Equal([16, 31], persisted.DaysOfMonth);
+            Assert.Equal([20, 31], persisted.DaysOfMonth);
             Assert.Equal(new DateOnly(2031, 12, 31), persisted.EndDate);
             Assert.Null(persisted.OccurrenceCount);
         }

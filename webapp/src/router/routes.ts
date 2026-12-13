@@ -12,7 +12,7 @@ export const ROUTES = {
   CREDIT_CARDS: "/credit-cards",
   TRANSACTIONS: "/transactions",
   TRANSFERS: "/transfers",
-  UPCOMING: "/upcoming",
+  RECURRING: "/recurring",
   CATEGORIES: "/categories",
   REPORTS: "/reports",
   SETTINGS: "/settings",

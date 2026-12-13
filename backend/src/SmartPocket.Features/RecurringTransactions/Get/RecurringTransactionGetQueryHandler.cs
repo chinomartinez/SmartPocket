@@ -30,13 +30,13 @@ namespace SmartPocket.Features.RecurringTransactions.Get
                 {
                     x.Id,
                     x.Description,
-                    x.IsIncome,
+                    x.Category.IsIncome,
                     x.PlannedAmount,
                     x.Frequency,
                     x.Interval,
                     x.DaysOfWeek,
                     x.DaysOfMonth,
-                    x.FirstDueDate,
+                    x.StartDate,
                     x.EndDate,
                     x.OccurrenceCount,
                     Account = new
@@ -74,13 +74,13 @@ namespace SmartPocket.Features.RecurringTransactions.Get
                     Interval = x.Interval,
                     DaysOfWeek = x.DaysOfWeek,
                     DaysOfMonth = x.DaysOfMonth,
-                    FirstDueDate = x.FirstDueDate,
+                    StartDate = x.StartDate,
                     EndDate = x.EndDate,
                     OccurrenceCount = x.OccurrenceCount,
                     NextDueDate = RecurrenceCalendar.NextDueDate(
                         new RecurrencePattern(
                             x.Frequency,
-                            x.FirstDueDate,
+                            x.StartDate,
                             x.Interval,
                             x.DaysOfWeek,
                             x.DaysOfMonth,

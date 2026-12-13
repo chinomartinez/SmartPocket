@@ -55,56 +55,6 @@ export function getIntervalUnit(frequency: RecurrenceFrequency, interval: number
   return interval === 1 ? singular : plural;
 }
 
-function parseDateOnly(dateOnly: string): [number, number, number] {
-  const [year, month, day] = dateOnly.split("-").map(Number);
-  return [year, month, day];
-}
-
-/**
- * Día de la semana de una fecha date-only (0 = domingo), sin depender de la zona horaria.
- */
-export function getWeekDay(dateOnly: string): WeekDay {
-  const [year, month, day] = parseDateOnly(dateOnly);
-  return new Date(Date.UTC(year, month - 1, day)).getUTCDay() as WeekDay;
-}
-
-/**
- * Día del mes de una fecha date-only.
- */
-export function getDayOfMonth(dateOnly: string): number {
-  return parseDateOnly(dateOnly)[2];
-}
-
-function daysInMonth(year: number, month: number): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
-}
-
-type FirstDueDateFields = Pick<
-  RecurrencePatternFormValues,
-  "frequency" | "firstDueDate" | "daysOfWeek" | "daysOfMonth"
->;
-
-/**
- * Indica si el primer vencimiento cae en uno de los días elegidos.
- * En mensual considera el ajuste a fin de mes: [31] incluye el 28/02.
- * Si no hay días elegidos devuelve true: ese error se informa en los días.
- */
-export function includesFirstDueDate(values: FirstDueDateFields): boolean {
-  const { frequency, firstDueDate, daysOfWeek, daysOfMonth } = values;
-
-  if (frequency === "Weekly" && daysOfWeek.length > 0) {
-    return daysOfWeek.includes(getWeekDay(firstDueDate));
-  }
-
-  if (frequency === "Monthly" && daysOfMonth.length > 0) {
-    const [year, month, day] = parseDateOnly(firstDueDate);
-    const lastDay = daysInMonth(year, month);
-    return daysOfMonth.some((chosen) => Math.min(chosen, lastDay) === day);
-  }
-
-  return true;
-}
-
 function weekDayOrder(day: WeekDay): number {
   return (day + 6) % 7;
 }
@@ -129,7 +79,7 @@ export function toRecurrencePatternRequest(
       values.frequency === "Weekly" ? uniqueSorted(values.daysOfWeek, weekDayOrder) : [],
     daysOfMonth:
       values.frequency === "Monthly" ? uniqueSorted(values.daysOfMonth, (day) => day) : [],
-    firstDueDate: values.firstDueDate,
+    startDate: values.startDate,
     endDate: !isOnce && values.endType === "date" ? values.endDate : null,
     occurrenceCount:
       !isOnce && values.endType === "count" ? (values.occurrenceCount ?? null) : null,
@@ -164,7 +114,7 @@ function describeFrequency(pattern: RecurrencePatternRequest): string {
       return `${prefix} el ${days}`;
     }
     case "Yearly": {
-      const date = formatDateOnlyLabel(pattern.firstDueDate, { day: "2-digit", month: "2-digit" });
+      const date = formatDateOnlyLabel(pattern.startDate, { day: "2-digit", month: "2-digit" });
       const prefix = interval === 1 ? "Todos los años" : `Cada ${interval} años`;
       return `${prefix} el ${date}`;
     }

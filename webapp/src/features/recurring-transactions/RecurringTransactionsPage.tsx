@@ -1,6 +1,6 @@
 /**
  * Recurring Transactions Page
- * Página de próximos pagos e ingresos con sus reglas
+ * Página de transacciones recurrentes con sus reglas
  */
 
 import { useState } from "react";
@@ -21,7 +21,7 @@ export function RecurringTransactionsPage() {
         <div className="mb-6 flex items-center justify-between gap-4 sm:mb-8">
           <div>
             <h1 className="text-2xl font-bold text-foreground md:text-3xl">
-              Próximos pagos e ingresos
+              Recurrentes
             </h1>
             <p className="mt-1 text-sm text-text-quaternary">
               Planificá tus gastos e ingresos recurrentes

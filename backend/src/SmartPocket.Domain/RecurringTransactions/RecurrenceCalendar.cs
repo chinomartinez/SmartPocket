@@ -1,13 +1,13 @@
 namespace SmartPocket.Domain.RecurringTransactions
 {
     /// <summary>
-    /// Cálculo del calendario de una transacción recurrente (ADR-0003).
+    /// Cálculo del calendario de una transacción recurrente (ADR-0006).
     /// Es una función pura: no depende de la base de datos ni del reloj del sistema.
     /// </summary>
     public static class RecurrenceCalendar
     {
         /// <summary>
-        /// Devuelve todas las ocurrencias del patrón en orden, desde el primer vencimiento,
+        /// Devuelve todas las ocurrencias del patrón en orden, desde "Comienza el",
         /// respetando el fin por fecha o por cantidad. Sin fin, la secuencia termina en la
         /// fecha máxima representable.
         /// </summary>
@@ -15,10 +15,10 @@ namespace SmartPocket.Domain.RecurringTransactions
         {
             ArgumentNullException.ThrowIfNull(pattern);
 
-            if (pattern.FirstDueDate == default)
+            if (pattern.StartDate == default)
                 throw new ArgumentException("El primer vencimiento debe ser una fecha válida.", nameof(pattern));
 
-            // El intervalo no aplica a la frecuencia única (ADR-0003)
+            // El intervalo no aplica a la frecuencia única (ADR-0006)
             if (pattern.Frequency != RecurrenceFrequency.Once && pattern.Interval < 1)
                 throw new ArgumentOutOfRangeException(nameof(pattern), "El intervalo debe ser mayor o igual a 1.");
 
@@ -54,23 +54,15 @@ namespace SmartPocket.Domain.RecurringTransactions
         }
 
         /// <summary>
-        /// Indica si el primer vencimiento cae en uno de los días elegidos del patrón,
-        /// considerando el ajuste a fin de mes en la frecuencia mensual.
+        /// Devuelve el primer vencimiento del patrón; null si entre "Comienza el" y el fin no hay
+        /// ningún vencimiento (patrón sin fechas).
         /// </summary>
-        public static bool IncludesFirstDueDate(RecurrencePattern pattern)
+        public static DateOnly? FirstDueDate(RecurrencePattern pattern)
         {
-            ArgumentNullException.ThrowIfNull(pattern);
+            foreach (var date in Occurrences(pattern))
+                return date;
 
-            var first = pattern.FirstDueDate;
-
-            return pattern.Frequency switch
-            {
-                RecurrenceFrequency.Weekly => (pattern.DaysOfWeek ?? []).Contains(first.DayOfWeek),
-                RecurrenceFrequency.Monthly => (pattern.DaysOfMonth ?? [])
-                    .Where(IsValidDayOfMonth)
-                    .Any(day => AdjustToMonth(first.Year, first.Month, day) == first),
-                _ => true,
-            };
+            return null;
         }
 
         private static IEnumerable<DateOnly> OccurrencesIterator(RecurrencePattern pattern)
@@ -94,18 +86,18 @@ namespace SmartPocket.Domain.RecurringTransactions
         {
             return pattern.Frequency switch
             {
-                RecurrenceFrequency.Once => [pattern.FirstDueDate],
-                RecurrenceFrequency.Daily => Daily(pattern.FirstDueDate, pattern.Interval),
-                RecurrenceFrequency.Weekly => Weekly(pattern.FirstDueDate, pattern.Interval, pattern.DaysOfWeek ?? []),
-                RecurrenceFrequency.Monthly => Monthly(pattern.FirstDueDate, pattern.Interval, pattern.DaysOfMonth ?? []),
-                RecurrenceFrequency.Yearly => Yearly(pattern.FirstDueDate, pattern.Interval),
+                RecurrenceFrequency.Once => [pattern.StartDate],
+                RecurrenceFrequency.Daily => Daily(pattern.StartDate, pattern.Interval),
+                RecurrenceFrequency.Weekly => Weekly(pattern.StartDate, pattern.Interval, pattern.DaysOfWeek ?? []),
+                RecurrenceFrequency.Monthly => Monthly(pattern.StartDate, pattern.Interval, pattern.DaysOfMonth ?? []),
+                RecurrenceFrequency.Yearly => Yearly(pattern.StartDate, pattern.Interval),
                 _ => throw new ArgumentOutOfRangeException(nameof(pattern), "Frecuencia no soportada."),
             };
         }
 
-        private static IEnumerable<DateOnly> Daily(DateOnly firstDueDate, int interval)
+        private static IEnumerable<DateOnly> Daily(DateOnly startDate, int interval)
         {
-            for (var dayNumber = (long)firstDueDate.DayNumber;
+            for (var dayNumber = (long)startDate.DayNumber;
                  dayNumber <= DateOnly.MaxValue.DayNumber;
                  dayNumber += interval)
             {
@@ -114,7 +106,7 @@ namespace SmartPocket.Domain.RecurringTransactions
         }
 
         private static IEnumerable<DateOnly> Weekly(
-            DateOnly firstDueDate,
+            DateOnly startDate,
             int interval,
             IReadOnlyCollection<DayOfWeek> daysOfWeek)
         {
@@ -128,7 +120,11 @@ namespace SmartPocket.Domain.RecurringTransactions
             if (offsets.Count == 0)
                 yield break;
 
-            var mondayDayNumber = (long)firstDueDate.DayNumber - ((int)firstDueDate.DayOfWeek + 6) % 7;
+            // El "cada N" se cuenta desde la semana del primer vencimiento (H12): el primer día
+            // elegido a partir de "Comienza el", que puede caer en la semana siguiente.
+            var startOffset = ((int)startDate.DayOfWeek + 6) % 7;
+            var firstOffset = offsets.FirstOrDefault(offset => offset >= startOffset, offsets[0] + 7);
+            var mondayDayNumber = (long)startDate.DayNumber - startOffset + (firstOffset >= 7 ? 7 : 0);
 
             for (var weekStart = mondayDayNumber;
                  weekStart <= DateOnly.MaxValue.DayNumber;
@@ -141,14 +137,14 @@ namespace SmartPocket.Domain.RecurringTransactions
                     if (dayNumber > DateOnly.MaxValue.DayNumber)
                         yield break;
 
-                    if (dayNumber >= firstDueDate.DayNumber)
+                    if (dayNumber >= startDate.DayNumber)
                         yield return DateOnly.FromDayNumber((int)dayNumber);
                 }
             }
         }
 
         private static IEnumerable<DateOnly> Monthly(
-            DateOnly firstDueDate,
+            DateOnly startDate,
             int interval,
             IReadOnlyCollection<int> daysOfMonth)
         {
@@ -157,11 +153,22 @@ namespace SmartPocket.Domain.RecurringTransactions
             if (days.Count == 0)
                 yield break;
 
-            foreach (var (year, month) in Months(firstDueDate, interval))
+            // El "cada N" se cuenta desde el mes del primer vencimiento (H12): si en el mes de
+            // "Comienza el" no queda ningún día elegido, el primer vencimiento cae en el siguiente.
+            var hasDueDateInStartMonth = days
+                .Any(day => AdjustToMonth(startDate.Year, startDate.Month, day) >= startDate);
+
+            var isLastMonth = startDate.Year == DateOnly.MaxValue.Year && startDate.Month == 12;
+
+            var firstMonth = hasDueDateInStartMonth || isLastMonth
+                ? startDate
+                : new DateOnly(startDate.Year, startDate.Month, 1).AddMonths(1);
+
+            foreach (var (year, month) in Months(firstMonth, interval))
             {
                 var dates = days
                     .Select(day => AdjustToMonth(year, month, day))
-                    .Where(date => date >= firstDueDate)
+                    .Where(date => date >= startDate)
                     .Distinct()
                     .Order();
 
@@ -170,19 +177,19 @@ namespace SmartPocket.Domain.RecurringTransactions
             }
         }
 
-        private static IEnumerable<DateOnly> Yearly(DateOnly firstDueDate, int interval)
+        private static IEnumerable<DateOnly> Yearly(DateOnly startDate, int interval)
         {
-            for (long year = firstDueDate.Year; year <= DateOnly.MaxValue.Year; year += interval)
+            for (long year = startDate.Year; year <= DateOnly.MaxValue.Year; year += interval)
             {
-                yield return AdjustToMonth((int)year, firstDueDate.Month, firstDueDate.Day);
+                yield return AdjustToMonth((int)year, startDate.Month, startDate.Day);
             }
         }
 
-        private static IEnumerable<(int Year, int Month)> Months(DateOnly firstDueDate, int interval)
+        private static IEnumerable<(int Year, int Month)> Months(DateOnly startDate, int interval)
         {
             var maxIndex = (long)DateOnly.MaxValue.Year * 12 + DateOnly.MaxValue.Month - 1;
 
-            for (var index = (long)firstDueDate.Year * 12 + firstDueDate.Month - 1;
+            for (var index = (long)startDate.Year * 12 + startDate.Month - 1;
                  index <= maxIndex;
                  index += interval)
             {

@@ -20,7 +20,7 @@ const menuItems = [
   { icon: HomeIcon, label: "Dashboard", path: ROUTES.DASHBOARD },
   { icon: BanknotesIcon, label: "Transacciones", path: ROUTES.TRANSACTIONS },
   { icon: ArrowLeftRight, label: "Transferencias", path: ROUTES.TRANSFERS },
-  { icon: CalendarDaysIcon, label: "Próximos", path: ROUTES.UPCOMING },
+  { icon: CalendarDaysIcon, label: "Recurrentes", path: ROUTES.RECURRING },
   { icon: CreditCardIcon, label: "Cuentas", path: ROUTES.ACCOUNTS },
   { icon: WalletCards, label: "Tarjetas de crédito", path: ROUTES.CREDIT_CARDS },
   { icon: TagIcon, label: "Categorías", path: ROUTES.CATEGORIES },

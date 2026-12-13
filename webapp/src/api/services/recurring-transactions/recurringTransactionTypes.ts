@@ -22,7 +22,8 @@ export interface RecurrencePatternRequest {
   interval: number;
   daysOfWeek: WeekDay[];
   daysOfMonth: number[];
-  firstDueDate: string; // YYYY-MM-DD (DateOnly)
+  /** "Comienza el" ("Fecha" en la única) */
+  startDate: string; // YYYY-MM-DD (DateOnly)
   endDate: string | null; // YYYY-MM-DD (DateOnly)
   occurrenceCount: number | null;
 }
@@ -46,13 +47,14 @@ export interface RecurringTransactionCategoryDTO {
 export interface RecurringTransactionGetDTO {
   id: number;
   description: string;
+  /** Sale de la categoría */
   isIncome: boolean;
   plannedAmount: number;
   frequency: RecurrenceFrequency;
   interval: number;
   daysOfWeek: WeekDay[];
   daysOfMonth: number[];
-  firstDueDate: string; // YYYY-MM-DD (DateOnly)
+  startDate: string; // YYYY-MM-DD (DateOnly)
   endDate: string | null; // YYYY-MM-DD (DateOnly)
   occurrenceCount: number | null;
   nextDueDate: string | null; // YYYY-MM-DD (DateOnly); null si ya no tiene ocurrencias
@@ -68,7 +70,6 @@ export interface RecurringTransactionGetDTO {
 export interface RecurringTransactionCreateCommand extends RecurrencePatternRequest {
   accountId: number;
   categoryId: number;
-  isIncome: boolean;
   description: string;
   plannedAmount: number;
 }
@@ -78,5 +79,6 @@ export interface RecurringTransactionCreateResponse {
 }
 
 export interface RecurrencePreviewResponse {
+  /** El primero es el primer vencimiento */
   dueDates: string[]; // YYYY-MM-DD (DateOnly)
 }

@@ -15,7 +15,10 @@ namespace SmartPocket.Features.RecurringTransactions.Preview
         /// </summary>
         public List<DayOfWeek> DaysOfWeek { get; set; } = [];
         public List<int> DaysOfMonth { get; set; } = [];
-        public DateOnly FirstDueDate { get; set; }
+        /// <summary>
+        /// "Comienza el" ("Fecha" en la frecuencia única).
+        /// </summary>
+        public DateOnly StartDate { get; set; }
         public DateOnly? EndDate { get; set; }
         public int? OccurrenceCount { get; set; }
     }

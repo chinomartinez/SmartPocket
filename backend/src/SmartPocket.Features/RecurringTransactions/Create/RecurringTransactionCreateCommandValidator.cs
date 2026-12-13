@@ -16,7 +16,6 @@ namespace SmartPocket.Features.RecurringTransactions.Create
             UserClock userClock)
         {
             var today = userClock.Today();
-            var earliestAllowedDate = today.AddMonths(-12);
 
             RuleFor(x => x.AccountId)
                 .ExistById(context.Query<Account>());
@@ -32,10 +31,12 @@ namespace SmartPocket.Features.RecurringTransactions.Create
             RuleFor(x => x.PlannedAmount)
                 .GreaterThan(0);
 
-            RuleFor(x => x.FirstDueDate)
-                .Must(date => date >= earliestAllowedDate)
-                .WithMessage("El primer vencimiento no puede ser anterior a 12 meses.")
-                .When(x => x.FirstDueDate != default);
+            // Nunca se generan vencimientos pasados (H6)
+            RuleFor(x => x.StartDate)
+                .Must(date => date >= today)
+                .WithMessage(x =>
+                    $"{RecurrencePatternValidator<RecurringTransactionCreateCommand>.StartDateLabel(x)} no puede ser anterior a hoy.")
+                .When(x => x.StartDate != default);
 
             Include(new RecurrencePatternValidator<RecurringTransactionCreateCommand>());
         }

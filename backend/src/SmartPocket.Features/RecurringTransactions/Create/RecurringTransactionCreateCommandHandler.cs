@@ -31,7 +31,6 @@ namespace SmartPocket.Features.RecurringTransactions.Create
             var recurringTransaction = new RecurringTransaction(
                 accountId: command.AccountId,
                 categoryId: command.CategoryId,
-                isIncome: command.IsIncome,
                 description: command.Description,
                 plannedAmount: command.PlannedAmount,
                 pattern: command.ToPattern());

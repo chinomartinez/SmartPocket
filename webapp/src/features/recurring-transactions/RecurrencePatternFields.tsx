@@ -1,6 +1,6 @@
 /**
  * Recurrence Pattern Fields
- * Campos del patrón de recurrencia: frecuencia, intervalo, días, primer vencimiento y fin
+ * Campos del patrón de recurrencia: frecuencia, intervalo, días, "Comienza el" y fin
  */
 
 import type { UseFormReturn } from "react-hook-form";
@@ -25,27 +25,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { isValidDateOnly } from "@/utils/dateHelpers";
 import { getNumericInputChangeValue, getNumericInputValue } from "@/utils/numericInput";
 import {
   RECURRENCE_FREQUENCIES,
   type RecurringTransactionFormValues,
 } from "./recurringTransactionSchema";
-import {
-  FREQUENCY_LABELS,
-  WEEK_DAYS,
-  getDayOfMonth,
-  getIntervalUnit,
-  getWeekDay,
-} from "./recurrencePattern";
+import { FREQUENCY_LABELS, WEEK_DAYS, getIntervalUnit } from "./recurrencePattern";
 
 const LABEL_CLASS = "text-[11px] font-semibold uppercase tracking-wider text-muted-foreground";
 const MONTH_DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
 
 const END_TYPE_OPTIONS: { value: RecurringTransactionFormValues["endType"]; label: string }[] = [
   { value: "never", label: "Nunca" },
-  { value: "date", label: "En fecha" },
-  { value: "count", label: "Cantidad" },
+  { value: "date", label: "Hasta una fecha" },
+  { value: "count", label: "Después de N veces" },
 ];
 
 interface RecurrencePatternFieldsProps {
@@ -65,34 +58,12 @@ export function RecurrencePatternFields({ form }: RecurrencePatternFieldsProps) 
   const isOnce = frequency === "Once";
   const hasAdjustedDays = frequency === "Monthly" && daysOfMonth.some((day) => day > 28);
 
-  // Preselecciona el día del primer vencimiento si no hay días elegidos
+  // No se preselecciona ningún día: los elige el usuario
   const handleFrequencyChange = (value: RecurrenceFrequency) => {
     form.setValue("frequency", value, { shouldValidate: form.formState.isSubmitted });
 
-    const firstDueDate = form.getValues("firstDueDate");
-    if (!isValidDateOnly(firstDueDate)) return;
-
-    if (value === "Weekly" && form.getValues("daysOfWeek").length === 0) {
-      form.setValue("daysOfWeek", [getWeekDay(firstDueDate)]);
-    }
-    if (value === "Monthly" && form.getValues("daysOfMonth").length === 0) {
-      form.setValue("daysOfMonth", [getDayOfMonth(firstDueDate)]);
-    }
     if (value === "Once") {
       form.setValue("endType", "never");
-    }
-  };
-
-  // Con un solo día elegido (o ninguno), los días siguen al primer vencimiento
-  const handleFirstDueDateChange = (value: string) => {
-    form.setValue("firstDueDate", value, { shouldValidate: form.formState.isSubmitted });
-    if (!isValidDateOnly(value)) return;
-
-    if (form.getValues("daysOfWeek").length <= 1) {
-      form.setValue("daysOfWeek", [getWeekDay(value)]);
-    }
-    if (form.getValues("daysOfMonth").length <= 1) {
-      form.setValue("daysOfMonth", [getDayOfMonth(value)]);
     }
   };
 
@@ -250,23 +221,16 @@ export function RecurrencePatternFields({ form }: RecurrencePatternFieldsProps) 
         />
       )}
 
-      {/* Primer vencimiento */}
+      {/* Comienza el ("Fecha" en la única) */}
       <FormField
         control={form.control}
-        name="firstDueDate"
+        name="startDate"
         render={({ field }) => (
           <FormItem>
-            <FormLabel className={LABEL_CLASS}>
-              {isOnce ? "Vencimiento" : "Primer vencimiento"}
-            </FormLabel>
+            <FormLabel className={LABEL_CLASS}>{isOnce ? "Fecha" : "Comienza el"}</FormLabel>
             <FormControl>
               <div className="relative">
-                <Input
-                  type="date"
-                  {...field}
-                  onChange={(event) => handleFirstDueDateChange(event.target.value)}
-                  className="pr-10"
-                />
+                <Input type="date" {...field} className="pr-10" />
                 <Calendar className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               </div>
             </FormControl>
@@ -283,12 +247,14 @@ export function RecurrencePatternFields({ form }: RecurrencePatternFieldsProps) 
           render={({ field }) => (
             <FormItem>
               <FormLabel className={LABEL_CLASS}>Termina</FormLabel>
-              <div className="grid grid-cols-3 gap-2">
+              {/* Cada botón toma el ancho de su texto; si no entran, pasan a otra línea */}
+              <div className="flex flex-wrap gap-2">
                 {END_TYPE_OPTIONS.map((option) => (
                   <Button
                     key={option.value}
                     type="button"
                     size="sm"
+                    className="flex-auto"
                     variant={field.value === option.value ? "default" : "outline"}
                     aria-pressed={field.value === option.value}
                     onClick={() => field.onChange(option.value)}
@@ -309,7 +275,7 @@ export function RecurrencePatternFields({ form }: RecurrencePatternFieldsProps) 
           name="endDate"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className={LABEL_CLASS}>Fecha de fin</FormLabel>
+              <FormLabel className={LABEL_CLASS}>Termina el</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
               </FormControl>
@@ -325,7 +291,7 @@ export function RecurrencePatternFields({ form }: RecurrencePatternFieldsProps) 
           name="occurrenceCount"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className={LABEL_CLASS}>Cantidad de ocurrencias</FormLabel>
+              <FormLabel className={LABEL_CLASS}>Cantidad de veces</FormLabel>
               <FormControl>
                 <Input
                   type="number"

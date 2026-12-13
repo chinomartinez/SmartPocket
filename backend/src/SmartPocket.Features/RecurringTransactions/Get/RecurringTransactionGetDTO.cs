@@ -9,6 +9,9 @@ namespace SmartPocket.Features.RecurringTransactions.Get
     public class RecurringTransactionGetDTO : BaseDTO<int>
     {
         public string Description { get; set; } = default!;
+        /// <summary>
+        /// Sale de la categoría: la regla no guarda el tipo.
+        /// </summary>
         public bool IsIncome { get; set; }
         public decimal PlannedAmount { get; set; }
         [JsonConverter(typeof(JsonStringEnumConverter<RecurrenceFrequency>))]
@@ -20,7 +23,7 @@ namespace SmartPocket.Features.RecurringTransactions.Get
         /// </summary>
         public List<DayOfWeek> DaysOfWeek { get; set; } = [];
         public List<int> DaysOfMonth { get; set; } = [];
-        public DateOnly FirstDueDate { get; set; }
+        public DateOnly StartDate { get; set; }
         public DateOnly? EndDate { get; set; }
         public int? OccurrenceCount { get; set; }
 

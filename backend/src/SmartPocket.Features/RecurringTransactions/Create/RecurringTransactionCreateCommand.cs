@@ -8,7 +8,6 @@ namespace SmartPocket.Features.RecurringTransactions.Create
     {
         public int AccountId { get; set; }
         public int CategoryId { get; set; }
-        public bool IsIncome { get; set; }
         public string Description { get; set; } = default!;
         public decimal PlannedAmount { get; set; }
 
@@ -21,7 +20,10 @@ namespace SmartPocket.Features.RecurringTransactions.Create
         /// </summary>
         public List<DayOfWeek> DaysOfWeek { get; set; } = [];
         public List<int> DaysOfMonth { get; set; } = [];
-        public DateOnly FirstDueDate { get; set; }
+        /// <summary>
+        /// "Comienza el" ("Fecha" en la frecuencia única).
+        /// </summary>
+        public DateOnly StartDate { get; set; }
         public DateOnly? EndDate { get; set; }
         public int? OccurrenceCount { get; set; }
     }

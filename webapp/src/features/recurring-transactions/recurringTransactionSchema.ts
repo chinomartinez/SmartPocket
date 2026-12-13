@@ -5,8 +5,7 @@
 
 import { z } from "zod";
 import { dateOnlySchema } from "@/utils/dateSchema";
-import { isValidDateOnly } from "@/utils/dateHelpers";
-import { includesFirstDueDate } from "./recurrencePattern";
+import { isValidDateOnly, todayDateOnly } from "@/utils/dateHelpers";
 
 export const MAX_INTERVAL = 99;
 export const MAX_OCCURRENCE_COUNT = 1000;
@@ -30,7 +29,8 @@ const recurrencePatternShape = {
       .max(31, "El día del mes debe estar entre 1 y 31"),
   ),
 
-  firstDueDate: dateOnlySchema,
+  /** "Comienza el" ("Fecha" en la única) */
+  startDate: dateOnlySchema,
 
   endType: z.enum(RECURRENCE_END_TYPES),
 
@@ -74,11 +74,12 @@ function refineRecurrencePattern(values: RecurrencePatternShapeValues, ctx: z.Re
     });
   }
 
-  if (!includesFirstDueDate(values)) {
+  // Nunca se generan vencimientos pasados (H6)
+  if (isValidDateOnly(values.startDate) && values.startDate < todayDateOnly()) {
     ctx.addIssue({
       code: "custom",
-      path: ["firstDueDate"],
-      message: "El primer vencimiento debe caer en uno de los días elegidos",
+      path: ["startDate"],
+      message: `${isOnce ? "La fecha" : '"Comienza el"'} no puede ser anterior a hoy`,
     });
   }
 
@@ -98,13 +99,13 @@ function refineRecurrencePattern(values: RecurrencePatternShapeValues, ctx: z.Re
       ctx.addIssue({
         code: "custom",
         path: ["endDate"],
-        message: "La fecha de fin debe ser válida (YYYY-MM-DD)",
+        message: "La fecha debe ser válida (YYYY-MM-DD)",
       });
-    } else if (values.endDate < values.firstDueDate) {
+    } else if (values.endDate < values.startDate) {
       ctx.addIssue({
         code: "custom",
         path: ["endDate"],
-        message: "El fin no puede ser anterior al primer vencimiento",
+        message: '"Termina el" no puede ser anterior a "Comienza el"',
       });
     }
   }
@@ -119,7 +120,7 @@ function refineRecurrencePattern(values: RecurrencePatternShapeValues, ctx: z.Re
     ctx.addIssue({
       code: "custom",
       path: ["occurrenceCount"],
-      message: `La cantidad debe ser un número entero entre 1 y ${MAX_OCCURRENCE_COUNT}`,
+      message: `La cantidad de veces debe ser un número entero entre 1 y ${MAX_OCCURRENCE_COUNT}`,
     });
   }
 }
@@ -133,6 +134,7 @@ export const recurrencePatternSchema = z
 
 export const recurringTransactionSchema = z
   .object({
+    // Solo filtra las categorías: no se envía, el tipo sale de la categoría (H32)
     isIncome: z.boolean(),
 
     description: z

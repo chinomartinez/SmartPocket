@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RecurrencePatternRequest } from "@/api/services/recurring-transactions/recurringTransactionTypes";
-import {
-  describeRecurrence,
-  getWeekDay,
-  includesFirstDueDate,
-  toRecurrencePatternRequest,
-} from "./recurrencePattern";
+import { describeRecurrence, toRecurrencePatternRequest } from "./recurrencePattern";
 import type { RecurrencePatternFormValues } from "./recurringTransactionSchema";
 
 const monthlyValues: RecurrencePatternFormValues = {
@@ -13,63 +8,11 @@ const monthlyValues: RecurrencePatternFormValues = {
   interval: 1,
   daysOfWeek: [],
   daysOfMonth: [16],
-  firstDueDate: "2026-12-16",
+  startDate: "2026-12-16",
   endType: "never",
   endDate: "",
   occurrenceCount: 1,
 };
-
-describe("getWeekDay", () => {
-  it.each([
-    ["2026-12-13", 0],
-    ["2026-12-14", 1],
-    ["2026-12-16", 3],
-    ["2026-12-19", 6],
-  ])("devuelve el día de la semana de %s sin depender de la zona horaria", (date, expected) => {
-    // Act
-    const result = getWeekDay(date);
-
-    // Assert
-    expect(result).toBe(expected);
-  });
-});
-
-describe("includesFirstDueDate", () => {
-  it.each([
-    ["2026-12-15", true],
-    ["2026-12-14", false],
-    ["2027-02-28", true],
-    ["2027-04-30", true],
-    ["2027-03-30", false],
-  ])("en mensual [15, 31] el %s es %s", (firstDueDate, expected) => {
-    // Act
-    const result = includesFirstDueDate({
-      ...monthlyValues,
-      daysOfMonth: [15, 31],
-      firstDueDate,
-    });
-
-    // Assert
-    expect(result).toBe(expected);
-  });
-
-  it.each([
-    ["2026-12-16", true],
-    ["2026-12-17", false],
-  ])("en semanal lunes y miércoles el %s es %s", (firstDueDate, expected) => {
-    // Act
-    const result = includesFirstDueDate({
-      ...monthlyValues,
-      frequency: "Weekly",
-      daysOfWeek: [1, 3],
-      daysOfMonth: [],
-      firstDueDate,
-    });
-
-    // Assert
-    expect(result).toBe(expected);
-  });
-});
 
 describe("toRecurrencePatternRequest", () => {
   it("envía solo los días de la frecuencia y el fin elegido", () => {
@@ -89,7 +32,7 @@ describe("toRecurrencePatternRequest", () => {
       interval: 1,
       daysOfWeek: [],
       daysOfMonth: [16, 31],
-      firstDueDate: "2026-12-16",
+      startDate: "2026-12-16",
       endDate: null,
       occurrenceCount: 6,
     });
@@ -111,7 +54,7 @@ describe("toRecurrencePatternRequest", () => {
       interval: 1,
       daysOfWeek: [],
       daysOfMonth: [],
-      firstDueDate: "2026-12-16",
+      startDate: "2026-12-16",
       endDate: null,
       occurrenceCount: null,
     });
@@ -140,7 +83,7 @@ describe("describeRecurrence", () => {
     interval: 1,
     daysOfWeek: [],
     daysOfMonth: [16],
-    firstDueDate: "2026-12-16",
+    startDate: "2026-12-16",
     endDate: null,
     occurrenceCount: null,
   };

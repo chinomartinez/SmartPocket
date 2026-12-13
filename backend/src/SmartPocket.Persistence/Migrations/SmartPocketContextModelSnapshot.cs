@@ -430,9 +430,6 @@ namespace SmartPocket.Persistence.Migrations
                     b.Property<DateOnly?>("EndDate")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateOnly>("FirstDueDate")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Frequency")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -442,9 +439,6 @@ namespace SmartPocket.Persistence.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsDeleted")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("IsIncome")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("LastModifiedAt")
@@ -457,6 +451,9 @@ namespace SmartPocket.Persistence.Migrations
 
                     b.Property<decimal>("PlannedAmount")
                         .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("StartDate")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

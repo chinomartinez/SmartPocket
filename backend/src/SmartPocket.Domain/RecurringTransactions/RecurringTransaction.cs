@@ -7,6 +7,7 @@ namespace SmartPocket.Domain.RecurringTransactions
 {
     /// <summary>
     /// Regla de una transacción recurrente: plantilla del movimiento y patrón de recurrencia.
+    /// El tipo (ingreso o gasto) sale de la categoría.
     /// </summary>
     public class RecurringTransaction : BaseAuditEntity<int>
     {
@@ -15,11 +16,6 @@ namespace SmartPocket.Domain.RecurringTransactions
 
         public Category Category { get; private set; } = default!;
         public int CategoryId { get; private set; }
-
-        /// <summary>
-        /// true = ingreso, false = gasto.
-        /// </summary>
-        public bool IsIncome { get; private set; }
 
         public string Description { get; private set; } = default!;
 
@@ -46,7 +42,11 @@ namespace SmartPocket.Domain.RecurringTransactions
         /// </summary>
         public List<int> DaysOfMonth { get; private set; } = [];
 
-        public DateOnly FirstDueDate { get; private set; }
+        /// <summary>
+        /// "Comienza el": fecha desde la que corre la regla (ADR-0006). No es un vencimiento,
+        /// salvo en las frecuencias diaria, anual y única.
+        /// </summary>
+        public DateOnly StartDate { get; private set; }
 
         /// <summary>
         /// Fin por fecha. Excluyente con <see cref="OccurrenceCount"/>.
@@ -54,7 +54,7 @@ namespace SmartPocket.Domain.RecurringTransactions
         public DateOnly? EndDate { get; private set; }
 
         /// <summary>
-        /// Fin por cantidad de ocurrencias desde el primer vencimiento. Excluyente con <see cref="EndDate"/>.
+        /// Fin por cantidad de vencimientos desde "Comienza el". Excluyente con <see cref="EndDate"/>.
         /// </summary>
         public int? OccurrenceCount { get; private set; }
 
@@ -66,7 +66,6 @@ namespace SmartPocket.Domain.RecurringTransactions
         public RecurringTransaction(
             int accountId,
             int categoryId,
-            bool isIncome,
             string description,
             decimal plannedAmount,
             RecurrencePattern pattern)
@@ -77,7 +76,6 @@ namespace SmartPocket.Domain.RecurringTransactions
 
             AccountId = accountId;
             CategoryId = categoryId;
-            IsIncome = isIncome;
             Description = description.GetIfNotNullOrWhiteSpace(nameof(description));
             PlannedAmount = plannedAmount;
 
@@ -91,7 +89,7 @@ namespace SmartPocket.Domain.RecurringTransactions
         {
             return new RecurrencePattern(
                 Frequency,
-                FirstDueDate,
+                StartDate,
                 Interval,
                 DaysOfWeek,
                 DaysOfMonth,
@@ -114,8 +112,8 @@ namespace SmartPocket.Domain.RecurringTransactions
             if (!Enum.IsDefined(pattern.Frequency))
                 throw new ArgumentOutOfRangeException(nameof(pattern), "Frecuencia no soportada.");
 
-            if (pattern.FirstDueDate == default)
-                throw new ArgumentException("El primer vencimiento debe ser una fecha válida.", nameof(pattern));
+            if (pattern.StartDate == default)
+                throw new ArgumentException("\"Comienza el\" debe ser una fecha válida.", nameof(pattern));
 
             var isOnce = pattern.Frequency == RecurrenceFrequency.Once;
 
@@ -125,8 +123,8 @@ namespace SmartPocket.Domain.RecurringTransactions
             if (pattern.EndDate is not null && pattern.OccurrenceCount is not null)
                 throw new ArgumentException("El fin es por fecha o por cantidad, no ambos.", nameof(pattern));
 
-            if (pattern.EndDate is { } endDate && endDate < pattern.FirstDueDate)
-                throw new ArgumentException("El fin no puede ser anterior al primer vencimiento.", nameof(pattern));
+            if (pattern.EndDate is { } endDate && endDate < pattern.StartDate)
+                throw new ArgumentException("El fin no puede ser anterior a \"Comienza el\".", nameof(pattern));
 
             if (pattern.OccurrenceCount is < 1)
                 throw new ArgumentOutOfRangeException(nameof(pattern), "La cantidad de ocurrencias debe ser mayor o igual a 1.");
@@ -149,15 +147,12 @@ namespace SmartPocket.Domain.RecurringTransactions
                 throw new ArgumentOutOfRangeException(nameof(pattern), "Los días del mes deben estar entre 1 y 31.");
 
             Frequency = pattern.Frequency;
-            FirstDueDate = pattern.FirstDueDate;
+            StartDate = pattern.StartDate;
             Interval = isOnce ? 1 : pattern.Interval;
             DaysOfWeek = daysOfWeek;
             DaysOfMonth = daysOfMonth;
             EndDate = isOnce ? null : pattern.EndDate;
             OccurrenceCount = isOnce ? null : pattern.OccurrenceCount;
-
-            if (!RecurrenceCalendar.IncludesFirstDueDate(GetPattern()))
-                throw new ArgumentException("El primer vencimiento debe caer en uno de los días elegidos.", nameof(pattern));
         }
     }
 }

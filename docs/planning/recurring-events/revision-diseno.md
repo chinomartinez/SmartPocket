@@ -21,7 +21,7 @@ Registro de la revisión de `diseno-funcional.md`, `spec.md` y los tickets de `i
 | 4a | Flujos: crear, confirmar, omitir, deshacer, autoconfirmar | Cerrado |
 | 4b | Flujos: editar, cancelar, eliminar | Cerrado |
 | 5a | UI: página, detalle de la regla y diálogos | Cerrado |
-| 5b | UI: formulario de la regla y preview | Pendiente |
+| 5b | UI: formulario de la regla y preview | Cerrado |
 | 6 | Job, zona horaria y casos borde | Pendiente |
 | — | Spec | Pendiente |
 | — | Tickets | Pendiente |
@@ -213,6 +213,28 @@ El bloque 5 se partió en 5a (página, detalle y diálogos) y 5b (formulario de 
 | Acciones por fila (5.2) | Confirmar (pendiente u omitida), Omitir, Ver regla | Según el estado, como se describe arriba |
 | Diálogo de confirmación (7.3) | Monto y fecha; el resto es solo un resumen | Edita todo; el mismo diálogo sirve para editar la transacción |
 | Cuenta o categoría eliminada (5.3) | Aviso y la regla no se proyecta | Lo reemplaza H7 |
+
+## Bloque 5b: Formulario de la regla y preview (cerrado)
+
+- **H32. El selector Ingreso/Gasto se mantiene como filtro de categorías.** No se guarda, porque el tipo sale de la categoría (H2). Si se cambia, se borra la categoría elegida.
+- **H33. "Comienza el" al editar.**
+  - Si cambian solo los datos (monto, cuenta, categoría, descripción), no se pide fecha y el cambio aplica a las Programadas.
+  - Si cambia el patrón o se reactiva la regla, aparece "Comienza el", con hoy por defecto, como en una regla nueva.
+  - La fecha de inicio original se ve en el detalle, como dato.
+- **H34. Los errores del patrón se muestran solo debajo del campo que está mal**, en rojo, como en el resto de los formularios. El preview no muestra errores: dice "Completá el patrón para ver las fechas", en gris. Ajusta H16: "entre esas fechas no hay vencimientos" se muestra debajo de "Termina el".
+- **Leyenda de la autoconfirmación:** "Se confirma sola el día del vencimiento. Si ese día no se pudo, queda pendiente para que la confirmes vos" (H19 y H21).
+- Se eliminan el error "el primer vencimiento debe caer en uno de los días elegidos" (H5) y el aviso de "vencimientos pasados que se materializarán" (H6).
+
+### Qué cambia respecto del diseño actual (7.2)
+
+| Tema | Hoy dice | Pasa a decir |
+|---|---|---|
+| Tipo segmentado | Campo de la regla | Solo filtra categorías |
+| Días preseleccionados | El del primer vencimiento | Nada automático |
+| Primer vencimiento | Campo propio | "Comienza el" ("Fecha" en la única); al editar, solo si cambia el patrón o se reactiva |
+| Preview | Próximas 3 y aviso de vencimientos pasados | Destaca el primer vencimiento; sin aviso de pasados; sin errores |
+| Error del patrón | En línea y también en el preview | Solo debajo del campo |
+| Autoconfirmación | "Se confirmará automáticamente el día del vencimiento" | Agrega qué pasa si ese día no se pudo |
 
 ## Temas abiertos
 

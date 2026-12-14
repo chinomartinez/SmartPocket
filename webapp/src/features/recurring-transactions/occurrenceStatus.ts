@@ -3,10 +3,53 @@
  */
 
 import type { OccurrenceStatus } from "@/api/services/recurring-transactions/recurringTransactionTypes";
+import { compareDateOnly } from "@/utils/dateHelpers";
 
-export const OCCURRENCE_STATUS_BADGES: Record<OccurrenceStatus, { label: string; className: string }> = {
+interface OccurrenceBadge {
+  label: string;
+  className: string;
+}
+
+const OCCURRENCE_STATUS_BADGES: Record<OccurrenceStatus, OccurrenceBadge> = {
   Scheduled: { label: "Programada", className: "border-slate-400/40 text-slate-400" },
   Pending: { label: "Pendiente", className: "border-amber-500/40 text-amber-500" },
   Confirmed: { label: "Confirmada", className: "border-emerald-500/40 text-emerald-500" },
   Skipped: { label: "Omitida", className: "border-zinc-500/40 text-zinc-500" },
 };
+
+const OVERDUE_BADGE: OccurrenceBadge = {
+  label: "Vencida",
+  className: "border-red-500/40 text-red-500",
+};
+
+/**
+ * Una Pendiente con fecha anterior a hoy es una Vencida: es una etiqueta, no un estado.
+ */
+function isOverdue(status: OccurrenceStatus, dueDate: string, today: string): boolean {
+  return status === "Pending" && compareDateOnly(dueDate, today) < 0;
+}
+
+export function getOccurrenceBadge(
+  status: OccurrenceStatus,
+  dueDate: string,
+  today: string,
+): OccurrenceBadge {
+  return isOverdue(status, dueDate, today) ? OVERDUE_BADGE : OCCURRENCE_STATUS_BADGES[status];
+}
+
+/**
+ * Separa las Vencidas (van arriba en Próximos) de lo que viene desde hoy. Conserva el orden.
+ */
+export function splitOverdue<T extends { status: OccurrenceStatus; dueDate: string }>(
+  occurrences: T[],
+  today: string,
+): { overdue: T[]; upcoming: T[] } {
+  const overdue: T[] = [];
+  const upcoming: T[] = [];
+
+  for (const occurrence of occurrences) {
+    (isOverdue(occurrence.status, occurrence.dueDate, today) ? overdue : upcoming).push(occurrence);
+  }
+
+  return { overdue, upcoming };
+}

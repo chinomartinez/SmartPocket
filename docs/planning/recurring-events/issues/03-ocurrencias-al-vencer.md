@@ -7,13 +7,13 @@ Status: ready-for-agent
 
 **Blocked by:** 02 — Próximos: Programadas por período.
 
-- [ ] Entidad ocurrencia, identificada por regla + vencimiento, con índice único. Guarda el estado y la copia de la plantilla (cuenta, categoría, descripción y monto planificado), que no cambia nunca (H4, H24).
-- [ ] La regla guarda la fecha desde la que genera ocurrencias: hoy al crearla. Las fechas anteriores nunca se generan (H6).
-- [ ] Servicio compartido de procesar vencimientos: para cada fecha del calendario desde la fecha desde la que genera hasta hoy, sin ocurrencia guardada, la crea como Pendiente con la copia. Nunca modifica una ocurrencia existente; es idempotente.
-- [ ] Job en segundo plano a las 00:10 de la zona horaria configurada, y puesta al día al arrancar. Si el servidor estuvo caído, crea las que faltan sin duplicar. "Hoy" sale del reloj del usuario.
-- [ ] Crear una regla que vence hoy guarda ese vencimiento en el momento (H18).
-- [ ] Los GET no escriben.
-- [ ] Próximos muestra arriba todas las Vencidas (etiqueta roja) y en el período las Pendientes de hoy (ámbar) junto a las Programadas.
-- [ ] Tests de integración con hoy fijo: guardar al vencer, puesta al día de varios días sin duplicar, no tocar lo existente, regla que vence hoy y las Vencidas en la consulta de Próximos.
+- [x] Entidad ocurrencia, identificada por regla + vencimiento, con índice único. Guarda el estado y la copia de la plantilla (cuenta, categoría, descripción y monto planificado), que no cambia nunca (H4, H24).
+- [x] La regla guarda la fecha desde la que genera ocurrencias: hoy al crearla. Las fechas anteriores nunca se generan (H6).
+- [x] Servicio compartido de procesar vencimientos: para cada fecha del calendario desde la fecha desde la que genera hasta hoy, sin ocurrencia guardada, la crea como Pendiente con la copia. Nunca modifica una ocurrencia existente; es idempotente.
+- [x] Job en segundo plano a las 00:10 de la zona horaria configurada, y puesta al día al arrancar. Si el servidor estuvo caído, crea las que faltan sin duplicar. "Hoy" sale del reloj del usuario.
+- [x] Crear una regla que vence hoy guarda ese vencimiento en el momento (H18).
+- [x] Los GET no escriben.
+- [x] Próximos muestra arriba todas las Vencidas (etiqueta roja) y en el período las Pendientes de hoy (ámbar) junto a las Programadas.
+- [x] Tests de integración con hoy fijo: guardar al vencer, puesta al día de varios días sin duplicar, no tocar lo existente, regla que vence hoy y las Vencidas en la consulta de Próximos.
 
 Spec: `../spec.md`.

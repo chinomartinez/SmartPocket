@@ -4,6 +4,7 @@ using SmartPocket.Domain.Accounts;
 using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Domain.Transactions;
 using SmartPocket.Features.RecurringTransactions.Create;
+using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Tests.Infrastructures;
 
 namespace SmartPocket.Tests.Features.RecurringTransactions.Create
@@ -91,6 +92,114 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
             Assert.Equal([20, 31], persisted.DaysOfMonth);
             Assert.Equal(new DateOnly(2031, 12, 31), persisted.EndDate);
             Assert.Null(persisted.OccurrenceCount);
+        }
+
+        [Fact]
+        public async Task Create_WithRuleDueToday_StoresTodayAsPending()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: hoy es miércoles 2026-12-16 en Buenos Aires
+            var today = new DateOnly(2026, 12, 16);
+            var handler = CreateHandlerAt(new DateTimeOffset(2026, 12, 16, 12, 0, 0, TimeSpan.Zero));
+            var (account, category) = await AddAccountAndCategory("Vence hoy", cancellationToken);
+
+            var command = new RecurringTransactionCreateCommand
+            {
+                AccountId = account.Id,
+                CategoryId = category.Id,
+                Description = "Gimnasio",
+                PlannedAmount = 30000,
+                StartDate = today,
+                Frequency = RecurrenceFrequency.Monthly,
+                DaysOfMonth = [16],
+            };
+
+            // Act
+            var result = await handler.Create(command, cancellationToken);
+
+            // Assert
+            Assert.True(result.IsSuccess);
+
+            _fixture.SmartPocketContext.DiscardAllChanges();
+
+            var rule = await _fixture.SmartPocketContext.Query<RecurringTransaction>()
+                .FirstAsync(x => x.Id == result.Value.Id, cancellationToken);
+            Assert.Equal(today, rule.GeneratesFrom);
+
+            var occurrence = await _fixture.SmartPocketContext.Query<RecurringTransactionOccurrence>()
+                .SingleAsync(x => x.RecurringTransactionId == result.Value.Id, cancellationToken);
+            Assert.Equal(today, occurrence.DueDate);
+            Assert.Equal(OccurrenceStatus.Pending, occurrence.Status);
+            Assert.Equal(account.Id, occurrence.AccountId);
+            Assert.Equal(category.Id, occurrence.CategoryId);
+            Assert.Equal("Gimnasio", occurrence.Description);
+            Assert.Equal(30000, occurrence.PlannedAmount);
+        }
+
+        [Fact]
+        public async Task Create_WithFirstDueDateAfterToday_StoresNoOccurrence()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: hoy 2026-12-16; "Comienza el" hoy, pero el primer vencimiento es el 20/12
+            var handler = CreateHandlerAt(new DateTimeOffset(2026, 12, 16, 12, 0, 0, TimeSpan.Zero));
+            var (account, category) = await AddAccountAndCategory("Vence después", cancellationToken);
+
+            var command = new RecurringTransactionCreateCommand
+            {
+                AccountId = account.Id,
+                CategoryId = category.Id,
+                Description = "Expensas",
+                PlannedAmount = 60000,
+                StartDate = new DateOnly(2026, 12, 16),
+                Frequency = RecurrenceFrequency.Monthly,
+                DaysOfMonth = [20],
+            };
+
+            // Act
+            var result = await handler.Create(command, cancellationToken);
+
+            // Assert
+            Assert.True(result.IsSuccess);
+
+            _fixture.SmartPocketContext.DiscardAllChanges();
+
+            Assert.False(await _fixture.SmartPocketContext.Query<RecurringTransactionOccurrence>()
+                .AnyAsync(x => x.RecurringTransactionId == result.Value.Id, cancellationToken));
+        }
+
+        private RecurringTransactionCreateCommandHandler CreateHandlerAt(DateTimeOffset utcNow)
+        {
+            var context = _fixture.SmartPocketContext;
+            var userClock = TestUserClock.At(utcNow);
+
+            return new RecurringTransactionCreateCommandHandler(
+                context,
+                new RecurringTransactionCreateCommandValidator(context, userClock),
+                new DueOccurrenceProcessor(context),
+                userClock);
+        }
+
+        private async Task<(Account Account, Category Category)> AddAccountAndCategory(
+            string name,
+            CancellationToken cancellationToken)
+        {
+            var account = new Account(
+                name: $"Cuenta {name}",
+                icon: new Icon("wallet", "#FFFFFF"),
+                currencyCode: "ARS",
+                initialBalance: 0,
+                includeInBalanceGlobal: true,
+                isPrincipal: false);
+
+            var category = new Category($"Categoría {name}", new Icon("home", "#FFFFFF"), isIncome: false);
+
+            _fixture.SmartPocketContext.AddEntity(account);
+            _fixture.SmartPocketContext.AddEntity(category);
+            await _fixture.SmartPocketContext.SaveChangesAsync(cancellationToken);
+
+            return (account, category);
         }
     }
 }

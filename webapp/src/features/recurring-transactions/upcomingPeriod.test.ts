@@ -31,6 +31,8 @@ describe("formatDaysUntil", () => {
     ["2026-12-14", "Mañana"],
     ["2026-12-20", "En 7 días"],
     ["2027-01-12", "En 30 días"],
+    ["2026-12-12", "Ayer"],
+    ["2026-12-10", "Hace 3 días"],
   ])("el vencimiento %s se muestra como %s", (dueDate, expected) => {
     expect(formatDaysUntil(dueDate, "2026-12-13")).toBe(expected);
   });

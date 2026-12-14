@@ -58,6 +58,12 @@ namespace SmartPocket.Domain.RecurringTransactions
         /// </summary>
         public int? OccurrenceCount { get; private set; }
 
+        /// <summary>
+        /// Fecha desde la que la regla genera ocurrencias: hoy, al crearla. Las fechas del
+        /// calendario anteriores nunca se guardan (el hueco, H6), aunque cuenten para el fin.
+        /// </summary>
+        public DateOnly GeneratesFrom { get; private set; }
+
         private RecurringTransaction()
         {
             // PARA EF Core
@@ -68,7 +74,8 @@ namespace SmartPocket.Domain.RecurringTransactions
             int categoryId,
             string description,
             decimal plannedAmount,
-            RecurrencePattern pattern)
+            RecurrencePattern pattern,
+            DateOnly generatesFrom)
         {
             accountId.ThrowIsNegativeOrZero(nameof(accountId));
             categoryId.ThrowIsNegativeOrZero(nameof(categoryId));
@@ -78,6 +85,7 @@ namespace SmartPocket.Domain.RecurringTransactions
             CategoryId = categoryId;
             Description = description.GetIfNotNullOrWhiteSpace(nameof(description));
             PlannedAmount = plannedAmount;
+            GeneratesFrom = generatesFrom;
 
             SetPattern(pattern);
         }
@@ -103,6 +111,24 @@ namespace SmartPocket.Domain.RecurringTransactions
         public DateOnly? GetNextDueDate(DateOnly today)
         {
             return RecurrenceCalendar.NextDueDate(GetPattern(), today);
+        }
+
+        /// <summary>
+        /// Crea como Pendientes, con la copia de la plantilla, los vencimientos que ya llegaron y
+        /// todavía no están guardados: las fechas del calendario desde <see cref="GeneratesFrom"/>
+        /// hasta hoy que no figuran en <paramref name="storedDueDates"/>. No toca lo guardado.
+        /// </summary>
+        public IReadOnlyList<RecurringTransactionOccurrence> CreateDueOccurrences(
+            IReadOnlyCollection<DateOnly> storedDueDates,
+            DateOnly today)
+        {
+            ArgumentNullException.ThrowIfNull(storedDueDates);
+
+            return RecurrenceCalendar.Occurrences(GetPattern())
+                .TakeWhile(date => date <= today)
+                .Where(date => date >= GeneratesFrom && !storedDueDates.Contains(date))
+                .Select(date => RecurringTransactionOccurrence.Pending(this, date))
+                .ToList();
         }
 
         private void SetPattern(RecurrencePattern pattern)

@@ -2,6 +2,7 @@ using SmartPocket.Domain;
 using SmartPocket.Domain.Accounts;
 using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Domain.Transactions;
+using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Features.RecurringTransactions.Upcoming;
 using SmartPocket.Tests.Infrastructures;
 
@@ -40,19 +41,19 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
             await AddRules(cancellationToken,
                 // Mensual día 16: el 16/11 ya pasó; el 16/12 es el límite "hasta" (incluido)
                 new RecurringTransaction(account.Id, services.Id, "Internet", 25000,
-                    new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 8, 10), DaysOfMonth: [16])),
+                    new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 8, 10), DaysOfMonth: [16]), Today),
                 // Todos los lunes
                 new RecurringTransaction(account.Id, services.Id, "Clases", 10000,
-                    new RecurrencePattern(RecurrenceFrequency.Weekly, new DateOnly(2026, 11, 2), DaysOfWeek: [DayOfWeek.Monday])),
+                    new RecurrencePattern(RecurrenceFrequency.Weekly, new DateOnly(2026, 11, 2), DaysOfWeek: [DayOfWeek.Monday]), Today),
                 // Vence hoy
                 new RecurringTransaction(account.Id, services.Id, "Café", 3000,
-                    new RecurrencePattern(RecurrenceFrequency.Once, Today)),
+                    new RecurrencePattern(RecurrenceFrequency.Once, Today), Today),
                 // Ya pasó
                 new RecurringTransaction(account.Id, services.Id, "Patente", 50000,
-                    new RecurrencePattern(RecurrenceFrequency.Once, new DateOnly(2026, 11, 10))),
+                    new RecurrencePattern(RecurrenceFrequency.Once, new DateOnly(2026, 11, 10)), Today),
                 // Después del período
                 new RecurringTransaction(account.Id, services.Id, "Seguro", 90000,
-                    new RecurrencePattern(RecurrenceFrequency.Yearly, new DateOnly(2027, 3, 1))));
+                    new RecurrencePattern(RecurrenceFrequency.Yearly, new DateOnly(2027, 3, 1)), Today));
 
             var request = new RecurringTransactionUpcomingRequest
             {
@@ -88,6 +89,87 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
             Assert.Equal("home", internet.Category.Icon.Code);
         }
 
+        [Fact]
+        public async Task GetUpcoming_WithStoredPending_ReturnsAllOverdueFirstAndTodaysPendingInThePeriod()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var account = await AddAccount("Cuenta vencidas", cancellationToken);
+            var services = await AddCategory("Servicios", isIncome: false, cancellationToken);
+
+            // Mensual día 16, genera desde el 10/08: el 16/08, 16/09, 16/10 y 16/11 vencieron sin resolver
+            var internet = new RecurringTransaction(account.Id, services.Id, "Internet", 25000,
+                new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 8, 10), DaysOfMonth: [16]),
+                new DateOnly(2026, 8, 10));
+            // Diaria desde hoy: hoy ya está guardada
+            var cafe = new RecurringTransaction(account.Id, services.Id, "Café", 3000,
+                new RecurrencePattern(RecurrenceFrequency.Daily, Today),
+                Today);
+
+            await AddRules(cancellationToken, internet, cafe);
+            await StoreDueOccurrences(cancellationToken, internet, cafe);
+
+            // El período termina el 22/11, mucho después de las Vencidas
+            var request = new RecurringTransactionUpcomingRequest
+            {
+                To = Today.AddDays(1),
+                AccountId = account.Id,
+            };
+
+            // Act
+            var result = await _handler.GetUpcoming(request, cancellationToken);
+
+            // Assert: todas las Vencidas arriba, cualquiera sea el período; después el período
+            Assert.True(result.IsSuccess);
+            Assert.Equal(
+                [
+                    ("Internet", new DateOnly(2026, 8, 16), OccurrenceStatus.Pending),
+                    ("Internet", new DateOnly(2026, 9, 16), OccurrenceStatus.Pending),
+                    ("Internet", new DateOnly(2026, 10, 16), OccurrenceStatus.Pending),
+                    ("Internet", new DateOnly(2026, 11, 16), OccurrenceStatus.Pending),
+                    ("Café", Today, OccurrenceStatus.Pending),
+                    ("Café", Today.AddDays(1), OccurrenceStatus.Scheduled),
+                ],
+                result.Value.Select(x => (x.Description, x.DueDate, x.Status)));
+
+            var overdue = result.Value[0];
+            Assert.Equal(25000, overdue.PlannedAmount);
+            Assert.Equal("Cuenta vencidas", overdue.Account.Name);
+            Assert.Equal("Servicios", overdue.Category.Name);
+            Assert.False(overdue.IsIncome);
+        }
+
+        [Fact]
+        public async Task GetUpcoming_WithOverdueOfAnotherAccount_FiltersThemToo()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var account = await AddAccount("Cuenta filtrada", cancellationToken);
+            var otherAccount = await AddAccount("Otra cuenta", cancellationToken);
+            var services = await AddCategory("Servicios", isIncome: false, cancellationToken);
+
+            var yesterday = Today.AddDays(-1);
+            var mine = new RecurringTransaction(account.Id, services.Id, "Mía", 1000,
+                new RecurrencePattern(RecurrenceFrequency.Once, yesterday), yesterday);
+            var other = new RecurringTransaction(otherAccount.Id, services.Id, "Otra", 1000,
+                new RecurrencePattern(RecurrenceFrequency.Once, yesterday), yesterday);
+
+            await AddRules(cancellationToken, mine, other);
+            await StoreDueOccurrences(cancellationToken, mine, other);
+
+            var request = new RecurringTransactionUpcomingRequest { To = Today, AccountId = account.Id };
+
+            // Act
+            var result = await _handler.GetUpcoming(request, cancellationToken);
+
+            // Assert
+            Assert.True(result.IsSuccess);
+            var occurrence = Assert.Single(result.Value);
+            Assert.Equal(("Mía", yesterday, OccurrenceStatus.Pending), (occurrence.Description, occurrence.DueDate, occurrence.Status));
+        }
+
         public enum Filter { Income, Expense, Category, Search, SearchAccented }
 
         [Theory]
@@ -109,9 +191,9 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
             var tomorrow = new RecurrencePattern(RecurrenceFrequency.Once, Today.AddDays(1));
 
             await AddRules(cancellationToken,
-                new RecurringTransaction(account.Id, services.Id, "Luz ÁREA común", 20000, tomorrow),
-                new RecurringTransaction(account.Id, subscriptions.Id, "Netflix", 9000, tomorrow),
-                new RecurringTransaction(account.Id, salary.Id, "Sueldo", 800000, tomorrow));
+                new RecurringTransaction(account.Id, services.Id, "Luz ÁREA común", 20000, tomorrow, Today),
+                new RecurringTransaction(account.Id, subscriptions.Id, "Netflix", 9000, tomorrow, Today),
+                new RecurringTransaction(account.Id, salary.Id, "Sueldo", 800000, tomorrow, Today));
 
             var request = new RecurringTransactionUpcomingRequest
             {
@@ -180,6 +262,16 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
             await _fixture.SmartPocketContext.SaveChangesAsync(cancellationToken);
 
             return category;
+        }
+
+        private async Task StoreDueOccurrences(CancellationToken cancellationToken, params RecurringTransaction[] rules)
+        {
+            var processor = new DueOccurrenceProcessor(_fixture.SmartPocketContext);
+
+            foreach (var rule in rules)
+                await processor.AddDueOccurrences(rule, Today, cancellationToken);
+
+            await _fixture.SmartPocketContext.SaveChangesAsync(cancellationToken);
         }
 
         private async Task AddRules(CancellationToken cancellationToken, params RecurringTransaction[] rules)

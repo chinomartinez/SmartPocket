@@ -39,6 +39,23 @@ namespace SmartPocket.Tests.Features.Shared.Clock
             Assert.Equal(new DateOnly(2026, 12, 8), result);
         }
 
+        [Theory]
+        [InlineData("2026-12-13T03:00:00Z", "2026-12-13T03:10:00Z")] // 00:00 en Argentina: hoy a las 00:10
+        [InlineData("2026-12-13T03:10:00Z", "2026-12-14T03:10:00Z")] // Justo 00:10: la siguiente es mañana
+        [InlineData("2026-12-13T15:00:00Z", "2026-12-14T03:10:00Z")] // Mediodía: mañana a las 00:10
+        [InlineData("2026-12-14T02:00:00Z", "2026-12-14T03:10:00Z")] // 23:00 del 13 en Argentina; UTC ya es 14
+        public void NextOccurrenceOf_InBuenosAires_ReturnsTheNextLocalTimeAfterNow(string utcNow, string expected)
+        {
+            // Arrange
+            var clock = TestUserClock.At(DateTimeOffset.Parse(utcNow));
+
+            // Act
+            var result = clock.NextOccurrenceOf(new TimeOnly(0, 10));
+
+            // Assert
+            Assert.Equal(DateTimeOffset.Parse(expected), result);
+        }
+
         [Fact]
         public void Constructor_WithUnknownTimeZone_Throws()
         {

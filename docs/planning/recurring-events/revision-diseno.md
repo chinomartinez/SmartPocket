@@ -317,3 +317,5 @@ Revisión de todas las decisiones juntas, antes de regenerar la spec y los ticke
 ## Decisiones tomadas al implementar
 
 - Ticket 02 (13/12/2026): el filtro de período de Próximos es propio y reemplaza "Hoy / Semana / Mes / Año / Personalizado, por defecto Mes" de H29. Opciones: Hoy, Próximos 7, 30, 90, 180 y 365 días, y Personalizado. Por defecto, Próximos 7 días. Los días se cuentan incluyendo hoy. Personalizado elige solo la fecha "hasta", sin límite por ahora (se limita si hace falta).
+- Ticket 03 (13/12/2026): las reglas que ya existían generan ocurrencias desde el día en que se crearon (la fecha de creación pasa a ser su "fecha desde la que genera").
+- Ticket 03 (13/12/2026): en Próximos, una ocurrencia guardada se muestra y se filtra (tipo, cuenta, categoría y texto) con su copia de la plantilla; una Programada, con los datos actuales de la regla.

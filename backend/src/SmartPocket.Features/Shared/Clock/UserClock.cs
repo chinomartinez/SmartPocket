@@ -22,5 +22,27 @@ namespace SmartPocket.Features.Shared.Clock
 
             return DateOnly.FromDateTime(localNow.DateTime);
         }
+
+        /// <summary>
+        /// Próximo instante, posterior a ahora, en que el reloj del usuario marca la hora indicada.
+        /// Si un cambio de horario salta esa hora, se pasa al día siguiente.
+        /// </summary>
+        public DateTimeOffset NextOccurrenceOf(TimeOnly localTime)
+        {
+            var utcNow = _timeProvider.GetUtcNow();
+
+            for (var date = Today(); ; date = date.AddDays(1))
+            {
+                var local = date.ToDateTime(localTime, DateTimeKind.Unspecified);
+
+                if (_timeZone.IsInvalidTime(local))
+                    continue;
+
+                var next = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(local, _timeZone), TimeSpan.Zero);
+
+                if (next > utcNow)
+                    return next;
+            }
+        }
     }
 }

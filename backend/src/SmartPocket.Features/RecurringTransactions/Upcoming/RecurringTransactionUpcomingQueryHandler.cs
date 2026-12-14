@@ -12,7 +12,8 @@ using SmartPocket.SharedKernel.Results;
 namespace SmartPocket.Features.RecurringTransactions.Upcoming
 {
     /// <summary>
-    /// Próximos: las ocurrencias de todas las reglas desde hoy hasta la fecha elegida.
+    /// Próximos: todas las Vencidas, cualquiera sea el período, y las ocurrencias de todas las
+    /// reglas desde hoy hasta la fecha elegida.
     /// </summary>
     public class RecurringTransactionUpcomingQueryHandler : IHandler
     {
@@ -39,24 +40,10 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
 
             var today = _userClock.Today();
 
-            var query = _smartPocketContext.Query<RecurringTransaction>();
-
-            if (request.IsIncome is { } isIncome)
-                query = query.Where(x => x.Category.IsIncome == isIncome);
-
-            if (request.AccountId is { } accountId)
-                query = query.Where(x => x.AccountId == accountId);
-
-            if (request.CategoryId is { } categoryId)
-                query = query.Where(x => x.CategoryId == categoryId);
-
-            var rules = await query
+            var rules = await _smartPocketContext.Query<RecurringTransaction>()
                 .Select(x => new
                 {
                     x.Id,
-                    x.Description,
-                    x.Category.IsIncome,
-                    x.PlannedAmount,
                     x.Frequency,
                     x.Interval,
                     x.DaysOfWeek,
@@ -64,31 +51,51 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                     x.StartDate,
                     x.EndDate,
                     x.OccurrenceCount,
-                    Account = new
-                    {
+                    Template = new Template(
+                        x.Description,
+                        x.PlannedAmount,
+                        x.Category.IsIncome,
                         x.AccountId,
                         x.Account.Name,
                         x.Account.CurrencyCode,
                         x.Account.Icon.Code,
                         x.Account.Icon.ColorHex,
-                    },
-                    Category = new
-                    {
                         x.CategoryId,
                         x.Category.Name,
                         x.Category.Icon.Code,
-                        x.Category.Icon.ColorHex,
-                    },
+                        x.Category.Icon.ColorHex),
                 })
                 .ToListAsync(cancellationToken);
 
-            // La búsqueda se hace en memoria: lower() de SQLite solo pasa a minúscula las letras
-            // ASCII, y no encontraría "ÁREA" buscando "área".
-            var search = request.Search?.Trim();
+            // Las guardadas que se muestran: todas las Vencidas y las del período.
+            var storedOccurrences = await _smartPocketContext.Query<RecurringTransactionOccurrence>()
+                .Where(x => x.DueDate <= request.To
+                    && (x.DueDate >= today || x.Status == OccurrenceStatus.Pending))
+                .Select(x => new
+                {
+                    x.RecurringTransactionId,
+                    x.DueDate,
+                    x.Status,
+                    // La copia de la plantilla: no cambia al editar la regla (H24).
+                    Template = new Template(
+                        x.Description,
+                        x.PlannedAmount,
+                        x.Category.IsIncome,
+                        x.AccountId,
+                        x.Account.Name,
+                        x.Account.CurrencyCode,
+                        x.Account.Icon.Code,
+                        x.Account.Icon.ColorHex,
+                        x.CategoryId,
+                        x.Category.Name,
+                        x.Category.Icon.Code,
+                        x.Category.Icon.ColorHex),
+                })
+                .ToListAsync(cancellationToken);
+
+            var storedByRule = storedOccurrences.ToLookup(x => x.RecurringTransactionId);
 
             return rules
-                .Where(rule => string.IsNullOrEmpty(search)
-                    || rule.Description.Contains(search, StringComparison.InvariantCultureIgnoreCase))
                 .SelectMany(rule =>
                 {
                     var pattern = new RecurrencePattern(
@@ -100,37 +107,87 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                         rule.EndDate,
                         rule.OccurrenceCount);
 
-                    // Todavía no se guardan ocurrencias: todo lo que viene es Programada.
-                    return RecurrenceTimeline.Build(pattern, [], today)
-                        .Where(occurrence => occurrence.DueDate >= today)
+                    var ruleOccurrences = storedByRule[rule.Id].ToList();
+                    var templateByDate = ruleOccurrences.ToDictionary(x => x.DueDate, x => x.Template);
+
+                    // Las guardadas se muestran con su copia; las Programadas, con la regla.
+                    return RecurrenceTimeline.Build(
+                            pattern,
+                            ruleOccurrences.Select(x => new TimelineOccurrence(x.DueDate, x.Status)),
+                            today)
                         .TakeWhile(occurrence => occurrence.DueDate <= request.To)
-                        .Select(occurrence => new RecurringTransactionUpcomingItemDTO
-                        {
-                            RecurringTransactionId = rule.Id,
-                            DueDate = occurrence.DueDate,
-                            Status = occurrence.Status,
-                            Description = rule.Description,
-                            IsIncome = rule.IsIncome,
-                            PlannedAmount = rule.PlannedAmount,
-                            Currency = CurrencyItemDTOMapper.GetByCode(rule.Account.CurrencyCode),
-                            Account = new()
-                            {
-                                Id = rule.Account.AccountId,
-                                Name = rule.Account.Name,
-                                Icon = new IconDTO { Code = rule.Account.Code, ColorHex = rule.Account.ColorHex },
-                            },
-                            Category = new()
-                            {
-                                Id = rule.Category.CategoryId,
-                                Name = rule.Category.Name,
-                                Icon = new IconDTO { Code = rule.Category.Code, ColorHex = rule.Category.ColorHex },
-                            },
-                        });
+                        .Select(occurrence => ToItem(
+                            rule.Id,
+                            occurrence,
+                            templateByDate.GetValueOrDefault(occurrence.DueDate, rule.Template)));
                 })
+                .Where(item => Matches(item, request))
                 .OrderBy(x => x.DueDate)
                 .ThenBy(x => x.Description)
                 .ThenBy(x => x.RecurringTransactionId)
                 .ToList();
         }
+
+        /// <summary>
+        /// Los filtros se aplican a lo que muestra la fila: la copia en las guardadas.
+        /// La búsqueda se hace en memoria: lower() de SQLite solo pasa a minúscula las letras
+        /// ASCII, y no encontraría "ÁREA" buscando "área".
+        /// </summary>
+        private static bool Matches(RecurringTransactionUpcomingItemDTO item, RecurringTransactionUpcomingRequest request)
+        {
+            var search = request.Search?.Trim();
+
+            return (request.IsIncome is not { } isIncome || item.IsIncome == isIncome)
+                && (request.AccountId is not { } accountId || item.Account.Id == accountId)
+                && (request.CategoryId is not { } categoryId || item.Category.Id == categoryId)
+                && (string.IsNullOrEmpty(search)
+                    || item.Description.Contains(search, StringComparison.InvariantCultureIgnoreCase));
+        }
+
+        private static RecurringTransactionUpcomingItemDTO ToItem(
+            int ruleId,
+            TimelineOccurrence occurrence,
+            Template template)
+        {
+            return new RecurringTransactionUpcomingItemDTO
+            {
+                RecurringTransactionId = ruleId,
+                DueDate = occurrence.DueDate,
+                Status = occurrence.Status,
+                Description = template.Description,
+                IsIncome = template.IsIncome,
+                PlannedAmount = template.PlannedAmount,
+                Currency = CurrencyItemDTOMapper.GetByCode(template.CurrencyCode),
+                Account = new()
+                {
+                    Id = template.AccountId,
+                    Name = template.AccountName,
+                    Icon = new IconDTO { Code = template.AccountIconCode, ColorHex = template.AccountIconColorHex },
+                },
+                Category = new()
+                {
+                    Id = template.CategoryId,
+                    Name = template.CategoryName,
+                    Icon = new IconDTO { Code = template.CategoryIconCode, ColorHex = template.CategoryIconColorHex },
+                },
+            };
+        }
+
+        /// <summary>
+        /// Datos que muestra una fila: de la regla en una Programada, de la copia en una guardada.
+        /// </summary>
+        private sealed record Template(
+            string Description,
+            decimal PlannedAmount,
+            bool IsIncome,
+            int AccountId,
+            string AccountName,
+            string CurrencyCode,
+            string AccountIconCode,
+            string AccountIconColorHex,
+            int CategoryId,
+            string CategoryName,
+            string CategoryIconCode,
+            string CategoryIconColorHex);
     }
 }

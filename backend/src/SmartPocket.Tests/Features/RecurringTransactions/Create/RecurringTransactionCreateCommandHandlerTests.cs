@@ -1,5 +1,6 @@
 using FluentValidation;
 using SmartPocket.Features.RecurringTransactions.Create;
+using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Tests.Infrastructures;
 
@@ -18,7 +19,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
             var validator = new InlineValidator<RecurringTransactionCreateCommand>();
             validator.RuleFor(x => x.Description).Must(_ => false).WithMessage("Descripción inválida");
 
-            var handler = new RecurringTransactionCreateCommandHandler(context, validator);
+            var handler = CreateHandler(context, validator);
 
             // Act
             var result = await handler.Create(CreateCommand(), cancellationToken);
@@ -36,9 +37,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
 
             // Arrange
             var context = new FakeSmartPocketContext();
-            var handler = new RecurringTransactionCreateCommandHandler(
-                context,
-                new InlineValidator<RecurringTransactionCreateCommand>());
+            var handler = CreateHandler(context, new InlineValidator<RecurringTransactionCreateCommand>());
 
             // 2026-12-16 es miércoles
             var command = CreateCommand();
@@ -66,6 +65,18 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
             Assert.Null(recurring.EndDate);
             Assert.Equal(6, recurring.OccurrenceCount);
             Assert.Equal(recurring.Id, result.Value.Id);
+        }
+
+        private static RecurringTransactionCreateCommandHandler CreateHandler(
+            FakeSmartPocketContext context,
+            IValidator<RecurringTransactionCreateCommand> validator)
+        {
+            // Hoy: 2026-12-13 en Buenos Aires
+            return new RecurringTransactionCreateCommandHandler(
+                context,
+                validator,
+                new DueOccurrenceProcessor(context),
+                TestUserClock.At(new DateTimeOffset(2026, 12, 13, 12, 0, 0, TimeSpan.Zero)));
         }
 
         private static RecurringTransactionCreateCommand CreateCommand()

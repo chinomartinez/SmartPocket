@@ -1,5 +1,5 @@
 /**
- * Lista de Próximos: cada ocurrencia con su estado y los días que faltan, por fecha.
+ * Lista de Próximos: arriba todas las Vencidas; debajo lo que viene en el período, por fecha.
  */
 
 import { IconBox } from "@/components/iconBoxes/IconBox";
@@ -10,7 +10,7 @@ import { formatSignedCurrency } from "@/utils/formatters";
 import { cn } from "@/utils/utils";
 import type { UpcomingOccurrenceDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { ApiError } from "@/api/types";
-import { OCCURRENCE_STATUS_BADGES } from "./occurrenceStatus";
+import { getOccurrenceBadge, splitOverdue } from "./occurrenceStatus";
 import { formatDaysUntil } from "./upcomingPeriod";
 
 interface UpcomingOccurrenceListProps {
@@ -49,24 +49,47 @@ export function UpcomingOccurrenceList({
     return <ErrorAlert error={error} />;
   }
 
-  if (!occurrences.length) {
-    return (
-      <div className="glass-card rounded-2xl p-12 text-center">
-        <div className="mb-6 text-6xl">🗓️</div>
-        <h3 className="mb-4 text-2xl font-semibold text-foreground">
-          No hay vencimientos en este período
-        </h3>
-        <p className="text-text-quaternary">
-          Probá con un período más largo o cambiá los filtros.
-        </p>
-      </div>
-    );
-  }
+  const { overdue, upcoming } = splitOverdue(occurrences, today);
 
+  return (
+    <div className="space-y-6">
+      {overdue.length > 0 && (
+        <section aria-labelledby="overdue-title" className="space-y-3">
+          <h2 id="overdue-title" className="text-sm font-semibold text-red-500">
+            Vencidas ({overdue.length})
+          </h2>
+          <OccurrenceRows occurrences={overdue} today={today} />
+        </section>
+      )}
+
+      {upcoming.length > 0 ? (
+        <OccurrenceRows occurrences={upcoming} today={today} />
+      ) : (
+        <div className="glass-card rounded-2xl p-12 text-center">
+          <div className="mb-6 text-6xl">🗓️</div>
+          <h3 className="mb-4 text-2xl font-semibold text-foreground">
+            No hay vencimientos en este período
+          </h3>
+          <p className="text-text-quaternary">
+            Probá con un período más largo o cambiá los filtros.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OccurrenceRows({
+  occurrences,
+  today,
+}: {
+  occurrences: UpcomingOccurrenceDTO[];
+  today: string;
+}) {
   return (
     <ul className="space-y-3">
       {occurrences.map((occurrence) => {
-        const status = OCCURRENCE_STATUS_BADGES[occurrence.status];
+        const status = getOccurrenceBadge(occurrence.status, occurrence.dueDate, today);
 
         return (
           <li

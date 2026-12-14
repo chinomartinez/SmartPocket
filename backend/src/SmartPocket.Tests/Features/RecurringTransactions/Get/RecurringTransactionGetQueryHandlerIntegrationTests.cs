@@ -53,7 +53,8 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
                 pattern: new RecurrencePattern(
                     RecurrenceFrequency.Monthly,
                     new DateOnly(2026, 8, 16),
-                    DaysOfMonth: [16]));
+                    DaysOfMonth: [16]),
+                generatesFrom: new DateOnly(2026, 11, 21));
 
             var futureRule = new RecurringTransaction(
                 accountId: account.Id,
@@ -63,7 +64,8 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
                 pattern: new RecurrencePattern(
                     RecurrenceFrequency.Monthly,
                     new DateOnly(2027, 1, 15),
-                    DaysOfMonth: [15]));
+                    DaysOfMonth: [15]),
+                generatesFrom: new DateOnly(2026, 11, 21));
 
             // Lunes y jueves cada 2 semanas desde el lunes 2026-11-02: semanas del 2, 16 y 30 de noviembre
             var weeklyRule = new RecurringTransaction(
@@ -75,14 +77,16 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
                     RecurrenceFrequency.Weekly,
                     new DateOnly(2026, 11, 2),
                     Interval: 2,
-                    DaysOfWeek: [DayOfWeek.Monday, DayOfWeek.Thursday]));
+                    DaysOfWeek: [DayOfWeek.Monday, DayOfWeek.Thursday]),
+                generatesFrom: new DateOnly(2026, 11, 21));
 
             var endedOnce = new RecurringTransaction(
                 accountId: account.Id,
                 categoryId: category.Id,
                 description: "Patente",
                 plannedAmount: 50000,
-                pattern: new RecurrencePattern(RecurrenceFrequency.Once, new DateOnly(2026, 11, 10)));
+                pattern: new RecurrencePattern(RecurrenceFrequency.Once, new DateOnly(2026, 11, 10)),
+                generatesFrom: new DateOnly(2026, 11, 21));
 
             _fixture.SmartPocketContext.AddEntity(pastRule);
             _fixture.SmartPocketContext.AddEntity(futureRule);

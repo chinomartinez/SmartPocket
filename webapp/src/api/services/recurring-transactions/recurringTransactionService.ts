@@ -25,7 +25,7 @@ export const recurringTransactionService = {
   },
 
   /**
-   * Obtener Próximos: las ocurrencias desde hoy hasta la fecha elegida.
+   * Obtener Próximos: todas las Vencidas y las ocurrencias desde hoy hasta la fecha elegida.
    * Los filtros vacíos no se envían.
    */
   getUpcoming: async (filters: UpcomingOccurrencesRequest) => {

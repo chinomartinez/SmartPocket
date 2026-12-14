@@ -36,6 +36,9 @@ namespace SmartPocket.Persistence.EntityConfigurations.RecurringTransactions
             builder.Property(x => x.StartDate)
                 .IsRequired();
 
+            builder.Property(x => x.GeneratesFrom)
+                .IsRequired();
+
             builder
                 .HasOne(x => x.Account)
                 .WithMany()

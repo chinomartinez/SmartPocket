@@ -53,6 +53,7 @@ export function getUpcomingUntil(
 
 /**
  * Días que faltan para el vencimiento: "Hoy", "Mañana" o "En N días".
+ * Si ya pasó (una Vencida): "Ayer" o "Hace N días".
  */
 export function formatDaysUntil(dueDate: string, today: string): string {
   const days = daysBetweenDateOnly(today, dueDate);
@@ -60,5 +61,7 @@ export function formatDaysUntil(dueDate: string, today: string): string {
   if (Number.isNaN(days)) return "";
   if (days === 0) return "Hoy";
   if (days === 1) return "Mañana";
+  if (days === -1) return "Ayer";
+  if (days < 0) return `Hace ${-days} días`;
   return `En ${days} días`;
 }

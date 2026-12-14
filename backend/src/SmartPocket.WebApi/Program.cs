@@ -1,4 +1,5 @@
 using SmartPocket.Persistence;
+using SmartPocket.WebApi.BackgroundJobs;
 using SmartPocket.WebApi.Errors;
 using SmartPocket.WebApi.Setup;
 
@@ -34,6 +35,7 @@ namespace SmartPocket.WebApi
             services.AddErrors();
             AddDbContext(services, configuration, env);
             services.AddFeatures(configuration);
+            services.AddHostedService<DueOccurrencesJob>();
         }
 
         private static void AddDbContext(IServiceCollection services, ConfigurationManager configuration,

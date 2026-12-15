@@ -30,6 +30,18 @@ namespace SmartPocket.Persistence.EntityConfigurations.RecurringTransactions
                 .IsNumeric()
                 .IsRequired();
 
+            builder.Property(x => x.ConfirmedBy)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            // Una transacción pertenece a una sola ocurrencia.
+            builder
+                .HasOne(x => x.Transaction)
+                .WithOne()
+                .HasForeignKey<RecurringTransactionOccurrence>(x => x.TransactionId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+
             builder
                 .HasOne(x => x.RecurringTransaction)
                 .WithMany()

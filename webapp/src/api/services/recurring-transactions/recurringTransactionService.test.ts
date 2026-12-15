@@ -3,6 +3,7 @@ import type { ApiResponse } from "@/api/types";
 import { spApiClient } from "@/api/spApiClient";
 import { recurringTransactionService } from "./recurringTransactionService";
 import type {
+  OccurrenceConfirmCommand,
   RecurrencePatternRequest,
   RecurrencePreviewResponse,
   RecurringTransactionCreateCommand,
@@ -130,7 +131,7 @@ describe("recurringTransactionService", () => {
       status: "Scheduled",
       description: "Alquiler",
       isIncome: false,
-      plannedAmount: 150000,
+      amount: 150000,
       currency: { code: "ARS", name: "Peso argentino", symbol: "$" },
       account: { id: 1, name: "Caja", icon: { code: "wallet", colorHex: "#FFFFFF" } },
       category: { id: 2, name: "Alquiler", icon: { code: "home", colorHex: "#FFFFFF" } },
@@ -159,5 +160,33 @@ describe("recurringTransactionService", () => {
       params: { to: "2026-12-19", isIncome: false, accountId: 1 },
     });
     expect(result).toEqual([occurrence]);
+  });
+
+  it("confirmOccurrence envía el pago real a la ocurrencia identificada por regla + vencimiento", async () => {
+    // Arrange
+    const response: ApiResponse<void> = {
+      data: undefined,
+      status: 200,
+      statusText: "OK",
+      headers: {},
+    };
+    vi.mocked(spApiClient.post).mockResolvedValue(response);
+
+    const command: OccurrenceConfirmCommand = {
+      amount: 152000,
+      paymentDate: "2026-12-15",
+      accountId: 1,
+      categoryId: 2,
+      description: "Alquiler diciembre",
+    };
+
+    // Act
+    await recurringTransactionService.confirmOccurrence(1, "2026-12-16", command);
+
+    // Assert
+    expect(spApiClient.post).toHaveBeenCalledWith(
+      "/recurringtransactions/1/occurrences/2026-12-16/confirm",
+      command,
+    );
   });
 });

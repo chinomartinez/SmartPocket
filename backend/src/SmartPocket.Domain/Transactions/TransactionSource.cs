@@ -19,6 +19,10 @@ namespace SmartPocket.Domain.Transactions
         ManualEntry = 1,
         Transfer = 2,
         SystemAdjustment = 3,
-        CreditCardStatementPayment = 4
+        CreditCardStatementPayment = 4,
+        /// <summary>
+        /// Pago o cobro de una ocurrencia de una regla recurrente. Lleva categoría.
+        /// </summary>
+        RecurringTransaction = 5
     }
 }

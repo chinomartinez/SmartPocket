@@ -19,7 +19,10 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
         /// Sale de la categoría.
         /// </summary>
         public bool IsIncome { get; set; }
-        public decimal PlannedAmount { get; set; }
+        /// <summary>
+        /// Monto real si está Confirmada; si no, el planificado.
+        /// </summary>
+        public decimal Amount { get; set; }
         public CurrencyItemDTO Currency { get; set; } = default!;
         public RecurringTransactionAccountDTO Account { get; set; } = default!;
         public RecurringTransactionCategoryDTO Category { get; set; } = default!;

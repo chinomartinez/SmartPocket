@@ -5,7 +5,11 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { recurringTransactionService } from "@/api/services/recurring-transactions/recurringTransactionService";
+import { accountKeys } from "@/api/services/accounts/useAccounts";
+import { dashboardKeys } from "@/api/services/dashboard/useDashboard";
+import { transactionKeys } from "@/api/services/transactions/useTransactions";
 import type {
+  OccurrenceConfirmCommand,
   RecurrencePatternRequest,
   RecurringTransactionCreateCommand,
   UpcomingOccurrencesRequest,
@@ -82,6 +86,31 @@ export function useCreateRecurringTransaction() {
       recurringTransactionService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: recurringTransactionKeys.all });
+    },
+  });
+}
+
+/**
+ * Hook para confirmar una ocurrencia. Crea una transacción: cambian saldos, Transacciones y el dashboard.
+ */
+export function useConfirmOccurrence() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      recurringTransactionId,
+      dueDate,
+      data,
+    }: {
+      recurringTransactionId: number;
+      dueDate: string;
+      data: OccurrenceConfirmCommand;
+    }) => recurringTransactionService.confirmOccurrence(recurringTransactionId, dueDate, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: recurringTransactionKeys.all });
+      queryClient.invalidateQueries({ queryKey: transactionKeys.all });
+      queryClient.invalidateQueries({ queryKey: accountKeys.all });
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }

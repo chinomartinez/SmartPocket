@@ -3,6 +3,7 @@
  * Servicio para gestión de reglas de transacciones recurrentes
  */
 import type {
+  OccurrenceConfirmCommand,
   RecurrencePatternRequest,
   RecurrencePreviewResponse,
   RecurringTransactionCreateCommand,
@@ -48,6 +49,20 @@ export const recurringTransactionService = {
   create: async (data: RecurringTransactionCreateCommand) => {
     const response = await spApiClient.post<RecurringTransactionCreateResponse>(BASE_PATH, data);
     return response.data;
+  },
+
+  /**
+   * Confirmar una ocurrencia (Pendiente, Vencida o, por adelantado, Programada) con el pago real
+   */
+  confirmOccurrence: async (
+    recurringTransactionId: number,
+    dueDate: string,
+    data: OccurrenceConfirmCommand,
+  ) => {
+    await spApiClient.post(
+      `${BASE_PATH}/${recurringTransactionId}/occurrences/${dueDate}/confirm`,
+      data,
+    );
   },
 
   /**

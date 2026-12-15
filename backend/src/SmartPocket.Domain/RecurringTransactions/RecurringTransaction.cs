@@ -131,6 +131,29 @@ namespace SmartPocket.Domain.RecurringTransactions
                 .ToList();
         }
 
+        /// <summary>
+        /// Indica si la fecha es una Programada de la línea de tiempo de la regla, suponiendo que no
+        /// tiene ocurrencia guardada: una fecha del calendario igual o posterior a hoy.
+        /// </summary>
+        public bool IsScheduled(DateOnly dueDate, DateOnly today)
+        {
+            return RecurrenceTimeline.Build(GetPattern(), [], today)
+                .TakeWhile(occurrence => occurrence.DueDate <= dueDate)
+                .Any(occurrence => occurrence.DueDate == dueDate && occurrence.Status == OccurrenceStatus.Scheduled);
+        }
+
+        /// <summary>
+        /// Guarda una Programada que el usuario resuelve por adelantado (H20): queda Pendiente,
+        /// con la copia de la plantilla de este momento, lista para resolverse.
+        /// </summary>
+        public RecurringTransactionOccurrence CreateScheduledOccurrence(DateOnly dueDate, DateOnly today)
+        {
+            if (!IsScheduled(dueDate, today))
+                throw new InvalidOperationException($"El {dueDate:dd/MM/yyyy} no es una fecha Programada de la regla.");
+
+            return RecurringTransactionOccurrence.Pending(this, dueDate);
+        }
+
         private void SetPattern(RecurrencePattern pattern)
         {
             ArgumentNullException.ThrowIfNull(pattern);

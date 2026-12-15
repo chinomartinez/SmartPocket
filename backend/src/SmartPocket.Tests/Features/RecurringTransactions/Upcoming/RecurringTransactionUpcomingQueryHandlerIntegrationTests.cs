@@ -2,6 +2,7 @@ using SmartPocket.Domain;
 using SmartPocket.Domain.Accounts;
 using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Domain.Transactions;
+using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
 using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Features.RecurringTransactions.Upcoming;
 using SmartPocket.Tests.Infrastructures;
@@ -81,7 +82,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
 
             var internet = result.Value[^1];
             Assert.True(internet.RecurringTransactionId > 0);
-            Assert.Equal(25000, internet.PlannedAmount);
+            Assert.Equal(25000, internet.Amount);
             Assert.False(internet.IsIncome);
             Assert.Equal("ARS", internet.Currency.Code);
             Assert.Equal("Cuenta próximos", internet.Account.Name);
@@ -134,7 +135,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
                 result.Value.Select(x => (x.Description, x.DueDate, x.Status)));
 
             var overdue = result.Value[0];
-            Assert.Equal(25000, overdue.PlannedAmount);
+            Assert.Equal(25000, overdue.Amount);
             Assert.Equal("Cuenta vencidas", overdue.Account.Name);
             Assert.Equal("Servicios", overdue.Category.Name);
             Assert.False(overdue.IsIncome);
@@ -223,6 +224,54 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
         }
 
         [Fact]
+        public async Task GetUpcoming_WithAConfirmedInAdvance_ShowsItOnItsDateWithWhatWasPaid()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: mensual día 25 en pesos; el 25/11 se confirmó por adelantado desde una cuenta
+            // en dólares, con otro monto, otra categoría del mismo tipo y otra descripción
+            var pesos = await AddAccount("Cuenta pesos cine", cancellationToken);
+            var dollars = await AddAccount("Cuenta dólares cine", cancellationToken, currencyCode: "USD");
+            var leisure = await AddCategory("Ocio", isIncome: false, cancellationToken);
+            var outings = await AddCategory("Salidas", isIncome: false, cancellationToken);
+
+            var rule = new RecurringTransaction(pesos.Id, leisure.Id, "Cine", 12000,
+                new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 11, 1), DaysOfMonth: [25]), Today);
+            await AddRules(cancellationToken, rule);
+
+            var userClock = TestUserClock.At(Now);
+            var confirmHandler = new OccurrenceConfirmCommandHandler(
+                _fixture.SmartPocketContext,
+                new OccurrenceConfirmCommandValidator(_fixture.SmartPocketContext, userClock),
+                userClock);
+
+            await confirmHandler.Confirm(new OccurrenceConfirmCommand
+            {
+                RecurringTransactionId = rule.Id,
+                DueDate = new DateOnly(2026, 11, 25),
+                Amount = 10,
+                PaymentDate = Today,
+                AccountId = dollars.Id,
+                CategoryId = outings.Id,
+                Description = "Cine con amigos",
+            }, cancellationToken);
+
+            var request = new RecurringTransactionUpcomingRequest { To = new DateOnly(2026, 12, 31), Search = "cine" };
+
+            // Act
+            var result = await _handler.GetUpcoming(request, cancellationToken);
+
+            // Assert: la Confirmada muestra lo pagado; la Programada siguiente, la regla
+            Assert.True(result.IsSuccess);
+            Assert.Equal(
+                [
+                    (new DateOnly(2026, 11, 25), OccurrenceStatus.Confirmed, "Cine con amigos", 10m, "USD", dollars.Id, outings.Id),
+                    (new DateOnly(2026, 12, 25), OccurrenceStatus.Scheduled, "Cine", 12000m, "ARS", pesos.Id, leisure.Id),
+                ],
+                result.Value.Select(x => (x.DueDate, x.Status, x.Description, x.Amount, x.Currency.Code, x.Account.Id, x.Category.Id)));
+        }
+
+        [Fact]
         public async Task GetUpcoming_WithToBeforeToday_ReturnsError()
         {
             var cancellationToken = TestContext.Current.CancellationToken;
@@ -238,12 +287,12 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
             Assert.Contains(result.Error, error => error.Message == "La fecha \"hasta\" no puede ser anterior a hoy.");
         }
 
-        private async Task<Account> AddAccount(string name, CancellationToken cancellationToken)
+        private async Task<Account> AddAccount(string name, CancellationToken cancellationToken, string currencyCode = "ARS")
         {
             var account = new Account(
                 name: name,
                 icon: new Icon("wallet", "#FFFFFF"),
-                currencyCode: "ARS",
+                currencyCode: currencyCode,
                 initialBalance: 0,
                 includeInBalanceGlobal: true,
                 isPrincipal: false);

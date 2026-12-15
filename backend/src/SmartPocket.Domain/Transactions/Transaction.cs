@@ -83,15 +83,15 @@ namespace SmartPocket.Domain.Transactions
                 throw new InvalidOperationException("Los ajustes del sistema no se pueden actualizar.");
             }
 
-            if (TransactionSourceId == TransactionSourceType.ManualEntry && !categoryId.HasValue)
+            if (MustHaveCategory(TransactionSourceId) && !categoryId.HasValue)
             {
-                throw new InvalidOperationException("Las transacciones ingresadas manualmente deben tener una categoría.");
+                throw new InvalidOperationException("Las transacciones ingresadas manualmente o recurrentes deben tener una categoría.");
             }
 
             // Por el momento
-            if (TransactionSourceId != TransactionSourceType.ManualEntry && categoryId.HasValue)
+            if (!MustHaveCategory(TransactionSourceId) && categoryId.HasValue)
             {
-                throw new InvalidOperationException("Solo las transacciones ingresadas manualmente pueden tener una categoría.");
+                throw new InvalidOperationException("Solo las transacciones ingresadas manualmente o recurrentes pueden tener una categoría.");
             }
 
             accountId.ThrowIsNegativeOrZero(nameof(accountId));
@@ -191,6 +191,36 @@ namespace SmartPocket.Domain.Transactions
             return manualEntryTransaction;
         }
 
+        /// <summary>
+        /// Crea la transacción de una ocurrencia confirmada de una regla recurrente. Lleva categoría;
+        /// el tipo (ingreso o gasto) sale de ella.
+        /// </summary>
+        public static Transaction CreateAsRecurringTransaction(
+            int accountId,
+            int categoryId,
+            decimal amount,
+            DateOnly effectiveDate,
+            bool isIncome,
+            string description)
+        {
+            accountId.ThrowIsNegativeOrZero(nameof(accountId));
+            categoryId.ThrowIsNegativeOrZero(nameof(categoryId));
+            amount.ThrowIsNegativeOrZero(nameof(amount));
+
+            ValditeEffectiveDate(effectiveDate);
+
+            return new Transaction
+            {
+                AccountId = accountId,
+                Amount = amount,
+                EffectiveDate = effectiveDate,
+                IsIncome = isIncome,
+                Description = description.GetIfNotNullOrWhiteSpace(nameof(description)),
+                CategoryId = categoryId,
+                TransactionSourceId = TransactionSourceType.RecurringTransaction
+            };
+        }
+
         public static Transaction CreateAsCreditCardStatementPayment(
             int accountId,
             decimal amount,
@@ -213,6 +243,14 @@ namespace SmartPocket.Domain.Transactions
             };
 
             return paymentTransaction;
+        }
+
+        /// <summary>
+        /// Las transacciones manuales y las de una regla recurrente deben tener categoría.
+        /// </summary>
+        private static bool MustHaveCategory(TransactionSourceType source)
+        {
+            return source is TransactionSourceType.ManualEntry or TransactionSourceType.RecurringTransaction;
         }
 
         private static void ValditeEffectiveDate(DateOnly effectiveDate)

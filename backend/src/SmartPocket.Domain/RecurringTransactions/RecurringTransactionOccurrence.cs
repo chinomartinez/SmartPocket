@@ -35,6 +35,17 @@ namespace SmartPocket.Domain.RecurringTransactions
 
         public decimal PlannedAmount { get; private set; }
 
+        /// <summary>
+        /// Transacción del pago o cobro. Solo en una Confirmada.
+        /// </summary>
+        public Transaction? Transaction { get; private set; }
+        public int? TransactionId { get; private set; }
+
+        /// <summary>
+        /// Quién la confirmó. Solo en una Confirmada.
+        /// </summary>
+        public OccurrenceConfirmedBy? ConfirmedBy { get; private set; }
+
         public DateTime CreatedAt { get; private set; }
 
         public DateTime? LastModifiedAt { get; private set; }
@@ -66,6 +77,21 @@ namespace SmartPocket.Domain.RecurringTransactions
                 occurrence.RecurringTransaction = rule;
 
             return occurrence;
+        }
+
+        /// <summary>
+        /// La confirma a mano con la transacción del pago real. La copia de la plantilla no cambia.
+        /// </summary>
+        public void Confirm(Transaction transaction)
+        {
+            ArgumentNullException.ThrowIfNull(transaction);
+
+            if (Status != OccurrenceStatus.Pending)
+                throw new InvalidOperationException("Solo se puede confirmar una ocurrencia Pendiente.");
+
+            Status = OccurrenceStatus.Confirmed;
+            Transaction = transaction;
+            ConfirmedBy = OccurrenceConfirmedBy.Manual;
         }
 
         public void SetCreated(DateTime? createdAt = null)

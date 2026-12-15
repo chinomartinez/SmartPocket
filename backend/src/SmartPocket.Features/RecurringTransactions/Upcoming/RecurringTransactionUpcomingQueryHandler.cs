@@ -51,7 +51,7 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                     x.StartDate,
                     x.EndDate,
                     x.OccurrenceCount,
-                    Template = new Template(
+                    Template = new RowData(
                         x.Description,
                         x.PlannedAmount,
                         x.Category.IsIncome,
@@ -77,7 +77,7 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                     x.DueDate,
                     x.Status,
                     // La copia de la plantilla: no cambia al editar la regla (H24).
-                    Template = new Template(
+                    Template = new RowData(
                         x.Description,
                         x.PlannedAmount,
                         x.Category.IsIncome,
@@ -90,6 +90,22 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                         x.Category.Name,
                         x.Category.Icon.Code,
                         x.Category.Icon.ColorHex),
+                    // Lo que se pagó, en una Confirmada.
+                    Paid = x.Transaction == null
+                        ? null
+                        : new RowData(
+                            x.Transaction.Description ?? x.Description,
+                            x.Transaction.Amount,
+                            x.Transaction.IsIncome,
+                            x.Transaction.AccountId,
+                            x.Transaction.Account.Name,
+                            x.Transaction.Account.CurrencyCode,
+                            x.Transaction.Account.Icon.Code,
+                            x.Transaction.Account.Icon.ColorHex,
+                            x.Transaction.Category.Id,
+                            x.Transaction.Category.Name,
+                            x.Transaction.Category.Icon.Code,
+                            x.Transaction.Category.Icon.ColorHex),
                 })
                 .ToListAsync(cancellationToken);
 
@@ -108,9 +124,10 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                         rule.OccurrenceCount);
 
                     var ruleOccurrences = storedByRule[rule.Id].ToList();
-                    var templateByDate = ruleOccurrences.ToDictionary(x => x.DueDate, x => x.Template);
+                    var rowByDate = ruleOccurrences.ToDictionary(x => x.DueDate, x => x.Paid ?? x.Template);
 
-                    // Las guardadas se muestran con su copia; las Programadas, con la regla.
+                    // Las Confirmadas se muestran con lo pagado; las demás guardadas, con su copia;
+                    // las Programadas, con la regla.
                     return RecurrenceTimeline.Build(
                             pattern,
                             ruleOccurrences.Select(x => new TimelineOccurrence(x.DueDate, x.Status)),
@@ -119,7 +136,7 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                         .Select(occurrence => ToItem(
                             rule.Id,
                             occurrence,
-                            templateByDate.GetValueOrDefault(occurrence.DueDate, rule.Template)));
+                            rowByDate.GetValueOrDefault(occurrence.DueDate, rule.Template)));
                 })
                 .Where(item => Matches(item, request))
                 .OrderBy(x => x.DueDate)
@@ -129,7 +146,8 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
         }
 
         /// <summary>
-        /// Los filtros se aplican a lo que muestra la fila: la copia en las guardadas.
+        /// Los filtros se aplican a lo que muestra la fila: lo pagado en una Confirmada y la copia
+        /// en las demás guardadas.
         /// La búsqueda se hace en memoria: lower() de SQLite solo pasa a minúscula las letras
         /// ASCII, y no encontraría "ÁREA" buscando "área".
         /// </summary>
@@ -147,38 +165,39 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
         private static RecurringTransactionUpcomingItemDTO ToItem(
             int ruleId,
             TimelineOccurrence occurrence,
-            Template template)
+            RowData row)
         {
             return new RecurringTransactionUpcomingItemDTO
             {
                 RecurringTransactionId = ruleId,
                 DueDate = occurrence.DueDate,
                 Status = occurrence.Status,
-                Description = template.Description,
-                IsIncome = template.IsIncome,
-                PlannedAmount = template.PlannedAmount,
-                Currency = CurrencyItemDTOMapper.GetByCode(template.CurrencyCode),
+                Description = row.Description,
+                IsIncome = row.IsIncome,
+                Amount = row.Amount,
+                Currency = CurrencyItemDTOMapper.GetByCode(row.CurrencyCode),
                 Account = new()
                 {
-                    Id = template.AccountId,
-                    Name = template.AccountName,
-                    Icon = new IconDTO { Code = template.AccountIconCode, ColorHex = template.AccountIconColorHex },
+                    Id = row.AccountId,
+                    Name = row.AccountName,
+                    Icon = new IconDTO { Code = row.AccountIconCode, ColorHex = row.AccountIconColorHex },
                 },
                 Category = new()
                 {
-                    Id = template.CategoryId,
-                    Name = template.CategoryName,
-                    Icon = new IconDTO { Code = template.CategoryIconCode, ColorHex = template.CategoryIconColorHex },
+                    Id = row.CategoryId,
+                    Name = row.CategoryName,
+                    Icon = new IconDTO { Code = row.CategoryIconCode, ColorHex = row.CategoryIconColorHex },
                 },
             };
         }
 
         /// <summary>
-        /// Datos que muestra una fila: de la regla en una Programada, de la copia en una guardada.
+        /// Datos que muestra una fila: de la regla en una Programada, de la copia en una guardada y
+        /// del pago en una Confirmada.
         /// </summary>
-        private sealed record Template(
+        private sealed record RowData(
             string Description,
-            decimal PlannedAmount,
+            decimal Amount,
             bool IsIncome,
             int AccountId,
             string AccountName,

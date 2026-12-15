@@ -480,6 +480,10 @@ namespace SmartPocket.Persistence.Migrations
                     b.Property<int>("CategoryId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("ConfirmedBy")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT")
@@ -510,11 +514,17 @@ namespace SmartPocket.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("TransactionId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("TransactionId")
+                        .IsUnique();
 
                     b.HasIndex("RecurringTransactionId", "DueDate")
                         .IsUnique();
@@ -726,6 +736,11 @@ namespace SmartPocket.Persistence.Migrations
                         {
                             Id = 4,
                             Name = "CreditCardStatementPayment"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "RecurringTransaction"
                         });
                 });
 
@@ -916,11 +931,18 @@ namespace SmartPocket.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SmartPocket.Domain.Transactions.Transaction", "Transaction")
+                        .WithOne()
+                        .HasForeignKey("SmartPocket.Domain.RecurringTransactions.RecurringTransactionOccurrence", "TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Account");
 
                     b.Navigation("Category");
 
                     b.Navigation("RecurringTransaction");
+
+                    b.Navigation("Transaction");
                 });
 
             modelBuilder.Entity("SmartPocket.Domain.Transactions.Transaction", b =>

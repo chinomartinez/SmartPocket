@@ -53,3 +53,17 @@ export function splitOverdue<T extends { status: OccurrenceStatus; dueDate: stri
 
   return { overdue, upcoming };
 }
+
+/**
+ * Se confirma una Programada (por adelantado), una Pendiente o una Vencida.
+ */
+export function canConfirm(status: OccurrenceStatus): boolean {
+  return status === "Scheduled" || status === "Pending";
+}
+
+/**
+ * Texto del botón del diálogo de confirmar: un gasto se paga y un ingreso se cobra.
+ */
+export function getConfirmButtonLabel(isIncome: boolean): string {
+  return isIncome ? "Registrar cobro" : "Registrar pago";
+}

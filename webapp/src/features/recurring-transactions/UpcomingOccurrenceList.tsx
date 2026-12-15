@@ -4,13 +4,14 @@
 
 import { IconBox } from "@/components/iconBoxes/IconBox";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { formatDateOnlyLabel } from "@/utils/dateHelpers";
 import { formatSignedCurrency } from "@/utils/formatters";
 import { cn } from "@/utils/utils";
 import type { UpcomingOccurrenceDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { ApiError } from "@/api/types";
-import { getOccurrenceBadge, splitOverdue } from "./occurrenceStatus";
+import { canConfirm, getOccurrenceBadge, splitOverdue } from "./occurrenceStatus";
 import { formatDaysUntil } from "./upcomingPeriod";
 
 interface UpcomingOccurrenceListProps {
@@ -18,6 +19,7 @@ interface UpcomingOccurrenceListProps {
   today: string;
   isLoading: boolean;
   error: ApiError | null;
+  onConfirm: (occurrence: UpcomingOccurrenceDTO) => void;
 }
 
 export function UpcomingOccurrenceList({
@@ -25,6 +27,7 @@ export function UpcomingOccurrenceList({
   today,
   isLoading,
   error,
+  onConfirm,
 }: UpcomingOccurrenceListProps) {
   if (isLoading) {
     return (
@@ -58,12 +61,12 @@ export function UpcomingOccurrenceList({
           <h2 id="overdue-title" className="text-sm font-semibold text-red-500">
             Vencidas ({overdue.length})
           </h2>
-          <OccurrenceRows occurrences={overdue} today={today} />
+          <OccurrenceRows occurrences={overdue} today={today} onConfirm={onConfirm} />
         </section>
       )}
 
       {upcoming.length > 0 ? (
-        <OccurrenceRows occurrences={upcoming} today={today} />
+        <OccurrenceRows occurrences={upcoming} today={today} onConfirm={onConfirm} />
       ) : (
         <div className="glass-card rounded-2xl p-12 text-center">
           <div className="mb-6 text-6xl">🗓️</div>
@@ -82,9 +85,11 @@ export function UpcomingOccurrenceList({
 function OccurrenceRows({
   occurrences,
   today,
+  onConfirm,
 }: {
   occurrences: UpcomingOccurrenceDTO[];
   today: string;
+  onConfirm: (occurrence: UpcomingOccurrenceDTO) => void;
 }) {
   return (
     <ul className="space-y-3">
@@ -126,7 +131,7 @@ function OccurrenceRows({
                 )}
               >
                 {formatSignedCurrency(
-                  occurrence.plannedAmount,
+                  occurrence.amount,
                   occurrence.isIncome,
                   occurrence.currency.code,
                 )}
@@ -134,6 +139,17 @@ function OccurrenceRows({
               <p className="mt-1 whitespace-nowrap text-xs text-muted-foreground">
                 {formatDateOnlyLabel(occurrence.dueDate)} · {formatDaysUntil(occurrence.dueDate, today)}
               </p>
+              {canConfirm(occurrence.status) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onConfirm(occurrence)}
+                  className="mt-2"
+                >
+                  Confirmar
+                </Button>
+              )}
             </div>
           </li>
         );

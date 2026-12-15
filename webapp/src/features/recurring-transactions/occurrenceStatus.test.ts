@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { OccurrenceStatus } from "@/api/services/recurring-transactions/recurringTransactionTypes";
-import { getOccurrenceBadge, splitOverdue } from "./occurrenceStatus";
+import {
+  canConfirm,
+  getConfirmButtonLabel,
+  getOccurrenceBadge,
+  splitOverdue,
+} from "./occurrenceStatus";
 
 describe("getOccurrenceBadge", () => {
   it.each<[OccurrenceStatus, string, string]>([
@@ -31,5 +36,26 @@ describe("splitOverdue", () => {
 
     expect(result.overdue.map((x) => x.dueDate)).toEqual(["2026-11-16", "2026-12-12"]);
     expect(result.upcoming.map((x) => x.dueDate)).toEqual(["2026-12-13", "2026-12-14"]);
+  });
+});
+
+describe("canConfirm", () => {
+  it.each<[OccurrenceStatus, boolean]>([
+    ["Scheduled", true],
+    ["Pending", true],
+    ["Confirmed", false],
+    ["Skipped", false],
+  ])("%s: %s", (status, expected) => {
+    expect(canConfirm(status)).toBe(expected);
+  });
+});
+
+describe("getConfirmButtonLabel", () => {
+  it("un gasto se registra como pago", () => {
+    expect(getConfirmButtonLabel(false)).toBe("Registrar pago");
+  });
+
+  it("un ingreso se registra como cobro", () => {
+    expect(getConfirmButtonLabel(true)).toBe("Registrar cobro");
   });
 });

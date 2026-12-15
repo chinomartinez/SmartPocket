@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
 using SmartPocket.Features.RecurringTransactions.Create;
 using SmartPocket.Features.RecurringTransactions.Get;
 using SmartPocket.Features.RecurringTransactions.Preview;
@@ -42,6 +43,34 @@ namespace SmartPocket.WebApi.Controllers
             CancellationToken cancellation)
         {
             var result = await handler.Create(command, cancellation);
+
+            return result.ToActionResult();
+        }
+
+        /// <summary>
+        /// Confirma una ocurrencia, identificada por regla + vencimiento (yyyy-MM-dd), con los
+        /// datos del pago real. Sirve también para una Programada (por adelantado).
+        /// </summary>
+        [HttpPost("{id}/occurrences/{dueDate}/confirm")]
+        public async Task<ActionResult> ConfirmOccurrence(
+            [FromServices] OccurrenceConfirmCommandHandler handler,
+            [FromRoute] int id,
+            [FromRoute] DateOnly dueDate,
+            [FromBody] OccurrenceConfirmRequest request,
+            CancellationToken cancellation)
+        {
+            var command = new OccurrenceConfirmCommand
+            {
+                RecurringTransactionId = id,
+                DueDate = dueDate,
+                Amount = request.Amount,
+                PaymentDate = request.PaymentDate,
+                AccountId = request.AccountId,
+                CategoryId = request.CategoryId,
+                Description = request.Description,
+            };
+
+            var result = await handler.Confirm(command, cancellation);
 
             return result.ToActionResult();
         }

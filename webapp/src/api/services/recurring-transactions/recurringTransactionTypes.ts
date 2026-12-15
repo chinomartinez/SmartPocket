@@ -92,7 +92,8 @@ export interface UpcomingOccurrenceDTO {
   description: string;
   /** Sale de la categoría */
   isIncome: boolean;
-  plannedAmount: number;
+  /** Real si está Confirmada; si no, el planificado */
+  amount: number;
   currency: CurrencyItemDTO;
   account: RecurringTransactionAccountDTO;
   category: RecurringTransactionCategoryDTO;
@@ -107,6 +108,19 @@ export interface RecurringTransactionCreateCommand extends RecurrencePatternRequ
   categoryId: number;
   description: string;
   plannedAmount: number;
+}
+
+/**
+ * Datos del pago real al confirmar una ocurrencia. La ocurrencia va en la URL (regla + vencimiento).
+ */
+export interface OccurrenceConfirmCommand {
+  amount: number;
+  /** No puede ser posterior a hoy */
+  paymentDate: string; // YYYY-MM-DD (DateOnly)
+  accountId: number;
+  /** Del mismo tipo que la categoría planificada */
+  categoryId: number;
+  description: string;
 }
 
 export interface RecurringTransactionCreateResponse {

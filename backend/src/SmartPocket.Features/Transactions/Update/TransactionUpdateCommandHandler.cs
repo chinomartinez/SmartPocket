@@ -34,6 +34,11 @@ namespace SmartPocket.Features.Transactions.Update
                 return new ErrorDetailList($"Transacción con ID {request.Id} no encontrada.");
             }
 
+            if (entity.TransactionSourceId != TransactionSourceType.ManualEntry)
+            {
+                return new ErrorDetailList($"La transacción con ID {request.Id} no puede ser editada porque no es de tipo 'ManualEntry'.");
+            }
+
             entity.Update(
                 accountId: request.AccountId,
                 categoryId: request.CategoryId,

@@ -91,6 +91,8 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 55. Como usuario, quiero que la transacción de una ocurrencia no se pueda editar ni eliminar desde Transacciones, para que no se desincronice de la ocurrencia.
 56. Como usuario, quiero que una confirmación afecte los saldos, el dashboard y Transacciones en el momento, para ver los números al día.
 
+> Las historias 55 y 56 se cumplen en parte en esta feature. Los saldos se actualizan, pero Transacciones, los recientes y los ingresos y gastos del mes muestran solo transacciones manuales. Que muestren todos los orígenes es una feature aparte, posterior a esta: ver "Deuda conocida" en `docs/planning/roadmap.md`.
+
 ### Confirmación automática
 
 57. Como usuario con confirmación automática, quiero que el vencimiento se confirme solo ese día, con el monto planificado y la fecha de pago igual al vencimiento, para no tener que hacerlo a mano.
@@ -160,7 +162,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 
 - Función pura que combina el calendario con las ocurrencias guardadas. Recibe la regla, sus ocurrencias guardadas y la fecha de hoy, y devuelve cada ocurrencia con su estado.
 - **Programada:** una fecha del calendario mayor o igual a hoy, que no supera la fecha de cancelación y que no tiene ocurrencia guardada.
-- **Guardada** (Pendiente, Confirmada u Omitida): siempre aparece en su fecha, esté o no en el calendario actual (C10). Una fecha guardada ocupa su lugar y cuenta para el fin (C9).
+- **Guardada** (Pendiente, Confirmada u Omitida): siempre aparece en su fecha, esté o no en el calendario actual (C10). Una fecha guardada ocupa su lugar y cuenta para el fin (C9). Para "Después de N veces" cuentan las guardadas desde "Comienza el", también las que caen fuera del calendario actual. Las anteriores a "Comienza el" no cuentan.
 - **Vencida:** una Pendiente con fecha anterior a hoy. Es una etiqueta, no un estado.
 - La misma función alimenta Próximos, el detalle, el dashboard y el estado de la regla.
 
@@ -217,7 +219,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
   Las ocurrencias guardadas no se tocan (H23, H24). Volver a activar una regla con una cuenta o categoría eliminada exige elegir otra que exista (C14).
 - **Cancelar:** procesa hoy y fija la fecha de cancelación en hoy. Lo guardado, también lo resuelto por adelantado, se conserva (H9, C10).
 - **Eliminar:** es un soft delete. Si la regla tiene Confirmadas, el usuario elige entre dos opciones (H27):
-  - **Conservar las transacciones:** quedan sin ocurrencia viva y pasan a editarse desde Transacciones. Conservan el origen "transacción recurrente" como dato.
+  - **Conservar las transacciones:** pasan a origen manual y se editan y eliminan desde Transacciones. La ocurrencia eliminada conserva su relación con la transacción (`TransactionId`) como registro de dónde vino el pago.
   - **Eliminarlas también:** soft delete de las transacciones.
 
   En los dos casos se eliminan las ocurrencias de la regla, también las Pendientes y Vencidas.

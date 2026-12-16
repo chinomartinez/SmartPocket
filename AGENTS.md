@@ -89,6 +89,10 @@ Issues and specs are local markdown files under `docs/planning/<feature-slug>/`.
 
 The five canonical triage statuses map to `Status:` and the two category roles to `Type:` in local issue files. See `docs/agents/triage-labels.md`.
 
+### Known debt
+
+Problems already identified and postponed until `recurringTransactions` is merged to `main` (transactions of every source in Transacciones and the dashboard, deleted accounts or categories, a category that changes type) are listed in `docs/planning/roadmap.md`, section "Deuda conocida". Do not raise them as new findings; point to that section.
+
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` at the repo root plus `docs/adr/`. See `docs/agents/domain.md`.

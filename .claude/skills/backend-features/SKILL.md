@@ -225,6 +225,14 @@ No pongas en el handler:
 - Asignación directa a setters privados de una entidad.
 - Reglas de mapeo EF Core.
 
+## Métodos de extensión
+
+Antes de crear una extensión, mirá qué esconde. Es una sugerencia de criterio, no una prohibición:
+
+- **Bien:** extensiones puras, que reciben datos y devuelven un resultado sin efectos, sin reloj, sin servicios y sin base de datos. Por ejemplo: cálculos, mapeos, validaciones reutilizables y paginación.
+- **Evitar:** extensiones que esconden una regla de negocio que quien llama necesita conocer, como un filtro de dominio (`query.WhereIncomeOrExpense()`). Quien lee el handler o arma los datos de un test no ve el filtro, y una fila que no aparece no tiene explicación a la vista. Escribí el `Where` en el handler.
+- **Nunca:** extensiones que esconden efectos o dependencias: el reloj (`DateTime.Now`), servicios estáticos, `SaveChangesAsync` o llamadas HTTP. Un método estático no se puede reemplazar en un test.
+
 ## Resultados del SharedKernel
 
 Usa los tipos reales de `SmartPocket.SharedKernel.Results`. No llames a estos tipos `ResultMonad` ni inventes un `Result<T>` genérico.

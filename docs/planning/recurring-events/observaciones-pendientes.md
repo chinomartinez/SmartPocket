@@ -1,6 +1,6 @@
 # Observaciones pendientes
 
-Observaciones que salieron al implementar el ticket 04 (Confirmar una ocurrencia), en la rama `ticket-4`, el 14/12/2026. Son para planificar en otra sesión: este documento no cambia la spec ni los tickets.
+Observaciones que salieron al implementar el ticket 04 (Confirmar una ocurrencia), en la rama `ticket-4`, el 14/12/2026. Se revisaron el 15/12/2026: cada punto dice al final dónde quedó.
 
 Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opciones, una recomendación, qué toca y su estado:
 
@@ -24,7 +24,7 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Toca.** Transactions, Dashboard y la pantalla de Transacciones. También las historias de usuario 55 y 56 de la spec de recurrentes.
 
-**Estado.** Decidido que queda fuera del ticket 04. La mejora está para pensar.
+**Estado.** Decidido: es una feature nueva, después de unir `recurringTransactions` a `main`. Transacciones y el dashboard muestran todas las transacciones, según los filtros, y cada origen se edita o elimina desde su propia feature. Está en la "Deuda conocida" de `docs/planning/roadmap.md`. La spec anota que las historias 55 y 56 se cumplen en parte.
 
 ## 2. Categoría y tipo (ingreso o gasto) excluyentes
 
@@ -38,7 +38,7 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Toca.** El modelo de la transacción, los casos de uso que la crean y la editan, y una migración.
 
-**Estado.** Mejora.
+**Estado.** Decidido: después de unir recurrentes a `main`, en la "Deuda conocida" del roadmap. Antes hay que decidir qué pasa cuando una categoría cambia de tipo: hoy se puede cambiar sin revisar sus transacciones, y si el tipo saliera de la categoría, se daría vuelta el signo de las transacciones pasadas. Lo mismo para las transacciones de una cuenta o una categoría eliminada.
 
 ## 3. Renombrar los casos de uso de Transactions a "manual"
 
@@ -50,7 +50,7 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Toca.** Transactions y sus tests. No cambia el comportamiento.
 
-**Estado.** Mejora.
+**Estado.** Decidido: junto con la feature del punto 1, en la "Deuda conocida" del roadmap.
 
 ## 4. Pagos conservados al eliminar una regla
 
@@ -66,19 +66,20 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Toca.** Ticket 13 (Eliminar una regla) y la línea citada de la spec.
 
-**Estado.** Decidido que pasarían a manuales; hay que evaluarlo mejor al planificar el ticket 13.
+**Estado.** Decidido: pasan a origen manual. La ocurrencia eliminada conserva su `TransactionId`, que registra de dónde vino el pago. Se ajustaron la spec (H27) y el ticket 13.
 
 ## 5. Uso de extensiones
 
 **Qué pasa.** En el ticket 04 se agregó y después se quitó una extensión de consulta (`WhereIncomeOrExpense`). Abrió una duda de criterio. El proyecto ya usa extensiones: paginación (`PagedQueryableExtensions`), validaciones (`CommonValidators`, `ValidationExtensions`), respuestas de la API (`ActionResultExtensions`) y mapeos de EF (`MapPropertyExtensions`).
 
-**Criterio del usuario.** Suelen ser una mala práctica cuando esconden una operación que devuelve un resultado (una consulta, una acción), porque ocultan lo que pasa y obligan a simularlas o a preparar datos en los tests, incluso en los de integración. Pueden convenir para cosas internas, como cálculos.
+**La duda.** ¿Una extensión que hace un `query.Where(...)` obliga a simular algo en los tests?
 
-**Opciones.** Dejarlo como criterio de revisión; sumarlo a las guías del backend; o revisar las extensiones existentes con ese criterio.
+**Lo que se aclaró.** No: una extensión sobre `IQueryable` es una función pura. En los tests unitarios corre sobre los datos de `QueryableMocker` y en los de integración, sobre SQLite. Se preparan los datos, no la extensión, igual que si el `Where` estuviera en el handler. Los costos reales son otros:
+- esconde una regla de negocio: quien lee el handler o arma el test no ve el filtro;
+- si usa el reloj, un servicio estático, guarda o llama por HTTP, esconde una dependencia que no se puede reemplazar en un test;
+- si EF no la puede traducir a SQL, los tests unitarios pasan y falla con la base real.
 
-**Toca.** Las guías del backend (`.claude/skills/backend-*`) si se decide sumarlo.
-
-**Estado.** Para discutir.
+**Estado.** Decidido: es una sugerencia de criterio, no una regla. Está en la skill `backend-features` ("Métodos de extensión"), con una línea en `backend-data-access`. No se revisan las extensiones que ya existen.
 
 ## 6. Confirmar por adelantado y el fin "Después de N veces" al editar el patrón
 
@@ -92,7 +93,7 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Toca.** Ticket 11 (Editar una regla) y, por la misma revisión, omitir por adelantado (ticket 05).
 
-**Estado.** Para discutir.
+**Estado.** Decidido: se resuelve en el ticket 11. Con "Después de N veces", las guardadas desde "Comienza el" cuentan para las N, también fuera del calendario nuevo; las anteriores a "Comienza el" no. `IsScheduled` tiene que mirar las guardadas, y la vista previa al editar muestra dónde termina la regla. El caso que falla hoy: día 10, 12 veces desde el 09/01, hoy 13/03 con 3 guardadas; se cambia al día 15 sin tocar "Comienza el" y la línea de tiempo da 13 en lugar de 12. Si se mueve "Comienza el" a hoy, son 12 desde hoy (3 + 12 = 15), y eso es correcto.
 
 ## 7. Categoría planificada eliminada: no se controla el tipo
 
@@ -106,7 +107,7 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Toca.** Ticket 14 (Cuenta o categoría eliminada) y C14.
 
-**Estado.** Para discutir.
+**Estado.** Decidido: en el ticket 14, lo mínimo (si la categoría de la copia fue eliminada, no se controla el tipo). La solución de fondo, junto con la categoría que cambia de tipo, está en la "Deuda conocida" del roadmap.
 
 ## 8. Partes repetidas entre el diálogo de la regla y el de confirmar
 
@@ -118,11 +119,10 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Toca.** La feature de recurrentes del frontend. No cambia el comportamiento.
 
-**Estado.** Mejora.
+**Estado.** Decidido: es la primera tarea del ticket 08.
 
-## Orden sugerido
+## Dónde quedó cada punto
 
-1. Los que afectan tickets próximos, en el orden de los tickets: 6 (ticket 11), 4 (ticket 13) y 7 (ticket 14).
-2. El 8, antes del ticket 08, que vuelve a usar el mismo diálogo.
-3. Las mejoras generales: 1, 2 y 3. El 1 conviene antes del 4, porque decide cómo se ven los pagos conservados.
-4. El 5, cuando se revisen las guías del backend.
+- En los tickets de recurrentes: el 8 (ticket 08), el 6 (ticket 11), el 4 (ticket 13) y el 7 en lo mínimo (ticket 14).
+- En las skills del backend: el 5.
+- Después de unir recurrentes a `main`, en la "Deuda conocida" de `docs/planning/roadmap.md`: el 1 y el 3 (una feature nueva), el 2 y el resto del 7.

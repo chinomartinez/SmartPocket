@@ -268,6 +268,7 @@ Por tanto:
 - No mezcles acceso a datos con construcción de respuestas HTTP.
 - No pongas validaciones de entrada propias de FluentValidation en este nivel.
 - Mantén las reglas de negocio fuera de Persistence; esta capa ejecuta el acceso a datos y no decide el caso de uso.
+- Una extensión sobre `IQueryable` tiene que poder traducirse a SQL. Los tests unitarios ejecutan la consulta en memoria y no lo detectan: solo lo prueba un test de integración. Para cuándo conviene una extensión, ver "Métodos de extensión" en `backend-features`.
 
 ## Checklist
 

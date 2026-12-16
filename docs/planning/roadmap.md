@@ -297,6 +297,21 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 
 ---
 
+#### Deuda conocida (después de recurrentes)
+
+**Estado:** ⏳ Pendiente. Se planifica después de unir `recurringTransactions` a `main`. En desarrollo no hay datos reales que cuidar: mientras tanto, esto no bloquea.
+
+**Origen:** `docs/planning/recurring-events/observaciones-pendientes.md` (puntos 1, 2, 3 y 7).
+
+- **Transacciones de todos los orígenes (feature nueva).** Transacciones, los recientes y la tarjeta de ingresos y gastos del mes muestran solo las manuales (`IsManualEntry`), pero los saldos suman todas. Se van a mostrar todas, según los filtros, y cada origen se va a editar o eliminar desde su propia feature: la manual desde Transacciones, la recurrente desde su ocurrencia, la transferencia desde Transfers, el pago de resumen desde el resumen y el ajuste de sistema solo en lectura. Queda por decidir qué orígenes cuentan como ingreso o gasto del mes. Cumple del todo las historias 55 y 56 de la spec de recurrentes.
+- **Renombrar los casos de uso de Transactions a Manual\*.** Junto con la feature anterior. No cambia el comportamiento.
+- **Cuenta o categoría eliminada.** Hoy es un soft delete que no avisa ni ofrece opciones. Falta decidir qué pasa con sus transacciones y qué puede elegir el usuario.
+- **Categoría que cambia de tipo.** Hoy se puede pasar de gasto a ingreso o al revés sin revisar si la categoría tiene transacciones. Falta decidir qué pasa con esas transacciones.
+- **El tipo sale de la categoría.** Si la transacción tiene categoría, el tipo sale de ella y no se guarda aparte (`IsIncome`). Depende del punto anterior: si no se resuelve antes, cambiar el tipo de una categoría daría vuelta el signo de las transacciones pasadas.
+- **Control de tipo con la categoría de la copia eliminada.** Al confirmar una ocurrencia, si la categoría de la copia fue eliminada, no se controla que la categoría nueva sea del mismo tipo. Opción a evaluar: guardar el tipo en la copia de la ocurrencia.
+
+---
+
 #### Non-Functional Requirements
 
 #### Performance

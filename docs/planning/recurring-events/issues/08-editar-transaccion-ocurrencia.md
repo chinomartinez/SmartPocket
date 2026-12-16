@@ -7,6 +7,7 @@ Status: ready-for-agent
 
 **Blocked by:** 04 — Confirmar una ocurrencia.
 
+- [ ] Antes de empezar: hacer una sola vez el selector de cuenta con su ícono, el selector de categoría, el aviso de cambio de moneda y el estilo de las etiquetas (`LABEL_CLASS`), y usarlos en `OccurrenceConfirmModal`, `RecurringTransactionFormModal` y `RecurrencePatternFields`. No cambia el comportamiento (observaciones-pendientes.md, punto 8).
 - [ ] Acción "Editar" en una Confirmada, que abre el diálogo de ocurrencia en modo editar, precargado con la transacción, y con el botón "Guardar cambios".
 - [ ] Mismas validaciones que al confirmar: monto mayor a cero, fecha de pago no posterior a hoy, cuenta y categoría existentes, categoría del mismo tipo.
 - [ ] Aviso de cambio de moneda.

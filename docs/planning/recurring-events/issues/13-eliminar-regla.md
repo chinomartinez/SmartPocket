@@ -10,7 +10,7 @@ Status: ready-for-agent
 - [ ] Acción "Eliminar" en Reglas y en el detalle.
 - [ ] Sin pagos: confirmación simple.
 - [ ] Con pagos: "Esta regla tiene N pagos registrados. Si solo querés que no vengan más, cancelala.", con las opciones conservar las transacciones, eliminar también las transacciones o cancelar la regla.
-- [ ] Conservar: las transacciones quedan, con su origen como dato, y pasan a editarse y eliminarse desde Transacciones.
+- [ ] Conservar: las transacciones pasan a origen manual y se editan y eliminan desde Transacciones. La ocurrencia eliminada conserva su `TransactionId` como registro de dónde vino el pago (observaciones-pendientes.md, punto 4).
 - [ ] Eliminar también: soft delete de las transacciones; los saldos cambian.
 - [ ] En los dos casos, soft delete de la regla y de sus ocurrencias, también las Pendientes y Vencidas.
 - [ ] Se invalidan `recurring`, `transactions`, `accounts` y `dashboard`.

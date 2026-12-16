@@ -52,7 +52,7 @@ export const recurringTransactionService = {
   },
 
   /**
-   * Confirmar una ocurrencia (Pendiente, Vencida o, por adelantado, Programada) con el pago real
+   * Confirmar una ocurrencia (Pendiente, Vencida, Omitida o, por adelantado, Programada) con el pago real
    */
   confirmOccurrence: async (
     recurringTransactionId: number,
@@ -63,6 +63,13 @@ export const recurringTransactionService = {
       `${BASE_PATH}/${recurringTransactionId}/occurrences/${dueDate}/confirm`,
       data,
     );
+  },
+
+  /**
+   * Omitir una ocurrencia (Programada, Pendiente, Vencida o Confirmada, que borra su transacción)
+   */
+  skipOccurrence: async (recurringTransactionId: number, dueDate: string) => {
+    await spApiClient.post(`${BASE_PATH}/${recurringTransactionId}/occurrences/${dueDate}/skip`);
   },
 
   /**

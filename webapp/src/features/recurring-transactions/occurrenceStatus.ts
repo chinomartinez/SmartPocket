@@ -3,7 +3,7 @@
  */
 
 import type { OccurrenceStatus } from "@/api/services/recurring-transactions/recurringTransactionTypes";
-import { compareDateOnly } from "@/utils/dateHelpers";
+import { compareDateOnly, formatDateOnlyLabel } from "@/utils/dateHelpers";
 
 interface OccurrenceBadge {
   label: string;
@@ -55,10 +55,37 @@ export function splitOverdue<T extends { status: OccurrenceStatus; dueDate: stri
 }
 
 /**
- * Se confirma una Programada (por adelantado), una Pendiente o una Vencida.
+ * Se confirma una Programada (por adelantado), una Pendiente, una Vencida o una Omitida (C5).
  */
 export function canConfirm(status: OccurrenceStatus): boolean {
-  return status === "Scheduled" || status === "Pending";
+  return status === "Scheduled" || status === "Pending" || status === "Skipped";
+}
+
+/**
+ * Se omite una Programada (por adelantado), una Pendiente, una Vencida o una Confirmada, que
+ * pierde su pago (C5).
+ */
+export function canSkip(status: OccurrenceStatus): boolean {
+  return status !== "Skipped";
+}
+
+/**
+ * Textos de la confirmación previa a omitir. En una Confirmada avisa que se borra el pago o cobro.
+ */
+export function getSkipConfirmationText(occurrence: {
+  status: OccurrenceStatus;
+  dueDate: string;
+  isIncome: boolean;
+}): { title: string; description: string } {
+  const dayAndMonth = formatDateOnlyLabel(occurrence.dueDate, { day: "2-digit", month: "2-digit" });
+
+  return {
+    title: `¿Omitir el vencimiento del ${dayAndMonth}?`,
+    description:
+      occurrence.status === "Confirmed"
+        ? `Se eliminará el ${occurrence.isIncome ? "cobro" : "pago"} registrado y el saldo de la cuenta vuelve a como estaba.`
+        : "No se creará ninguna transacción.",
+  };
 }
 
 /**

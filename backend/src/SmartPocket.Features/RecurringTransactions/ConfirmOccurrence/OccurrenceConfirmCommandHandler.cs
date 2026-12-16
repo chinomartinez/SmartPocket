@@ -13,6 +13,7 @@ namespace SmartPocket.Features.RecurringTransactions.ConfirmOccurrence
     /// <summary>
     /// Confirmar una ocurrencia: crea la transacción del pago real y la deja Confirmada (manual).
     /// Una Programada se guarda en ese momento con la copia de la plantilla, ya Confirmada (H20).
+    /// Una Omitida pasa directo a Confirmada (C5).
     /// </summary>
     public class OccurrenceConfirmCommandHandler : IHandler
     {
@@ -51,11 +52,9 @@ namespace SmartPocket.Features.RecurringTransactions.ConfirmOccurrence
                 occurrence = rule.CreateScheduledOccurrence(command.DueDate, _userClock.Today());
                 _smartPocketContext.AddEntity(occurrence);
             }
-            else if (occurrence.Status != OccurrenceStatus.Pending)
+            else if (occurrence.Status == OccurrenceStatus.Confirmed)
             {
-                return DueDateError(occurrence.Status == OccurrenceStatus.Confirmed
-                    ? "Esta ocurrencia ya está confirmada."
-                    : "Esta ocurrencia no se puede confirmar.");
+                return DueDateError("Esta ocurrencia ya está confirmada.");
             }
 
             // La categoría se cambia solo por una del mismo tipo que la de la copia (H26).

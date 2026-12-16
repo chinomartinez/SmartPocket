@@ -1,5 +1,5 @@
 /**
- * Diálogo para confirmar una ocurrencia (Pendiente, Vencida o, por adelantado, Programada),
+ * Diálogo para confirmar una ocurrencia (Pendiente, Vencida, Omitida o, por adelantado, Programada),
  * precargado con la copia de la plantilla (H22, H31). Crea la transacción del pago real.
  */
 

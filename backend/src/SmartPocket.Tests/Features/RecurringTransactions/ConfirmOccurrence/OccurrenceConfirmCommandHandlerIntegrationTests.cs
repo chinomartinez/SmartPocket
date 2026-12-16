@@ -5,6 +5,7 @@ using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Domain.Transactions;
 using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
 using SmartPocket.Features.RecurringTransactions.Shared;
+using SmartPocket.Features.RecurringTransactions.SkipOccurrence;
 using SmartPocket.Tests.Infrastructures;
 
 namespace SmartPocket.Tests.Features.RecurringTransactions.ConfirmOccurrence
@@ -291,6 +292,41 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.ConfirmOccurrence
             var occurrence = Assert.Single(await GetOccurrences(rule.Id, cancellationToken));
             Assert.Equal(confirmed.TransactionId, occurrence.TransactionId);
             Assert.Equal(25000, (await GetTransaction(occurrence.TransactionId, cancellationToken)).Amount);
+        }
+
+        [Fact]
+        public async Task Confirm_WhenSkipped_LeavesItConfirmedWithTheTransaction()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: mensual día 16, omitida por adelantado (C5)
+            var (rule, account, category) = await AddRuleWithStoredOccurrences(
+                "Gas",
+                new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 12, 1), DaysOfMonth: [16]),
+                cancellationToken);
+
+            var dueDate = new DateOnly(2026, 12, 16);
+            var skipHandler = new OccurrenceSkipCommandHandler(
+                _fixture.SmartPocketContext,
+                new OccurrenceSkipCommandValidator(_fixture.SmartPocketContext),
+                TestUserClock.At(Now));
+            Assert.True((await skipHandler.Skip(
+                new OccurrenceSkipCommand { RecurringTransactionId = rule.Id, DueDate = dueDate },
+                cancellationToken)).IsEmpty);
+
+            var command = ValidCommand(rule, account, category, dueDate);
+            command.Amount = 31000;
+
+            // Act
+            var result = await _handler.Confirm(command, cancellationToken);
+
+            // Assert
+            Assert.True(result.IsEmpty);
+
+            var occurrence = Assert.Single(await GetOccurrences(rule.Id, cancellationToken));
+            Assert.Equal(OccurrenceStatus.Confirmed, occurrence.Status);
+            Assert.Equal(OccurrenceConfirmedBy.Manual, occurrence.ConfirmedBy);
+            Assert.Equal(31000, (await GetTransaction(occurrence.TransactionId, cancellationToken)).Amount);
         }
 
         private static OccurrenceConfirmCommand ValidCommand(

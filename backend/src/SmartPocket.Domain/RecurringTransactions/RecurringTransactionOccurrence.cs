@@ -80,18 +80,34 @@ namespace SmartPocket.Domain.RecurringTransactions
         }
 
         /// <summary>
-        /// La confirma a mano con la transacción del pago real. La copia de la plantilla no cambia.
+        /// La confirma a mano con la transacción del pago real, desde Pendiente u Omitida (C5).
+        /// La copia de la plantilla no cambia.
         /// </summary>
         public void Confirm(Transaction transaction)
         {
             ArgumentNullException.ThrowIfNull(transaction);
 
-            if (Status != OccurrenceStatus.Pending)
-                throw new InvalidOperationException("Solo se puede confirmar una ocurrencia Pendiente.");
+            if (Status is not (OccurrenceStatus.Pending or OccurrenceStatus.Skipped))
+                throw new InvalidOperationException("Solo se puede confirmar una ocurrencia Pendiente u Omitida.");
 
             Status = OccurrenceStatus.Confirmed;
             Transaction = transaction;
             ConfirmedBy = OccurrenceConfirmedBy.Manual;
+        }
+
+        /// <summary>
+        /// La omite: no se pagó ni se cobró. Sin motivo (C6). La copia de la plantilla no cambia.
+        /// Una Confirmada suelta su transacción, que quien llama elimina (C5).
+        /// </summary>
+        public void Skip()
+        {
+            if (Status is not (OccurrenceStatus.Pending or OccurrenceStatus.Confirmed))
+                throw new InvalidOperationException("Solo se puede omitir una ocurrencia Pendiente o Confirmada.");
+
+            Status = OccurrenceStatus.Skipped;
+            Transaction = null;
+            TransactionId = null;
+            ConfirmedBy = null;
         }
 
         public void SetCreated(DateTime? createdAt = null)

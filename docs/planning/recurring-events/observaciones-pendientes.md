@@ -1,6 +1,6 @@
 # Observaciones pendientes
 
-Observaciones que salieron al implementar el ticket 04 (Confirmar una ocurrencia), en la rama `ticket-4`, el 14/12/2026. Se revisaron el 15/12/2026: cada punto dice al final dónde quedó.
+Observaciones que salieron al implementar el ticket 04 (Confirmar una ocurrencia), en la rama `ticket-4`, el 14/12/2026. Se revisaron el 15/12/2026: cada punto dice al final dónde quedó. El punto 9 salió del ticket 05 (Omitir), en la rama `ticket-5`, el 15/12/2026.
 
 Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opciones, una recomendación, qué toca y su estado:
 
@@ -121,8 +121,25 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Estado.** Decidido: es la primera tarea del ticket 08.
 
+## 9. El aviso de omitir puede no coincidir con lo que pasa
+
+**Qué pasa.** El aviso previo a omitir sale del estado que muestra la pantalla. El servidor omite la ocurrencia sin revisar si el estado cambió desde que se cargó la lista. Si la confirmación automática la paga en ese rato, el aviso dice "No se creará ninguna transacción." y el servidor igual borra el pago. El resultado es el que quería el usuario (queda sin pagar), pero no se lo avisó.
+
+**Ejemplo.** Abrís Próximos a las 00:05 y Netflix vence hoy, con confirmación automática: se ve como Programada. A las 00:10 el sistema la confirma y crea el pago. A las 00:12 tocás "Omitir": el aviso no menciona el pago, y al aceptar el pago se borra.
+
+**Dónde.** `SmartPocket.Features/RecurringTransactions/SkipOccurrence/OccurrenceSkipCommandHandler.cs` y `webapp/src/features/recurring-transactions/UpcomingTab.tsx`.
+
+**De dónde salió.** La revisión del ticket 05, contra "Nada se omite ni se confirma tarde sin que el usuario lo vea." de la spec. Hoy no puede pasar: la confirmación automática llega en el ticket 07. La pantalla ya actualiza siempre los saldos y Transacciones después de omitir.
+
+**Opciones.** Que la pantalla mande el estado que vio y el servidor rechace la omisión si cambió; o dejarlo así, porque es un caso muy raro y el resultado es el esperado.
+
+**Toca.** Omitir, en el backend y en Próximos.
+
+**Estado.** Para discutir: es un caso raro, no bloquea la entrega. Se evalúa después de unir `recurringTransactions` a `main`.
+
 ## Dónde quedó cada punto
 
 - En los tickets de recurrentes: el 8 (ticket 08), el 6 (ticket 11), el 4 (ticket 13) y el 7 en lo mínimo (ticket 14).
 - En las skills del backend: el 5.
 - Después de unir recurrentes a `main`, en la "Deuda conocida" de `docs/planning/roadmap.md`: el 1 y el 3 (una feature nueva), el 2 y el resto del 7.
+- Para evaluar después de unir recurrentes a `main`: el 9.

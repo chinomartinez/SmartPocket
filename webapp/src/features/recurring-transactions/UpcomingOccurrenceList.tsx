@@ -11,7 +11,7 @@ import { formatSignedCurrency } from "@/utils/formatters";
 import { cn } from "@/utils/utils";
 import type { UpcomingOccurrenceDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { ApiError } from "@/api/types";
-import { canConfirm, getOccurrenceBadge, splitOverdue } from "./occurrenceStatus";
+import { canConfirm, canSkip, getOccurrenceBadge, splitOverdue } from "./occurrenceStatus";
 import { formatDaysUntil } from "./upcomingPeriod";
 
 interface UpcomingOccurrenceListProps {
@@ -20,6 +20,7 @@ interface UpcomingOccurrenceListProps {
   isLoading: boolean;
   error: ApiError | null;
   onConfirm: (occurrence: UpcomingOccurrenceDTO) => void;
+  onSkip: (occurrence: UpcomingOccurrenceDTO) => void;
 }
 
 export function UpcomingOccurrenceList({
@@ -28,6 +29,7 @@ export function UpcomingOccurrenceList({
   isLoading,
   error,
   onConfirm,
+  onSkip,
 }: UpcomingOccurrenceListProps) {
   if (isLoading) {
     return (
@@ -61,12 +63,12 @@ export function UpcomingOccurrenceList({
           <h2 id="overdue-title" className="text-sm font-semibold text-red-500">
             Vencidas ({overdue.length})
           </h2>
-          <OccurrenceRows occurrences={overdue} today={today} onConfirm={onConfirm} />
+          <OccurrenceRows occurrences={overdue} today={today} onConfirm={onConfirm} onSkip={onSkip} />
         </section>
       )}
 
       {upcoming.length > 0 ? (
-        <OccurrenceRows occurrences={upcoming} today={today} onConfirm={onConfirm} />
+        <OccurrenceRows occurrences={upcoming} today={today} onConfirm={onConfirm} onSkip={onSkip} />
       ) : (
         <div className="glass-card rounded-2xl p-12 text-center">
           <div className="mb-6 text-6xl">🗓️</div>
@@ -86,10 +88,12 @@ function OccurrenceRows({
   occurrences,
   today,
   onConfirm,
+  onSkip,
 }: {
   occurrences: UpcomingOccurrenceDTO[];
   today: string;
   onConfirm: (occurrence: UpcomingOccurrenceDTO) => void;
+  onSkip: (occurrence: UpcomingOccurrenceDTO) => void;
 }) {
   return (
     <ul className="space-y-3">
@@ -139,17 +143,28 @@ function OccurrenceRows({
               <p className="mt-1 whitespace-nowrap text-xs text-muted-foreground">
                 {formatDateOnlyLabel(occurrence.dueDate)} · {formatDaysUntil(occurrence.dueDate, today)}
               </p>
-              {canConfirm(occurrence.status) && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onConfirm(occurrence)}
-                  className="mt-2"
-                >
-                  Confirmar
-                </Button>
-              )}
+              <div className="mt-2 flex justify-end gap-2">
+                {canSkip(occurrence.status) && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onSkip(occurrence)}
+                  >
+                    Omitir
+                  </Button>
+                )}
+                {canConfirm(occurrence.status) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onConfirm(occurrence)}
+                  >
+                    Confirmar
+                  </Button>
+                )}
+              </div>
             </div>
           </li>
         );

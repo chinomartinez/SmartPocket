@@ -3,6 +3,7 @@ using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
 using SmartPocket.Features.RecurringTransactions.Create;
 using SmartPocket.Features.RecurringTransactions.Get;
 using SmartPocket.Features.RecurringTransactions.Preview;
+using SmartPocket.Features.RecurringTransactions.SkipOccurrence;
 using SmartPocket.Features.RecurringTransactions.Upcoming;
 using SmartPocket.WebApi.Extensions;
 
@@ -71,6 +72,28 @@ namespace SmartPocket.WebApi.Controllers
             };
 
             var result = await handler.Confirm(command, cancellation);
+
+            return result.ToActionResult();
+        }
+
+        /// <summary>
+        /// Omite una ocurrencia, identificada por regla + vencimiento (yyyy-MM-dd): Programada (por
+        /// adelantado), Pendiente o Confirmada (borra su transacción).
+        /// </summary>
+        [HttpPost("{id}/occurrences/{dueDate}/skip")]
+        public async Task<ActionResult> SkipOccurrence(
+            [FromServices] OccurrenceSkipCommandHandler handler,
+            [FromRoute] int id,
+            [FromRoute] DateOnly dueDate,
+            CancellationToken cancellation)
+        {
+            var command = new OccurrenceSkipCommand
+            {
+                RecurringTransactionId = id,
+                DueDate = dueDate,
+            };
+
+            var result = await handler.Skip(command, cancellation);
 
             return result.ToActionResult();
         }

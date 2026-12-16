@@ -16,3 +16,7 @@ Status: ready-for-agent
 - [ ] Tests de integración: deshacer pasada y futura, Confirmada y Omitida, y una fecha que la regla ya no genera.
 
 Spec: `../spec.md`.
+
+## Comments
+
+- Del ticket 05 (15/12/2026): omitir y confirmar repiten la búsqueda de la ocurrencia por regla + vencimiento (y el guardado de una Programada), y sus pruebas repiten los mismos preparativos. Deshacer sería el tercer caso: conviene juntarlo en este ticket. Además, deshacer una Confirmada borra el pago igual que omitirla: que la ocurrencia devuelva el pago que suelta, para no depender del orden de los pasos (hoy `OccurrenceSkipCommandHandler` busca el pago antes de llamar a `Skip()`, que borra el `TransactionId`).

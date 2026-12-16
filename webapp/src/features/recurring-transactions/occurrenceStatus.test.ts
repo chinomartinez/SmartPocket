@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { OccurrenceStatus } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import {
   canConfirm,
+  canSkip,
   getConfirmButtonLabel,
   getOccurrenceBadge,
+  getSkipConfirmationText,
   splitOverdue,
 } from "./occurrenceStatus";
 
@@ -44,9 +46,42 @@ describe("canConfirm", () => {
     ["Scheduled", true],
     ["Pending", true],
     ["Confirmed", false],
-    ["Skipped", false],
+    ["Skipped", true],
   ])("%s: %s", (status, expected) => {
     expect(canConfirm(status)).toBe(expected);
+  });
+});
+
+describe("canSkip", () => {
+  it.each<[OccurrenceStatus, boolean]>([
+    ["Scheduled", true],
+    ["Pending", true],
+    ["Confirmed", true],
+    ["Skipped", false],
+  ])("%s: %s", (status, expected) => {
+    expect(canSkip(status)).toBe(expected);
+  });
+});
+
+describe("getSkipConfirmationText", () => {
+  it("sin pago registrado, avisa que no se crea ninguna transacción", () => {
+    expect(getSkipConfirmationText({ status: "Pending", dueDate: "2026-10-16", isIncome: false })).toEqual({
+      title: "¿Omitir el vencimiento del 16/10?",
+      description: "No se creará ninguna transacción.",
+    });
+  });
+
+  it("una Confirmada de gasto avisa que se elimina el pago", () => {
+    expect(getSkipConfirmationText({ status: "Confirmed", dueDate: "2026-10-16", isIncome: false })).toEqual({
+      title: "¿Omitir el vencimiento del 16/10?",
+      description: "Se eliminará el pago registrado y el saldo de la cuenta vuelve a como estaba.",
+    });
+  });
+
+  it("una Confirmada de ingreso avisa que se elimina el cobro", () => {
+    expect(
+      getSkipConfirmationText({ status: "Confirmed", dueDate: "2026-10-16", isIncome: true }).description,
+    ).toBe("Se eliminará el cobro registrado y el saldo de la cuenta vuelve a como estaba.");
   });
 });
 

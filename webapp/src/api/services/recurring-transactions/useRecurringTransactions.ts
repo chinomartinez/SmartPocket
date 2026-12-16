@@ -114,3 +114,28 @@ export function useConfirmOccurrence() {
     },
   });
 }
+
+/**
+ * Hook para omitir una ocurrencia. Si estaba Confirmada, borra su transacción. Invalida también
+ * saldos y Transacciones siempre: la lista que vio el usuario puede estar desactualizada (por
+ * ejemplo, si se confirmó automáticamente después de cargarla).
+ */
+export function useSkipOccurrence() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      recurringTransactionId,
+      dueDate,
+    }: {
+      recurringTransactionId: number;
+      dueDate: string;
+    }) => recurringTransactionService.skipOccurrence(recurringTransactionId, dueDate),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: recurringTransactionKeys.all });
+      queryClient.invalidateQueries({ queryKey: transactionKeys.all });
+      queryClient.invalidateQueries({ queryKey: accountKeys.all });
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+    },
+  });
+}

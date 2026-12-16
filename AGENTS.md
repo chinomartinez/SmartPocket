@@ -1,13 +1,13 @@
-# SmartPocket Agent Guide
+# Guía para agentes de SmartPocket
 
-## Repository Scope
+## Alcance del repositorio
 
-- This is a monorepo without a workspace manager: `webapp/` is the React SPA, `backend/src/` is the .NET API, and `docs/` contains planning and technical documentation.
-- The existing project guidance is in `.github/copilot-instructions.md`; read it for project-specific constraints. The focused rules in `.github/instructions/` apply to matching files, and repository skills live under `.claude/skills/`.
+- Es un monorepo sin gestor de workspaces: `webapp/` es la SPA de React, `backend/src/` es la API de .NET y `docs/` tiene la documentación de planificación y técnica.
+- La guía del proyecto está en `.github/copilot-instructions.md`: leela para las restricciones propias del proyecto. Las reglas de `.github/instructions/` se aplican a los archivos que coinciden, y las skills del repositorio están en `.claude/skills/`.
 
-## Commands
+## Comandos
 
-Run frontend commands from `webapp/`:
+Los comandos del frontend se corren desde `webapp/`:
 
 ```text
 pnpm install
@@ -19,9 +19,9 @@ pnpm test -- src/utils/formatters.test.ts
 pnpm run test:coverage
 ```
 
-- `pnpm run build` runs `tsc -b` before the Vite production build.
-- Vitest uses the `node` environment, so the configured tests are for pure functions rather than browser/DOM rendering.
-- Run backend commands from `backend/src/`:
+- `pnpm run build` corre `tsc -b` antes del build de producción de Vite.
+- Vitest usa el entorno `node`: los tests configurados son de funciones puras, no de renderizado en el navegador ni del DOM.
+- Los comandos del backend se corren desde `backend/src/`:
 
 ```text
 dotnet build SmartPocket.sln
@@ -29,24 +29,24 @@ dotnet test --solution SmartPocket.sln
 dotnet run --project SmartPocket.WebApi/SmartPocket.WebApi.csproj
 ```
 
-- The backend targets .NET 10. The solution includes `BuildingBlocks`, `Domain`, `Features`, `Persistence`, `WebApi`, and `SmartPocket.Tests`.
-- Backend tests use xUnit v3 through Microsoft Testing Platform, configured in `backend/src/global.json`.
-- Backend integration tests use SQLite in-memory (`Data Source=:memory:;Foreign Keys=True`); inspect `IntegrationTestFixture` before changing test setup.
-- The API requires the `ConnectionStrings:SmartPocketContext` configuration value. The checked-in `appsettings*.json` values are empty; use local configuration/user secrets rather than committing connection strings.
+- El backend usa .NET 10. La solución incluye `BuildingBlocks`, `Domain`, `Features`, `Persistence`, `WebApi` y `SmartPocket.Tests`.
+- Los tests del backend usan xUnit v3 con Microsoft Testing Platform, configurado en `backend/src/global.json`.
+- Los tests de integración del backend usan SQLite en memoria (`Data Source=:memory:;Foreign Keys=True`). Revisá `IntegrationTestFixture` antes de cambiar la preparación de los tests.
+- La API necesita el valor de configuración `ConnectionStrings:SmartPocketContext`. Los `appsettings*.json` del repo lo tienen vacío: usá la configuración local o los user secrets, y no subas connection strings.
 
-## Local Integration
+## Integración local
 
-- `webapp/.env.development` (committed) sets `VITE_API_BASE_URL=http://localhost:5261/api`; keep this aligned with the HTTP profile in `backend/src/SmartPocket.WebApi/Properties/launchSettings.json`. It contains no secrets, so every clone or worktree works without copying env files.
-- Use `webapp/.env.local` or `webapp/.env.development.local` (git-ignored) only for personal overrides; never put secrets in `.env.development`.
-- Vite proxies `/api` using `VITE_API_BASE_URL`, falling back to `http://localhost:5000`; do not rely on the fallback when using the default .NET launch profile.
-- The backend applies `/api` as its path base, so frontend service URLs are relative to `/api` and must match the existing REST routes.
+- `webapp/.env.development` (está en el repo) define `VITE_API_BASE_URL=http://localhost:5261/api`. Mantenelo igual al perfil HTTP de `backend/src/SmartPocket.WebApi/Properties/launchSettings.json`. No tiene secretos, así que cualquier clon o worktree funciona sin copiar archivos env.
+- Usá `webapp/.env.local` o `webapp/.env.development.local` (ignorados por git) solo para cambios personales. Nunca pongas secretos en `.env.development`.
+- Vite redirige `/api` a `VITE_API_BASE_URL` y, si no está, a `http://localhost:5000`. No dependas de ese valor por defecto cuando usás el perfil de arranque de .NET.
+- El backend usa `/api` como path base: las URLs de los services del frontend son relativas a `/api` y tienen que coincidir con las rutas REST existentes.
 
-## Local Database And Worktrees
+## Base de datos local y worktrees
 
-- The connection string lives in the `SmartPocket.WebApi` user secrets (shared by every worktree): `Data Source=../../db/smartpocket_lite.db;Mode=ReadWriteCreate;Cache=Shared;Pooling=True;`. `backend/db/*.db*` is git-ignored, so each worktree has its own database.
-- SQLite resolves the relative `Data Source` against the process working directory. `dotnet run --project` and `dotnet ef` both use the startup project folder as working directory, and `SmartPocket.WebApi/` and `SmartPocket.Persistence/` sit at the same depth, so `../../db/` always points to `backend/db/` of the current worktree. Running the compiled executable from another folder would point elsewhere. Production should pass an absolute path through `ConnectionStrings__SmartPocketContext`.
-- The API fails at startup when the connection string is missing or empty (the checked-in `appsettings.json` defines it as `""`).
-- `SmartPocketContextDesignTimeFactory` serves `dotnet ef`: it reads the same user secrets (and `ConnectionStrings__SmartPocketContext`) and shares the context configuration with the API, so no `--startup-project` is needed. Run from `backend/src/`:
+- La connection string está en los user secrets de `SmartPocket.WebApi`, compartidos por todos los worktrees: `Data Source=../../db/smartpocket_lite.db;Mode=ReadWriteCreate;Cache=Shared;Pooling=True;`. `backend/db/*.db*` está ignorado por git, así que cada worktree tiene su propia base.
+- SQLite resuelve el `Data Source` relativo contra la carpeta de trabajo del proceso. `dotnet run --project` y `dotnet ef` usan como carpeta de trabajo la del proyecto de arranque, y `SmartPocket.WebApi/` y `SmartPocket.Persistence/` están al mismo nivel, así que `../../db/` siempre apunta a `backend/db/` del worktree actual. Correr el ejecutable compilado desde otra carpeta apuntaría a otro lado. En producción hay que pasar una ruta absoluta con `ConnectionStrings__SmartPocketContext`.
+- La API falla al arrancar si la connection string no está o está vacía (el `appsettings.json` del repo la define como `""`).
+- `SmartPocketContextDesignTimeFactory` es para `dotnet ef`: lee los mismos user secrets (y `ConnectionStrings__SmartPocketContext`) y comparte la configuración del contexto con la API, así que no hace falta `--startup-project`. Se corre desde `backend/src/`:
 
 ```text
 dotnet ef migrations list --project SmartPocket.Persistence
@@ -54,30 +54,34 @@ dotnet ef migrations add <Name> --project SmartPocket.Persistence
 dotnet ef database update --project SmartPocket.Persistence
 ```
 
-- Migrations are applied by hand in each worktree; nothing runs `database update` automatically.
-- Enable the repository hooks once per clone: `git config core.hooksPath .githooks`. After `git worktree add`, `.githooks/post-checkout` runs `scripts/setup-worktree.ps1` (only for a new worktree, not for a normal branch checkout).
-- `scripts/setup-worktree.ps1` finds the main worktree with `git worktree list --porcelain`, copies its `backend/db/smartpocket_lite.db` into the current worktree (skipped if a database already exists unless `-Force`), and runs `pnpm install` in `webapp/` (skip with `-SkipInstall`). With `sqlite3` installed (`winget install SQLite.SQLite`) the copy uses `VACUUM INTO` and is consistent even while the main API is running; without it the `.db` and `-wal` files are copied and the main API should be stopped first. Run it by hand from the worktree root:
+- Las migraciones se aplican a mano en cada worktree: nada corre `database update` automáticamente.
+- Los hooks del repositorio se activan una vez por clon: `git config core.hooksPath .githooks`. Después de `git worktree add`, `.githooks/post-checkout` corre `scripts/setup-worktree.ps1` (solo para un worktree nuevo, no en un checkout normal de rama).
+- `scripts/setup-worktree.ps1` busca el worktree principal con `git worktree list --porcelain`, copia su `backend/db/smartpocket_lite.db` al worktree actual (no lo hace si ya hay una base, salvo con `-Force`) y corre `pnpm install` en `webapp/` (se saltea con `-SkipInstall`). Con `sqlite3` instalado (`winget install SQLite.SQLite`), la copia usa `VACUUM INTO` y es consistente aunque la API principal esté corriendo. Sin `sqlite3` se copian los archivos `.db` y `-wal`, y hay que detener antes la API principal. Para correrlo a mano, desde la raíz del worktree:
 
 ```text
 powershell -ExecutionPolicy Bypass -File scripts/setup-worktree.ps1 [-Force] [-SkipInstall]
 ```
 
-## Architecture Rules
+## Reglas de arquitectura
 
-- Frontend code is feature-first under `webapp/src/features/`; shared UI belongs in `src/components/`, shared hooks in `src/hooks/`, HTTP services in `src/api/services/`, and routing in `src/router/`.
-- Use named exports only, TypeScript strict mode, the `@/*` alias for cross-module imports, and no `any`. Use Zod for frontend form validation and TanStack Query for server state; do not replace query hooks with ad-hoc `useEffect` fetching.
-- Keep feature boundaries: a feature must not import another feature directly. Promote shared code to `components/`, `hooks/`, or `utils/`.
-- Backend features follow vertical slices under `SmartPocket.Features/{Entity}/{Operation}/` with handlers and FluentValidation; controllers map results through the existing `ToActionResult()`/ProblemDetails pipeline.
-- Account balances are calculated from transaction sums, not stored as a mutable balance. Soft deletes use `IsDeleted` and global EF query filters.
-- Mutations that affect balances or dashboard data must invalidate the related TanStack Query caches, including cross-feature keys such as `accounts` and `dashboard`.
-- Use the existing Axios error interceptor and centralized error handling instead of creating feature-specific API error pipelines.
+- El frontend se organiza por feature en `webapp/src/features/`. La UI compartida va en `src/components/`, los hooks compartidos en `src/hooks/`, los services HTTP en `src/api/services/` y el ruteo en `src/router/`.
+- Usá solo exports con nombre, TypeScript en modo strict, el alias `@/*` para importar entre módulos y nunca `any`. Usá Zod para validar los formularios del frontend y TanStack Query para el estado del servidor. No reemplaces los query hooks con fetch sueltos en `useEffect`.
+- Respetá los límites entre features: una feature no importa otra directamente. El código compartido se mueve a `components/`, `hooks/` o `utils/`.
+- Las features del backend son slices verticales en `SmartPocket.Features/{Entity}/{Operation}/`, con handlers y FluentValidation. Los controllers devuelven los resultados con el pipeline existente de `ToActionResult()` y ProblemDetails.
+- Los saldos de las cuentas se calculan sumando las transacciones; no se guardan como un saldo que se modifica. Los soft deletes usan `IsDeleted` y filtros globales de EF.
+- Las mutaciones que afectan saldos o datos del dashboard tienen que invalidar las cachés de TanStack Query relacionadas, también las de otras features, como `accounts` y `dashboard`.
+- Usá el interceptor de errores de Axios y el manejo centralizado de errores; no crees un manejo de errores de la API propio de una feature.
 
-## Style And Safety
+## Estilo y seguridad
 
-- Code identifiers and filenames are English; project communication and documentation are Spanish unless the surrounding file establishes another convention.
-- Tailwind is v4: use `@import "tailwindcss"`, `@theme`, OKLCH theme colors, and the Vite Tailwind plugin; do not add a v3 `tailwind.config.js` or `@tailwind` directives.
-- Use `cn()` for conditional Tailwind classes and keep responsive layouts mobile-first.
-- Do not log tokens, passwords, headers, API keys, or sensitive payloads. Do not put secrets in source or committed environment files.
+- Los identificadores del código y los nombres de archivo van en inglés. La comunicación y la documentación del proyecto van en español, salvo que el archivo ya use otra convención.
+- Tailwind es v4: usá `@import "tailwindcss"`, `@theme`, colores del tema en OKLCH y el plugin de Tailwind para Vite. No agregues un `tailwind.config.js` de la v3 ni directivas `@tailwind`.
+- Usá `cn()` para las clases condicionales de Tailwind y mantené los layouts responsive pensados primero para mobile.
+- No registres en logs tokens, contraseñas, headers, API keys ni datos sensibles. No pongas secretos en el código ni en archivos de entorno que se suben al repo.
+
+## Deuda conocida
+
+Los problemas ya identificados y postergados hasta unir `recurringTransactions` a `main` (transacciones de todos los orígenes en Transacciones y el dashboard, cuentas o categorías eliminadas, una categoría que cambia de tipo) están en `docs/planning/roadmap.md`, sección "Deuda conocida". No los presentes como hallazgos nuevos: remití a esa sección.
 
 ## Agent skills
 
@@ -88,10 +92,6 @@ Issues and specs are local markdown files under `docs/planning/<feature-slug>/`.
 ### Triage labels
 
 The five canonical triage statuses map to `Status:` and the two category roles to `Type:` in local issue files. See `docs/agents/triage-labels.md`.
-
-### Known debt
-
-Problems already identified and postponed until `recurringTransactions` is merged to `main` (transactions of every source in Transacciones and the dashboard, deleted accounts or categories, a category that changes type) are listed in `docs/planning/roadmap.md`, section "Deuda conocida". Do not raise them as new findings; point to that section.
 
 ### Domain docs
 

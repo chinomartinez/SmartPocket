@@ -12,7 +12,8 @@ import {
 } from "@/api/services/recurring-transactions/useRecurringTransactions";
 import { ConfirmActionDialog } from "@/components/ConfirmActionDialog";
 import type { UpcomingOccurrenceDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
-import { OccurrenceConfirmModal } from "./OccurrenceConfirmModal";
+import type { OccurrencePaymentMode } from "./occurrencePayment";
+import { OccurrencePaymentModal } from "./OccurrencePaymentModal";
 import { getSkipConfirmationText, getUndoConfirmationText } from "./occurrenceStatus";
 import { UpcomingFilters } from "./UpcomingFilters";
 import { UpcomingOccurrenceList } from "./UpcomingOccurrenceList";
@@ -27,8 +28,11 @@ export function UpcomingTab() {
 
   const { data: occurrences = [], isLoading, error } = useUpcomingOccurrences(request);
 
-  // Ocurrencia que se está confirmando; null con el diálogo cerrado
-  const [confirming, setConfirming] = useState<UpcomingOccurrenceDTO | null>(null);
+  // Ocurrencia que se está confirmando o cuyo pago se está editando; null con el diálogo cerrado
+  const [payment, setPayment] = useState<{
+    occurrence: UpcomingOccurrenceDTO;
+    mode: OccurrencePaymentMode;
+  } | null>(null);
 
   // Ocurrencia que se está por omitir; null con la confirmación cerrada
   const [skipping, setSkipping] = useState<UpcomingOccurrenceDTO | null>(null);
@@ -78,11 +82,16 @@ export function UpcomingTab() {
         today={today}
         isLoading={isLoading}
         error={error}
-        onConfirm={setConfirming}
+        onConfirm={(occurrence) => setPayment({ occurrence, mode: "confirm" })}
+        onEdit={(occurrence) => setPayment({ occurrence, mode: "edit" })}
         onSkip={setSkipping}
         onUndo={setUndoing}
       />
-      <OccurrenceConfirmModal occurrence={confirming} onClose={() => setConfirming(null)} />
+      <OccurrencePaymentModal
+        occurrence={payment?.occurrence ?? null}
+        mode={payment?.mode ?? "confirm"}
+        onClose={() => setPayment(null)}
+      />
       <ConfirmActionDialog
         open={skipping !== null}
         onOpenChange={(open) => {

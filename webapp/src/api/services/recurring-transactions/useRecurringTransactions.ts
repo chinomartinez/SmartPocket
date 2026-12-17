@@ -15,7 +15,7 @@ import { accountKeys } from "@/api/services/accounts/useAccounts";
 import { dashboardKeys } from "@/api/services/dashboard/useDashboard";
 import { transactionKeys } from "@/api/services/transactions/useTransactions";
 import type {
-  OccurrenceConfirmCommand,
+  OccurrencePaymentCommand,
   RecurrencePatternRequest,
   RecurringTransactionCreateCommand,
   UpcomingOccurrencesRequest,
@@ -126,8 +126,32 @@ export function useConfirmOccurrence() {
     }: {
       recurringTransactionId: number;
       dueDate: string;
-      data: OccurrenceConfirmCommand;
+      data: OccurrencePaymentCommand;
     }) => recurringTransactionService.confirmOccurrence(recurringTransactionId, dueDate, data),
+    onSuccess: () => {
+      invalidateAfterTransactionChange(queryClient);
+    },
+  });
+}
+
+/**
+ * Hook para editar la transacción de una Confirmada. Cambia el pago: cambian saldos, Transacciones
+ * y el dashboard.
+ */
+export function useUpdateOccurrenceTransaction() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      recurringTransactionId,
+      dueDate,
+      data,
+    }: {
+      recurringTransactionId: number;
+      dueDate: string;
+      data: OccurrencePaymentCommand;
+    }) =>
+      recurringTransactionService.updateOccurrenceTransaction(recurringTransactionId, dueDate, data),
     onSuccess: () => {
       invalidateAfterTransactionChange(queryClient);
     },

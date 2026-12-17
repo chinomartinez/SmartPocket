@@ -119,7 +119,7 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Toca.** La feature de recurrentes del frontend. No cambia el comportamiento.
 
-**Estado.** Decidido: es la primera tarea del ticket 08.
+**Estado.** Hecho en el ticket 08 (16/12/2026): `AccountSelect`, `CategorySelect`, `CurrencyChangeWarning` y `formStyles.ts` (`LABEL_CLASS`), usados por los dos diálogos y los campos del patrón.
 
 ## 9. El aviso de omitir puede no coincidir con lo que pasa
 

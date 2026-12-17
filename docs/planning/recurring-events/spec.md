@@ -235,7 +235,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 | Omitir | Programada, Pendiente | Omitida. Si era Programada, se guarda con la copia. |
 | Omitir | Confirmada | Soft delete de la transacción; queda Omitida (C5). |
 | Deshacer | Confirmada, Omitida | Si es Confirmada, soft delete de la transacción. Si el vencimiento ya llegó, vuelve a Pendiente (la fila se conserva). Si no llegó, se borra la fila: vuelve a ser Programada o desaparece si la regla ya no genera esa fecha (H36, C10). |
-| Editar la transacción | Confirmada | Actualiza la transacción asociada. |
+| Editar la transacción | Confirmada | Actualiza la transacción asociada. La copia y el vencimiento no cambian. Pasa a "Confirmada por" manual, aunque se haya confirmado sola. |
 
 - **Datos de confirmar y editar la transacción** (H22, H25, H31):
   - monto mayor a cero;

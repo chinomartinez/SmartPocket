@@ -38,17 +38,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { IconBox } from "@/components/iconBoxes/IconBox";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { todayDateOnly } from "@/utils/dateHelpers";
 import { getNumericInputChangeValue, getNumericInputValue } from "@/utils/numericInput";
+import { cn } from "@/utils/utils";
+import { AccountSelect } from "./AccountSelect";
+import { CategorySelect } from "./CategorySelect";
+import { CurrencyChangeWarning } from "./CurrencyChangeWarning";
+import { LABEL_CLASS } from "./formStyles";
 
 interface RecurringTransactionFormModalProps {
   open: boolean;
@@ -205,7 +202,7 @@ export function RecurringTransactionFormModal({
                 name="isIncome"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <FormLabel className={cn(LABEL_CLASS, "block")}>
                       Tipo
                     </FormLabel>
                     <FormControl>
@@ -239,7 +236,7 @@ export function RecurringTransactionFormModal({
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <FormLabel className={LABEL_CLASS}>
                       Descripción
                     </FormLabel>
                     <FormControl>
@@ -256,45 +253,19 @@ export function RecurringTransactionFormModal({
                 name="accountId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <FormLabel className={LABEL_CLASS}>
                       Cuenta
                     </FormLabel>
-                    <Select
-                      onValueChange={(value) => {
+                    <AccountSelect
+                      accounts={accounts}
+                      value={field.value}
+                      onChange={(value) => {
                         setPreviousAccountId(field.value);
-                        field.onChange(parseInt(value));
+                        field.onChange(value);
                       }}
-                      value={field.value === 0 ? "" : field.value.toString()}
                       disabled={accountsLoading}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Selecciona una cuenta" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent position="popper" align="center">
-                        {accounts.map((account) => (
-                          <SelectItem key={account.id} value={account.id.toString()}>
-                            <div className="flex items-center gap-2">
-                              <IconBox
-                                icon={account.icon}
-                                size="xs"
-                                shape="rounded"
-                                backgroundOpacity={20}
-                              />
-                              <span>
-                                {account.name} ({account.currency.code})
-                              </span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {currencyChangeWarning && (
-                      <p role="status" className="text-xs text-amber-500">
-                        {currencyChangeWarning}
-                      </p>
-                    )}
+                    />
+                    <CurrencyChangeWarning warning={currencyChangeWarning} />
                     <FormMessage />
                   </FormItem>
                 )}
@@ -306,35 +277,15 @@ export function RecurringTransactionFormModal({
                 name="categoryId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <FormLabel className={LABEL_CLASS}>
                       Categoría
                     </FormLabel>
-                    <Select
-                      onValueChange={(value) => field.onChange(parseInt(value))}
-                      value={field.value === 0 ? "" : field.value.toString()}
+                    <CategorySelect
+                      categories={categories}
+                      value={field.value}
+                      onChange={field.onChange}
                       disabled={categoriesLoading}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Selecciona una categoría" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent position="popper" align="center">
-                        {categories.map((category) => (
-                          <SelectItem key={category.id} value={category.id.toString()}>
-                            <div className="flex items-center gap-2">
-                              <IconBox
-                                icon={category.icon}
-                                size="xs"
-                                shape="rounded"
-                                backgroundOpacity={20}
-                              />
-                              <span>{category.name}</span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    />
                     <FormMessage />
                   </FormItem>
                 )}
@@ -346,7 +297,7 @@ export function RecurringTransactionFormModal({
                 name="plannedAmount"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <FormLabel className={LABEL_CLASS}>
                       Monto planificado
                     </FormLabel>
                     <FormControl>

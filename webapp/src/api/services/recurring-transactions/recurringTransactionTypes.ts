@@ -98,6 +98,8 @@ export interface UpcomingOccurrenceDTO {
   confirmedBy: OccurrenceConfirmedBy | null;
   /** Marca "No se pudo confirmar automáticamente": solo en una Pendiente o Vencida */
   autoConfirmFailed: boolean;
+  /** Fecha de pago de la transacción: solo en una Confirmada */
+  paymentDate: string | null; // YYYY-MM-DD (DateOnly)
   description: string;
   /** Sale de la categoría */
   isIncome: boolean;
@@ -124,9 +126,10 @@ export interface RecurringTransactionCreateCommand extends RecurrencePatternRequ
 }
 
 /**
- * Datos del pago real al confirmar una ocurrencia. La ocurrencia va en la URL (regla + vencimiento).
+ * Datos del pago real al confirmar una ocurrencia o al editar su transacción. La ocurrencia va en
+ * la URL (regla + vencimiento).
  */
-export interface OccurrenceConfirmCommand {
+export interface OccurrencePaymentCommand {
   amount: number;
   /** No puede ser posterior a hoy */
   paymentDate: string; // YYYY-MM-DD (DateOnly)

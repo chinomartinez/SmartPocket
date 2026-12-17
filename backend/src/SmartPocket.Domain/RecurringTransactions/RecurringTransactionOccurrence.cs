@@ -141,6 +141,34 @@ namespace SmartPocket.Domain.RecurringTransactions
         }
 
         /// <summary>
+        /// Corrige la transacción de una Confirmada con los datos del pago real. La copia de la
+        /// plantilla y el vencimiento no cambian (H25). Pasa a confirmada a mano, aunque se haya
+        /// confirmado sola: el usuario ya la revisó (decisión del usuario, ticket 08).
+        /// Necesita la transacción cargada.
+        /// </summary>
+        public void UpdateTransaction(
+            int accountId,
+            int categoryId,
+            decimal amount,
+            DateOnly paymentDate,
+            bool isIncome,
+            string description)
+        {
+            if (Status != OccurrenceStatus.Confirmed || Transaction is null)
+                throw new InvalidOperationException("Solo se puede editar la transacción de una ocurrencia Confirmada.");
+
+            Transaction.Update(
+                accountId: accountId,
+                amount: amount,
+                effectiveDate: paymentDate,
+                isIncome: isIncome,
+                description: description,
+                categoryId: categoryId);
+
+            ConfirmedBy = OccurrenceConfirmedBy.Manual;
+        }
+
+        /// <summary>
         /// La omite: no se pagó ni se cobró. Sin motivo (C6). La copia de la plantilla no cambia.
         /// Quita la marca: ya la resolvió el usuario.
         /// Una Confirmada suelta su transacción: devuelve su id para que quien llama la elimine (C5).

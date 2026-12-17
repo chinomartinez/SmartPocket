@@ -3,8 +3,10 @@ using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
 using SmartPocket.Features.RecurringTransactions.Create;
 using SmartPocket.Features.RecurringTransactions.Get;
 using SmartPocket.Features.RecurringTransactions.Preview;
+using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Features.RecurringTransactions.SkipOccurrence;
 using SmartPocket.Features.RecurringTransactions.UndoOccurrence;
+using SmartPocket.Features.RecurringTransactions.UpdateOccurrenceTransaction;
 using SmartPocket.Features.RecurringTransactions.Upcoming;
 using SmartPocket.WebApi.Extensions;
 
@@ -58,7 +60,7 @@ namespace SmartPocket.WebApi.Controllers
             [FromServices] OccurrenceConfirmCommandHandler handler,
             [FromRoute] int id,
             [FromRoute] DateOnly dueDate,
-            [FromBody] OccurrenceConfirmRequest request,
+            [FromBody] OccurrencePaymentRequest request,
             CancellationToken cancellation)
         {
             var command = new OccurrenceConfirmCommand
@@ -73,6 +75,34 @@ namespace SmartPocket.WebApi.Controllers
             };
 
             var result = await handler.Confirm(command, cancellation);
+
+            return result.ToActionResult();
+        }
+
+        /// <summary>
+        /// Edita la transacción de una ocurrencia Confirmada, identificada por regla + vencimiento
+        /// (yyyy-MM-dd), con los datos corregidos del pago. La copia de la plantilla no cambia.
+        /// </summary>
+        [HttpPut("{id}/occurrences/{dueDate}/transaction")]
+        public async Task<ActionResult> UpdateOccurrenceTransaction(
+            [FromServices] OccurrenceTransactionUpdateCommandHandler handler,
+            [FromRoute] int id,
+            [FromRoute] DateOnly dueDate,
+            [FromBody] OccurrencePaymentRequest request,
+            CancellationToken cancellation)
+        {
+            var command = new OccurrenceTransactionUpdateCommand
+            {
+                RecurringTransactionId = id,
+                DueDate = dueDate,
+                Amount = request.Amount,
+                PaymentDate = request.PaymentDate,
+                AccountId = request.AccountId,
+                CategoryId = request.CategoryId,
+                Description = request.Description,
+            };
+
+            var result = await handler.Update(command, cancellation);
 
             return result.ToActionResult();
         }

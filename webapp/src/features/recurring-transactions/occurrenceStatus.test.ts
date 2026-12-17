@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { OccurrenceStatus } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import {
   canConfirm,
+  canEditTransaction,
   canSkip,
   canUndo,
   getAutoConfirmSeal,
-  getConfirmButtonLabel,
   getOccurrenceBadge,
   getSkipConfirmationText,
   getUndoConfirmationText,
@@ -111,16 +111,6 @@ describe("getSkipConfirmationText", () => {
   });
 });
 
-describe("getConfirmButtonLabel", () => {
-  it("un gasto se registra como pago", () => {
-    expect(getConfirmButtonLabel(false)).toBe("Registrar pago");
-  });
-
-  it("un ingreso se registra como cobro", () => {
-    expect(getConfirmButtonLabel(true)).toBe("Registrar cobro");
-  });
-});
-
 describe("canUndo", () => {
   it.each<[OccurrenceStatus, boolean]>([
     ["Scheduled", false],
@@ -169,5 +159,16 @@ describe("getUndoConfirmationText", () => {
     const occurrence = { status: "Skipped" as const, dueDate: "2026-10-17", isIncome: false, disappearsOnUndo: false };
 
     expect(getUndoConfirmationText(occurrence, today).title).toBe("¿Deshacer el vencimiento del 17/10?");
+  });
+});
+
+describe("canEditTransaction", () => {
+  it.each<[OccurrenceStatus, boolean]>([
+    ["Scheduled", false],
+    ["Pending", false],
+    ["Confirmed", true],
+    ["Skipped", false],
+  ])("%s: %s", (status, expected) => {
+    expect(canEditTransaction(status)).toBe(expected);
   });
 });

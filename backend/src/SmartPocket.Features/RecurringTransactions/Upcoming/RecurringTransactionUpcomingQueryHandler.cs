@@ -78,6 +78,7 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                     x.Status,
                     x.ConfirmedBy,
                     x.AutoConfirmFailed,
+                    PaymentDate = x.Transaction == null ? (DateOnly?)null : x.Transaction.EffectiveDate,
                     // La copia de la plantilla: no cambia al editar la regla (H24).
                     Template = new RowData(
                         x.Description,
@@ -145,7 +146,8 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                                 today,
                                 stored is null ? rule.Template : stored.Paid ?? stored.Template,
                                 stored?.ConfirmedBy,
-                                stored?.AutoConfirmFailed ?? false);
+                                stored?.AutoConfirmFailed ?? false,
+                                stored?.PaymentDate);
                         });
                 })
                 .Where(item => Matches(item, request))
@@ -178,7 +180,8 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
             DateOnly today,
             RowData row,
             OccurrenceConfirmedBy? confirmedBy,
-            bool autoConfirmFailed)
+            bool autoConfirmFailed,
+            DateOnly? paymentDate)
         {
             return new RecurringTransactionUpcomingItemDTO
             {
@@ -187,6 +190,7 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                 Status = occurrence.Status,
                 ConfirmedBy = confirmedBy,
                 AutoConfirmFailed = autoConfirmFailed,
+                PaymentDate = paymentDate,
                 DisappearsOnUndo = occurrence.Status is OccurrenceStatus.Confirmed or OccurrenceStatus.Skipped
                     && occurrence.DueDate > today
                     && !occurrence.IsInCalendar,

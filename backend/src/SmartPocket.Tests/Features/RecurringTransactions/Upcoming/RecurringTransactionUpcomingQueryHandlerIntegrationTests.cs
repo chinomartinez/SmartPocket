@@ -252,7 +252,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
                 RecurringTransactionId = rule.Id,
                 DueDate = new DateOnly(2026, 11, 25),
                 Amount = 10,
-                PaymentDate = Today,
+                PaymentDate = new DateOnly(2026, 11, 20),
                 AccountId = dollars.Id,
                 CategoryId = outings.Id,
                 Description = "Cine con amigos",
@@ -263,14 +263,15 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
             // Act
             var result = await _handler.GetUpcoming(request, cancellationToken);
 
-            // Assert: la Confirmada muestra lo pagado; la Programada siguiente, la regla
+            // Assert: la Confirmada muestra lo pagado, con su fecha de pago (para editarlo); la
+            // Programada siguiente, la regla
             Assert.True(result.IsSuccess);
             Assert.Equal(
                 [
-                    (new DateOnly(2026, 11, 25), OccurrenceStatus.Confirmed, "Cine con amigos", 10m, "USD", dollars.Id, outings.Id),
-                    (new DateOnly(2026, 12, 25), OccurrenceStatus.Scheduled, "Cine", 12000m, "ARS", pesos.Id, leisure.Id),
+                    (new DateOnly(2026, 11, 25), OccurrenceStatus.Confirmed, "Cine con amigos", 10m, "USD", dollars.Id, outings.Id, (DateOnly?)new DateOnly(2026, 11, 20)),
+                    (new DateOnly(2026, 12, 25), OccurrenceStatus.Scheduled, "Cine", 12000m, "ARS", pesos.Id, leisure.Id, null),
                 ],
-                result.Value.Select(x => (x.DueDate, x.Status, x.Description, x.Amount, x.Currency.Code, x.Account.Id, x.Category.Id)));
+                result.Value.Select(x => (x.DueDate, x.Status, x.Description, x.Amount, x.Currency.Code, x.Account.Id, x.Category.Id, x.PaymentDate)));
         }
 
         [Fact]

@@ -3,7 +3,7 @@ import type { ApiResponse } from "@/api/types";
 import { spApiClient } from "@/api/spApiClient";
 import { recurringTransactionService } from "./recurringTransactionService";
 import type {
-  OccurrenceConfirmCommand,
+  OccurrencePaymentCommand,
   RecurrencePatternRequest,
   RecurrencePreviewResponse,
   RecurringTransactionCreateCommand,
@@ -132,6 +132,7 @@ describe("recurringTransactionService", () => {
       status: "Scheduled",
       confirmedBy: null,
       autoConfirmFailed: false,
+      paymentDate: null,
       description: "Alquiler",
       isIncome: false,
       amount: 150000,
@@ -176,7 +177,7 @@ describe("recurringTransactionService", () => {
     };
     vi.mocked(spApiClient.post).mockResolvedValue(response);
 
-    const command: OccurrenceConfirmCommand = {
+    const command: OccurrencePaymentCommand = {
       amount: 152000,
       paymentDate: "2026-12-15",
       accountId: 1,
@@ -193,6 +194,34 @@ describe("recurringTransactionService", () => {
       command,
     );
   });
+  it("updateOccurrenceTransaction envía el pago corregido a la transacción de la ocurrencia identificada por regla + vencimiento", async () => {
+    // Arrange
+    const response: ApiResponse<void> = {
+      data: undefined,
+      status: 200,
+      statusText: "OK",
+      headers: {},
+    };
+    vi.mocked(spApiClient.put).mockResolvedValue(response);
+
+    const command: OccurrencePaymentCommand = {
+      amount: 9500,
+      paymentDate: "2026-12-14",
+      accountId: 3,
+      categoryId: 4,
+      description: "Netflix diciembre",
+    };
+
+    // Act
+    await recurringTransactionService.updateOccurrenceTransaction(1, "2026-12-16", command);
+
+    // Assert
+    expect(spApiClient.put).toHaveBeenCalledWith(
+      "/recurringtransactions/1/occurrences/2026-12-16/transaction",
+      command,
+    );
+  });
+
   it("skipOccurrence omite la ocurrencia identificada por regla + vencimiento, sin body", async () => {
     // Arrange
     const response: ApiResponse<void> = {

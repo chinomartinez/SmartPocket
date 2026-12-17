@@ -1,10 +1,12 @@
+using SmartPocket.Features.RecurringTransactions.Shared;
+
 namespace SmartPocket.Features.RecurringTransactions.ConfirmOccurrence
 {
     /// <summary>
     /// Confirmar una ocurrencia con los datos del pago real. La ocurrencia se identifica por
     /// regla + vencimiento, así funciona igual para una Programada (sin fila) que para una guardada.
     /// </summary>
-    public class OccurrenceConfirmCommand
+    public class OccurrenceConfirmCommand : IOccurrencePaymentFields
     {
         public int RecurringTransactionId { get; set; }
 

@@ -157,8 +157,8 @@ function getUndoResultText(
 }
 
 /**
- * Texto del botón del diálogo de confirmar: un gasto se paga y un ingreso se cobra.
+ * Se edita la transacción de una Confirmada.
  */
-export function getConfirmButtonLabel(isIncome: boolean): string {
-  return isIncome ? "Registrar cobro" : "Registrar pago";
+export function canEditTransaction(status: OccurrenceStatus): boolean {
+  return status === "Confirmed";
 }

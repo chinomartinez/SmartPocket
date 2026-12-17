@@ -24,6 +24,10 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
         /// confirmarla u omitirla la quita.
         /// </summary>
         public bool AutoConfirmFailed { get; set; }
+        /// <summary>
+        /// Fecha de pago de la transacción, en una Confirmada: precarga el diálogo de editarla.
+        /// </summary>
+        public DateOnly? PaymentDate { get; set; }
         public string Description { get; set; } = default!;
         /// <summary>
         /// Sale de la categoría.

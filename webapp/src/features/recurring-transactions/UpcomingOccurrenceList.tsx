@@ -13,6 +13,7 @@ import type { UpcomingOccurrenceDTO } from "@/api/services/recurring-transaction
 import type { ApiError } from "@/api/types";
 import {
   canConfirm,
+  canEditTransaction,
   canSkip,
   canUndo,
   getAutoConfirmSeal,
@@ -27,6 +28,7 @@ interface UpcomingOccurrenceListProps {
   isLoading: boolean;
   error: ApiError | null;
   onConfirm: (occurrence: UpcomingOccurrenceDTO) => void;
+  onEdit: (occurrence: UpcomingOccurrenceDTO) => void;
   onSkip: (occurrence: UpcomingOccurrenceDTO) => void;
   onUndo: (occurrence: UpcomingOccurrenceDTO) => void;
 }
@@ -37,6 +39,7 @@ export function UpcomingOccurrenceList({
   isLoading,
   error,
   onConfirm,
+  onEdit,
   onSkip,
   onUndo,
 }: UpcomingOccurrenceListProps) {
@@ -72,12 +75,12 @@ export function UpcomingOccurrenceList({
           <h2 id="overdue-title" className="text-sm font-semibold text-red-500">
             Vencidas ({overdue.length})
           </h2>
-          <OccurrenceRows occurrences={overdue} today={today} onConfirm={onConfirm} onSkip={onSkip} onUndo={onUndo} />
+          <OccurrenceRows occurrences={overdue} today={today} onConfirm={onConfirm} onEdit={onEdit} onSkip={onSkip} onUndo={onUndo} />
         </section>
       )}
 
       {upcoming.length > 0 ? (
-        <OccurrenceRows occurrences={upcoming} today={today} onConfirm={onConfirm} onSkip={onSkip} onUndo={onUndo} />
+        <OccurrenceRows occurrences={upcoming} today={today} onConfirm={onConfirm} onEdit={onEdit} onSkip={onSkip} onUndo={onUndo} />
       ) : (
         <div className="glass-card rounded-2xl p-12 text-center">
           <div className="mb-6 text-6xl">🗓️</div>
@@ -97,12 +100,14 @@ function OccurrenceRows({
   occurrences,
   today,
   onConfirm,
+  onEdit,
   onSkip,
   onUndo,
 }: {
   occurrences: UpcomingOccurrenceDTO[];
   today: string;
   onConfirm: (occurrence: UpcomingOccurrenceDTO) => void;
+  onEdit: (occurrence: UpcomingOccurrenceDTO) => void;
   onSkip: (occurrence: UpcomingOccurrenceDTO) => void;
   onUndo: (occurrence: UpcomingOccurrenceDTO) => void;
 }) {
@@ -179,6 +184,16 @@ function OccurrenceRows({
                     onClick={() => onSkip(occurrence)}
                   >
                     Omitir
+                  </Button>
+                )}
+                {canEditTransaction(occurrence.status) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onEdit(occurrence)}
+                  >
+                    Editar
                   </Button>
                 )}
                 {canConfirm(occurrence.status) && (

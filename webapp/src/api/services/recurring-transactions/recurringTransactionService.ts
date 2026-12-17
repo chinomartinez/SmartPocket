@@ -3,7 +3,7 @@
  * Servicio para gestión de reglas de transacciones recurrentes
  */
 import type {
-  OccurrenceConfirmCommand,
+  OccurrencePaymentCommand,
   RecurrencePatternRequest,
   RecurrencePreviewResponse,
   RecurringTransactionCreateCommand,
@@ -57,10 +57,24 @@ export const recurringTransactionService = {
   confirmOccurrence: async (
     recurringTransactionId: number,
     dueDate: string,
-    data: OccurrenceConfirmCommand,
+    data: OccurrencePaymentCommand,
   ) => {
     await spApiClient.post(
       `${BASE_PATH}/${recurringTransactionId}/occurrences/${dueDate}/confirm`,
+      data,
+    );
+  },
+
+  /**
+   * Editar la transacción de una Confirmada con el pago corregido. La copia de la plantilla no cambia
+   */
+  updateOccurrenceTransaction: async (
+    recurringTransactionId: number,
+    dueDate: string,
+    data: OccurrencePaymentCommand,
+  ) => {
+    await spApiClient.put(
+      `${BASE_PATH}/${recurringTransactionId}/occurrences/${dueDate}/transaction`,
       data,
     );
   },

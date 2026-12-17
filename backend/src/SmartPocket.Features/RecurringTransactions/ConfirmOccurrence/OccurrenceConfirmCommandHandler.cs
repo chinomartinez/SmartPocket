@@ -1,5 +1,4 @@
 using FluentValidation;
-using Microsoft.EntityFrameworkCore;
 using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Domain.Transactions;
 using SmartPocket.Features.Abstractions.Handlers;
@@ -47,13 +46,10 @@ namespace SmartPocket.Features.RecurringTransactions.ConfirmOccurrence
                 return DueDateError("Esta ocurrencia ya está confirmada.");
 
             // La categoría se cambia solo por una del mismo tipo que la de la copia (H26).
-            var categoryTypes = await _smartPocketContext.Query<Category>()
-                .Where(x => x.Id == command.CategoryId || x.Id == occurrence.CategoryId)
-                .ToDictionaryAsync(x => x.Id, x => x.IsIncome, cancellationToken);
+            var (isIncome, matchesCopy) = await _smartPocketContext.GetPaymentCategoryType(
+                occurrence.CategoryId, command.CategoryId, cancellationToken);
 
-            var isIncome = categoryTypes[command.CategoryId];
-
-            if (categoryTypes.TryGetValue(occurrence.CategoryId, out var copyIsIncome) && copyIsIncome != isIncome)
+            if (!matchesCopy)
             {
                 return new ErrorDetailList(new ErrorDetail("La categoría debe ser del mismo tipo (ingreso o gasto) que la de la regla.")
                 {

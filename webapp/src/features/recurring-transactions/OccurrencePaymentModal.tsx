@@ -1,6 +1,8 @@
 /**
- * Diálogo para confirmar una ocurrencia (Pendiente, Vencida, Omitida o, por adelantado, Programada),
- * precargado con la copia de la plantilla (H22, H31). Crea la transacción del pago real.
+ * Diálogo del pago de una ocurrencia (H31), en dos modos:
+ * - confirmar una Pendiente, Vencida, Omitida o, por adelantado, Programada: precargado con la copia
+ *   de la plantilla (H22), crea la transacción del pago real;
+ * - editar la transacción de una Confirmada: precargado con la transacción, la corrige (H25).
  */
 
 import { useMemo } from "react";
@@ -8,12 +10,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAccounts } from "@/api/services/accounts/useAccounts";
 import { useCategories } from "@/api/services/categories/useCategories";
-import { useConfirmOccurrence } from "@/api/services/recurring-transactions/useRecurringTransactions";
+import {
+  useConfirmOccurrence,
+  useUpdateOccurrenceTransaction,
+} from "@/api/services/recurring-transactions/useRecurringTransactions";
 import type { UpcomingOccurrenceDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { ApiError } from "@/api/types";
 import { useFormErrorHandler } from "@/hooks/useFormErrorHandler";
 import { ErrorAlert } from "@/components/ErrorAlert";
-import { IconBox } from "@/components/iconBoxes/IconBox";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,40 +36,31 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { formatDateOnlyLabel, todayDateOnly } from "@/utils/dateHelpers";
 import { getNumericInputChangeValue, getNumericInputValue } from "@/utils/numericInput";
+import { AccountSelect } from "./AccountSelect";
+import { CategorySelect } from "./CategorySelect";
 import { getCurrencyChangeWarning } from "./currencyChange";
-import { getConfirmButtonLabel } from "./occurrenceStatus";
+import { CurrencyChangeWarning } from "./CurrencyChangeWarning";
+import { LABEL_CLASS } from "./formStyles";
+import {
+  getOccurrencePaymentValues,
+  getPaymentSubmitLabel,
+  type OccurrencePaymentMode,
+} from "./occurrencePayment";
 import { occurrenceConfirmSchema, type OccurrenceConfirmFormValues } from "./occurrenceConfirmSchema";
 
-interface OccurrenceConfirmModalProps {
-  /** La ocurrencia a confirmar; null cierra el diálogo */
+interface OccurrencePaymentModalProps {
+  /** La ocurrencia a confirmar o editar; null cierra el diálogo */
   occurrence: UpcomingOccurrenceDTO | null;
+  mode: OccurrencePaymentMode;
   onClose: () => void;
 }
 
-const LABEL_CLASS = "text-[11px] font-semibold uppercase tracking-wider text-muted-foreground";
-
-function getInitialValues(occurrence: UpcomingOccurrenceDTO | null): OccurrenceConfirmFormValues {
-  return {
-    amount: occurrence?.amount ?? 0,
-    // La fecha de pago viene con hoy (H22)
-    paymentDate: todayDateOnly(),
-    accountId: occurrence?.account.id ?? 0,
-    categoryId: occurrence?.category.id ?? 0,
-    description: occurrence?.description ?? "",
-  };
-}
-
-export function OccurrenceConfirmModal({ occurrence, onClose }: OccurrenceConfirmModalProps) {
+export function OccurrencePaymentModal({ occurrence, mode, onClose }: OccurrencePaymentModalProps) {
   const confirmMutation = useConfirmOccurrence();
+  const updateMutation = useUpdateOccurrenceTransaction();
+  const mutation = mode === "edit" ? updateMutation : confirmMutation;
 
   const { data: accounts = [], isLoading: accountsLoading } = useAccounts();
 
@@ -75,7 +70,10 @@ export function OccurrenceConfirmModal({ occurrence, onClose }: OccurrenceConfir
 
   // Se calculan una vez por ocurrencia: si "hoy" cambiara entre renders, RHF reiniciaría el
   // formulario y se perdería lo cargado
-  const initialValues = useMemo(() => getInitialValues(occurrence), [occurrence]);
+  const initialValues = useMemo(
+    () => getOccurrencePaymentValues(occurrence, mode, todayDateOnly()),
+    [occurrence, mode],
+  );
 
   const form = useForm<OccurrenceConfirmFormValues>({
     resolver: zodResolver(occurrenceConfirmSchema),
@@ -85,7 +83,8 @@ export function OccurrenceConfirmModal({ occurrence, onClose }: OccurrenceConfir
   const amount = form.watch("amount");
   const accountId = form.watch("accountId");
 
-  // Aviso si la cuenta elegida tiene otra moneda que la planificada (H3)
+  // Aviso si la cuenta elegida tiene otra moneda que la de la ocurrencia (H3): al confirmar, la de
+  // la copia; al editar, la de la cuenta del pago
   const currencyChangeWarning = getCurrencyChangeWarning(
     amount,
     occurrence?.currency,
@@ -95,15 +94,15 @@ export function OccurrenceConfirmModal({ occurrence, onClose }: OccurrenceConfir
   const handleFormError = useFormErrorHandler(form);
 
   const handleClose = () => {
-    confirmMutation.reset();
-    form.reset(getInitialValues(null));
+    mutation.reset();
+    form.reset(getOccurrencePaymentValues(null, mode, todayDateOnly()));
     onClose();
   };
 
   const onSubmit = (data: OccurrenceConfirmFormValues) => {
     if (!occurrence) return;
 
-    confirmMutation.mutate(
+    mutation.mutate(
       {
         recurringTransactionId: occurrence.recurringTransactionId,
         dueDate: occurrence.dueDate,
@@ -116,8 +115,8 @@ export function OccurrenceConfirmModal({ occurrence, onClose }: OccurrenceConfir
     );
   };
 
-  const isSubmitting = confirmMutation.isPending;
-  const apiError = confirmMutation.error as ApiError | null;
+  const isSubmitting = mutation.isPending;
+  const apiError = mutation.error as ApiError | null;
 
   return (
     <Dialog open={occurrence !== null} onOpenChange={(isOpen) => !isOpen && handleClose()}>
@@ -179,39 +178,13 @@ export function OccurrenceConfirmModal({ occurrence, onClose }: OccurrenceConfir
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className={LABEL_CLASS}>Cuenta</FormLabel>
-                    <Select
-                      onValueChange={(value) => field.onChange(parseInt(value))}
-                      value={field.value === 0 ? "" : field.value.toString()}
+                    <AccountSelect
+                      accounts={accounts}
+                      value={field.value}
+                      onChange={field.onChange}
                       disabled={accountsLoading}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Selecciona una cuenta" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent position="popper" align="center">
-                        {accounts.map((account) => (
-                          <SelectItem key={account.id} value={account.id.toString()}>
-                            <div className="flex items-center gap-2">
-                              <IconBox
-                                icon={account.icon}
-                                size="xs"
-                                shape="rounded"
-                                backgroundOpacity={20}
-                              />
-                              <span>
-                                {account.name} ({account.currency.code})
-                              </span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {currencyChangeWarning && (
-                      <p role="status" className="text-xs text-amber-500">
-                        {currencyChangeWarning}
-                      </p>
-                    )}
+                    />
+                    <CurrencyChangeWarning warning={currencyChangeWarning} />
                     <FormMessage />
                   </FormItem>
                 )}
@@ -224,32 +197,12 @@ export function OccurrenceConfirmModal({ occurrence, onClose }: OccurrenceConfir
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className={LABEL_CLASS}>Categoría</FormLabel>
-                    <Select
-                      onValueChange={(value) => field.onChange(parseInt(value))}
-                      value={field.value === 0 ? "" : field.value.toString()}
+                    <CategorySelect
+                      categories={categories}
+                      value={field.value}
+                      onChange={field.onChange}
                       disabled={categoriesLoading}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Selecciona una categoría" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent position="popper" align="center">
-                        {categories.map((category) => (
-                          <SelectItem key={category.id} value={category.id.toString()}>
-                            <div className="flex items-center gap-2">
-                              <IconBox
-                                icon={category.icon}
-                                size="xs"
-                                shape="rounded"
-                                backgroundOpacity={20}
-                              />
-                              <span>{category.name}</span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    />
                     <FormMessage />
                   </FormItem>
                 )}
@@ -282,7 +235,7 @@ export function OccurrenceConfirmModal({ occurrence, onClose }: OccurrenceConfir
                 Cancelar
               </Button>
               <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto">
-                {isSubmitting ? "Guardando..." : getConfirmButtonLabel(isIncome)}
+                {isSubmitting ? "Guardando..." : getPaymentSubmitLabel(mode, isIncome)}
               </Button>
             </DialogFooter>
           </form>

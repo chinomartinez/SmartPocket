@@ -23,7 +23,7 @@ import { RuleHistory } from "./RuleHistory";
 import { useOccurrenceActions } from "./useOccurrenceActions";
 
 export function RecurringRuleDetailPage() {
-  const { id: idParam } = useParams();
+  const { id: idParam } = useParams<{ id: string }>();
   const id = Number(idParam);
 
   if (!Number.isInteger(id) || id <= 0) {

@@ -86,7 +86,10 @@ export function toRecurrencePatternRequest(
   };
 }
 
-function joinWithAnd(items: string[]): string {
+/**
+ * Une una lista en castellano: "1, 15 y 30".
+ */
+export function joinWithAnd(items: string[]): string {
   if (items.length <= 1) return items.join("");
   return `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
 }

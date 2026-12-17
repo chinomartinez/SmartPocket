@@ -51,17 +51,47 @@ namespace SmartPocket.Tests.TestData
         }
 
         /// <summary>
-        /// Confirma la ocurrencia a mano con un pago de 26000 hecho hoy, con la cuenta y la
-        /// categoría de la regla. Devuelve el id de la transacción.
+        /// Guarda las reglas tal como vienen y, como lo haría el job, los vencimientos que ya
+        /// llegaron a <paramref name="today"/>.
         /// </summary>
+        public static async Task AddRulesWithDueOccurrences(
+            IntegrationTestFixture fixture,
+            DateOnly today,
+            CancellationToken cancellationToken,
+            params RecurringTransaction[] rules)
+        {
+            var context = fixture.SmartPocketContext;
+
+            foreach (var rule in rules)
+                context.AddEntity(rule);
+
+            await context.SaveChangesAsync(cancellationToken);
+
+            var processor = new DueOccurrenceProcessor(context);
+
+            foreach (var rule in rules)
+                await processor.AddDueOccurrences(rule, today, cancellationToken);
+
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// Confirma la ocurrencia a mano, por defecto con un pago de 26000 hecho hoy, con la cuenta y
+        /// la categoría de la regla. Devuelve el id de la transacción.
+        /// </summary>
+        /// <param name="now">El momento de la confirmación; por defecto <see cref="RecurringTestData.Now"/>.</param>
         public static async Task<int> Confirm(
             IntegrationTestFixture fixture,
             RecurringTransaction rule,
             DateOnly dueDate,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            decimal amount = 26000,
+            DateOnly? paymentDate = null,
+            int? accountId = null,
+            DateTimeOffset? now = null)
         {
             var context = fixture.SmartPocketContext;
-            var userClock = TestUserClock.At(RecurringTestData.Now);
+            var userClock = TestUserClock.At(now ?? RecurringTestData.Now);
             var handler = new OccurrenceConfirmCommandHandler(
                 context,
                 new OccurrenceConfirmCommandValidator(context, userClock),
@@ -71,9 +101,9 @@ namespace SmartPocket.Tests.TestData
             {
                 RecurringTransactionId = rule.Id,
                 DueDate = dueDate,
-                Amount = 26000,
-                PaymentDate = RecurringTestData.Today,
-                AccountId = rule.AccountId,
+                Amount = amount,
+                PaymentDate = paymentDate ?? userClock.Today(),
+                AccountId = accountId ?? rule.AccountId,
                 CategoryId = rule.CategoryId,
                 Description = rule.Description,
             }, cancellationToken);
@@ -112,17 +142,19 @@ namespace SmartPocket.Tests.TestData
         /// <summary>
         /// Omite la ocurrencia.
         /// </summary>
+        /// <param name="now">El momento en que se omite; por defecto <see cref="RecurringTestData.Now"/>.</param>
         public static async Task Skip(
             IntegrationTestFixture fixture,
             RecurringTransaction rule,
             DateOnly dueDate,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            DateTimeOffset? now = null)
         {
             var context = fixture.SmartPocketContext;
             var handler = new OccurrenceSkipCommandHandler(
                 context,
                 new OccurrenceSkipCommandValidator(context),
-                TestUserClock.At(RecurringTestData.Now));
+                TestUserClock.At(now ?? RecurringTestData.Now));
 
             var errors = await handler.Skip(new OccurrenceSkipCommand
             {

@@ -44,6 +44,22 @@ const recurringTransaction: RecurringTransactionGetDTO = {
   category: { id: 2, name: "Alquiler", icon: { code: "home", colorHex: "#FFFFFF" } },
 };
 
+const occurrence: OccurrenceItemDTO = {
+  recurringTransactionId: 1,
+  dueDate: "2026-12-16",
+  status: "Scheduled",
+  confirmedBy: null,
+  autoConfirmFailed: false,
+  paymentDate: null,
+  description: "Alquiler",
+  isIncome: false,
+  amount: 150000,
+  currency: { code: "ARS", name: "Peso argentino", symbol: "$" },
+  account: { id: 1, name: "Caja", icon: { code: "wallet", colorHex: "#FFFFFF" } },
+  category: { id: 2, name: "Alquiler", icon: { code: "home", colorHex: "#FFFFFF" } },
+  disappearsOnUndo: false,
+};
+
 describe("recurringTransactionService", () => {
   it("getAll devuelve las reglas con su estado y su próxima ocurrencia", async () => {
     // Arrange
@@ -130,21 +146,6 @@ describe("recurringTransactionService", () => {
 
   it("getUpcoming pide Próximos hasta la fecha elegida con los filtros y devuelve las ocurrencias", async () => {
     // Arrange
-    const occurrence: OccurrenceItemDTO = {
-      recurringTransactionId: 1,
-      dueDate: "2026-12-16",
-      status: "Scheduled",
-      confirmedBy: null,
-      autoConfirmFailed: false,
-      paymentDate: null,
-      description: "Alquiler",
-      isIncome: false,
-      amount: 150000,
-      currency: { code: "ARS", name: "Peso argentino", symbol: "$" },
-      account: { id: 1, name: "Caja", icon: { code: "wallet", colorHex: "#FFFFFF" } },
-      category: { id: 2, name: "Alquiler", icon: { code: "home", colorHex: "#FFFFFF" } },
-      disappearsOnUndo: false,
-    };
     const response: ApiResponse<OccurrenceItemDTO[]> = {
       data: [occurrence],
       status: 200,
@@ -266,21 +267,7 @@ describe("recurringTransactionService", () => {
 
   it("getById pide el detalle de la regla y devuelve sus Vencidas, sus próximas fechas y sus pagos", async () => {
     // Arrange
-    const overdue: OccurrenceItemDTO = {
-      recurringTransactionId: 1,
-      dueDate: "2026-11-16",
-      status: "Pending",
-      confirmedBy: null,
-      autoConfirmFailed: false,
-      paymentDate: null,
-      description: "Alquiler",
-      isIncome: false,
-      amount: 150000,
-      currency: { code: "ARS", name: "Peso argentino", symbol: "$" },
-      account: { id: 1, name: "Caja", icon: { code: "wallet", colorHex: "#FFFFFF" } },
-      category: { id: 2, name: "Alquiler", icon: { code: "home", colorHex: "#FFFFFF" } },
-      disappearsOnUndo: false,
-    };
+    const overdue: OccurrenceItemDTO = { ...occurrence, dueDate: "2026-11-16", status: "Pending" };
     const detail: RecurringTransactionDetailDTO = {
       ...recurringTransaction,
       autoConfirm: true,
@@ -306,21 +293,7 @@ describe("recurringTransactionService", () => {
 
   it("getHistory pide el historial de la regla con el período elegido", async () => {
     // Arrange
-    const skipped: OccurrenceItemDTO = {
-      recurringTransactionId: 1,
-      dueDate: "2026-11-16",
-      status: "Skipped",
-      confirmedBy: null,
-      autoConfirmFailed: false,
-      paymentDate: null,
-      description: "Alquiler",
-      isIncome: false,
-      amount: 150000,
-      currency: { code: "ARS", name: "Peso argentino", symbol: "$" },
-      account: { id: 1, name: "Caja", icon: { code: "wallet", colorHex: "#FFFFFF" } },
-      category: { id: 2, name: "Alquiler", icon: { code: "home", colorHex: "#FFFFFF" } },
-      disappearsOnUndo: false,
-    };
+    const skipped: OccurrenceItemDTO = { ...occurrence, dueDate: "2026-11-16", status: "Skipped" };
     const response: ApiResponse<OccurrenceItemDTO[]> = {
       data: [skipped],
       status: 200,

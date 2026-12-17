@@ -13,7 +13,14 @@ namespace SmartPocket.Features.RecurringTransactions.History
                 .ExistById(context.Query<RecurringTransaction>())
                 .WithMessage("La regla no existe.");
 
+            RuleFor(x => x.From)
+                .NotEmpty()
+                .WithMessage("La fecha \"desde\" es obligatoria.");
+
             RuleFor(x => x.To)
+                .CascadeStop()
+                .NotEmpty()
+                .WithMessage("La fecha \"hasta\" es obligatoria.")
                 .GreaterThanOrEqualTo(x => x.From)
                 .WithMessage("La fecha \"hasta\" no puede ser anterior a la fecha \"desde\".");
         }

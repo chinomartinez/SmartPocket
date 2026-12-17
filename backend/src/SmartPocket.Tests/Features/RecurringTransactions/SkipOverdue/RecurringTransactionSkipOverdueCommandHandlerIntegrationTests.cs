@@ -1,10 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using SmartPocket.Domain;
 using SmartPocket.Domain.Accounts;
 using SmartPocket.Domain.RecurringTransactions;
-using SmartPocket.Domain.Transactions;
-using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
-using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Features.RecurringTransactions.SkipOverdue;
 using SmartPocket.Tests.Infrastructures;
 using SmartPocket.Tests.TestData;
@@ -38,8 +34,8 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOverdue
             var cancellationToken = TestContext.Current.CancellationToken;
 
             // Arrange
-            var account = await AddAccount("Cuenta omitir vencidas", cancellationToken);
-            var category = await AddCategory("Servicios omitir vencidas", cancellationToken);
+            var account = await RecurringTestData.AddAccount(_fixture, "Cuenta omitir vencidas", cancellationToken);
+            var category = await RecurringTestData.AddCategory(_fixture, "Servicios omitir vencidas", cancellationToken);
 
             // Días 16 y 21 desde el 10/08: hoy (21/11) también es vencimiento
             var rule = new RecurringTransaction(account.Id, category.Id, "Internet", 25000,
@@ -50,9 +46,8 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOverdue
                 new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 11, 1), DaysOfMonth: [5]),
                 new DateOnly(2026, 11, 1));
 
-            await AddRules(cancellationToken, rule, other);
-            await StoreDueOccurrences(cancellationToken, rule, other);
-            await Confirm(rule, new DateOnly(2026, 10, 16), account, category, cancellationToken);
+            await OccurrenceTestData.AddRulesWithDueOccurrences(_fixture, Today, cancellationToken, rule, other);
+            await ConfirmPaid(rule, new DateOnly(2026, 10, 16), rule.PlannedAmount, account, cancellationToken);
 
             var command = new RecurringTransactionSkipOverdueCommand { RecurringTransactionId = rule.Id };
 
@@ -97,16 +92,15 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOverdue
             var cancellationToken = TestContext.Current.CancellationToken;
 
             // Arrange: con confirmación automática, la Vencida se guardó tarde, con la marca
-            var account = await AddAccount("Cuenta marca", cancellationToken);
-            var category = await AddCategory("Servicios marca", cancellationToken);
+            var account = await RecurringTestData.AddAccount(_fixture, "Cuenta marca", cancellationToken);
+            var category = await RecurringTestData.AddCategory(_fixture, "Servicios marca", cancellationToken);
 
             var rule = new RecurringTransaction(account.Id, category.Id, "Netflix", 9000,
                 new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 11, 1), DaysOfMonth: [5]),
                 new DateOnly(2026, 11, 1),
                 autoConfirm: true);
 
-            await AddRules(cancellationToken, rule);
-            await StoreDueOccurrences(cancellationToken, rule);
+            await OccurrenceTestData.AddRulesWithDueOccurrences(_fixture, Today, cancellationToken, rule);
 
             var command = new RecurringTransactionSkipOverdueCommand { RecurringTransactionId = rule.Id };
 
@@ -140,75 +134,20 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOverdue
             Assert.Equal(nameof(RecurringTransactionSkipOverdueCommand.RecurringTransactionId), error.PropertyName);
         }
 
-        private async Task Confirm(
+        // Pago de una fecha pasada hecho ese día; uno por adelantado, hoy.
+        private Task<int> ConfirmPaid(
             RecurringTransaction rule,
             DateOnly dueDate,
+            decimal amount,
             Account account,
-            Category category,
             CancellationToken cancellationToken)
         {
-            var userClock = TestUserClock.At(Now);
-            var confirmHandler = new OccurrenceConfirmCommandHandler(
-                _fixture.SmartPocketContext,
-                new OccurrenceConfirmCommandValidator(_fixture.SmartPocketContext, userClock),
-                userClock);
-
-            var errors = await confirmHandler.Confirm(new OccurrenceConfirmCommand
-            {
-                RecurringTransactionId = rule.Id,
-                DueDate = dueDate,
-                Amount = rule.PlannedAmount,
-                PaymentDate = dueDate,
-                AccountId = account.Id,
-                CategoryId = category.Id,
-                Description = rule.Description,
-            }, cancellationToken);
-
-            Assert.True(errors.IsEmpty);
-        }
-
-        private async Task<Account> AddAccount(string name, CancellationToken cancellationToken)
-        {
-            var account = new Account(
-                name: name,
-                icon: new Icon("wallet", "#FFFFFF"),
-                currencyCode: "ARS",
-                initialBalance: 0,
-                includeInBalanceGlobal: true,
-                isPrincipal: false);
-
-            _fixture.SmartPocketContext.AddEntity(account);
-            await _fixture.SmartPocketContext.SaveChangesAsync(cancellationToken);
-
-            return account;
-        }
-
-        private async Task<Category> AddCategory(string name, CancellationToken cancellationToken)
-        {
-            var category = new Category(name, new Icon("home", "#FFFFFF"), isIncome: false);
-
-            _fixture.SmartPocketContext.AddEntity(category);
-            await _fixture.SmartPocketContext.SaveChangesAsync(cancellationToken);
-
-            return category;
-        }
-
-        private async Task StoreDueOccurrences(CancellationToken cancellationToken, params RecurringTransaction[] rules)
-        {
-            var processor = new DueOccurrenceProcessor(_fixture.SmartPocketContext);
-
-            foreach (var rule in rules)
-                await processor.AddDueOccurrences(rule, Today, cancellationToken);
-
-            await _fixture.SmartPocketContext.SaveChangesAsync(cancellationToken);
-        }
-
-        private async Task AddRules(CancellationToken cancellationToken, params RecurringTransaction[] rules)
-        {
-            foreach (var rule in rules)
-                _fixture.SmartPocketContext.AddEntity(rule);
-
-            await _fixture.SmartPocketContext.SaveChangesAsync(cancellationToken);
+            return OccurrenceTestData.Confirm(
+                _fixture, rule, dueDate, cancellationToken,
+                amount: amount,
+                paymentDate: dueDate < Today ? dueDate : Today,
+                accountId: account.Id,
+                now: Now);
         }
     }
 }

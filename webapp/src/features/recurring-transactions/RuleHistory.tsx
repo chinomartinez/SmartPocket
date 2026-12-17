@@ -4,6 +4,8 @@
  */
 
 import { useRecurringTransactionHistory } from "@/api/services/recurring-transactions/useRecurringTransactions";
+import type { OccurrenceItemDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
+import type { ApiError } from "@/api/types";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Input } from "@/components/ui/input";
 import {
@@ -70,17 +72,45 @@ export function RuleHistory({ ruleId, today, actions }: RuleHistoryProps) {
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="glass-card h-20 animate-pulse rounded-xl" />
-      ) : error ? (
-        <ErrorAlert error={error} />
-      ) : occurrences.length > 0 ? (
-        <OccurrenceRows occurrences={occurrences} today={today} actions={actions} />
-      ) : (
-        <p className="glass-card rounded-xl p-6 text-center text-sm text-text-quaternary">
-          No hay pagos ni omisiones en este período.
-        </p>
-      )}
+      <HistoryList
+        occurrences={occurrences}
+        today={today}
+        isLoading={isLoading}
+        error={error}
+        actions={actions}
+      />
     </section>
   );
+}
+
+function HistoryList({
+  occurrences,
+  today,
+  isLoading,
+  error,
+  actions,
+}: {
+  occurrences: OccurrenceItemDTO[];
+  today: string;
+  isLoading: boolean;
+  error: ApiError | null;
+  actions: OccurrenceActionHandlers;
+}) {
+  if (isLoading) {
+    return <div className="glass-card h-20 animate-pulse rounded-xl" />;
+  }
+
+  if (error) {
+    return <ErrorAlert error={error} />;
+  }
+
+  if (!occurrences.length) {
+    return (
+      <p className="glass-card rounded-xl p-6 text-center text-sm text-text-quaternary">
+        No hay pagos ni omisiones en este período.
+      </p>
+    );
+  }
+
+  return <OccurrenceRows occurrences={occurrences} today={today} actions={actions} />;
 }

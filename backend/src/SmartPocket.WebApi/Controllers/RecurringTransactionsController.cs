@@ -53,7 +53,7 @@ namespace SmartPocket.WebApi.Controllers
             [FromRoute] int id,
             CancellationToken cancellation)
         {
-            var result = await handler.Get(id, cancellation);
+            var result = await handler.TryGet(id, cancellation);
 
             return result is null ? NotFound($"Regla con ID {id} no encontrada.") : Ok(result);
         }

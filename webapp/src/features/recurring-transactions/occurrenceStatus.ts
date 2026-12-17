@@ -7,6 +7,7 @@ import type {
   OccurrenceItemDTO,
 } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import { compareDateOnly, formatDayMonthLabel } from "@/utils/dateHelpers";
+import { joinWithAnd } from "./recurrencePattern";
 
 interface OccurrenceBadge {
   label: string;
@@ -117,11 +118,6 @@ export function getSkipConfirmationText(occurrence: {
  * Cuántas fechas nombra, como mucho, la confirmación de "Omitir todas las vencidas".
  */
 const MAX_LISTED_OVERDUE = 5;
-
-function joinWithAnd(items: string[]): string {
-  if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
-}
 
 /**
  * Textos de la confirmación previa a "Omitir todas las vencidas". Nombra las fechas, salvo que sean

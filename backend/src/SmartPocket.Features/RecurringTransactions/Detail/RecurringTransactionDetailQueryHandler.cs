@@ -31,7 +31,7 @@ namespace SmartPocket.Features.RecurringTransactions.Detail
         }
 
         /// <returns>null si la regla no existe.</returns>
-        public async Task<RecurringTransactionDetailDTO?> Get(int id, CancellationToken cancellationToken)
+        public async Task<RecurringTransactionDetailDTO?> TryGet(int id, CancellationToken cancellationToken)
         {
             var today = _userClock.Today();
 

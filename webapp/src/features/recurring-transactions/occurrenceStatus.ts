@@ -89,6 +89,49 @@ export function getSkipConfirmationText(occurrence: {
 }
 
 /**
+ * Se deshace una Confirmada (pierde su pago) o una Omitida.
+ */
+export function canUndo(status: OccurrenceStatus): boolean {
+  return status === "Confirmed" || status === "Skipped";
+}
+
+/**
+ * Textos de la confirmación previa a deshacer: si se borra el pago o cobro, y en qué queda.
+ * Si el vencimiento ya llegó vuelve a Pendiente; si no, a Programada, o desaparece si la regla ya
+ * no genera esa fecha (C10).
+ */
+export function getUndoConfirmationText(
+  occurrence: {
+    status: OccurrenceStatus;
+    dueDate: string;
+    isIncome: boolean;
+    disappearsOnUndo: boolean;
+  },
+  today: string,
+): { title: string; description: string } {
+  const dayAndMonth = formatDateOnlyLabel(occurrence.dueDate, { day: "2-digit", month: "2-digit" });
+
+  const deletedPayment =
+    occurrence.status === "Confirmed"
+      ? `Se eliminará el ${occurrence.isIncome ? "cobro" : "pago"} registrado y el saldo de la cuenta vuelve a como estaba.`
+      : null;
+
+  return {
+    title: `¿Deshacer el vencimiento del ${dayAndMonth}?`,
+    description: [deletedPayment, getUndoResultText(occurrence, today)].filter(Boolean).join(" "),
+  };
+}
+
+function getUndoResultText(
+  occurrence: { dueDate: string; disappearsOnUndo: boolean },
+  today: string,
+): string {
+  if (compareDateOnly(occurrence.dueDate, today) <= 0) return "Vuelve a quedar pendiente.";
+  if (occurrence.disappearsOnUndo) return "Esta fecha ya no está en la regla; al deshacer, desaparece.";
+  return "Vuelve a quedar programada.";
+}
+
+/**
  * Texto del botón del diálogo de confirmar: un gasto se paga y un ingreso se cobra.
  */
 export function getConfirmButtonLabel(isIncome: boolean): string {

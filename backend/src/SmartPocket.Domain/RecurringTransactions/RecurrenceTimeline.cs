@@ -3,7 +3,15 @@ namespace SmartPocket.Domain.RecurringTransactions
     /// <summary>
     /// Ocurrencia de la línea de tiempo de una regla, con su estado.
     /// </summary>
-    public sealed record TimelineOccurrence(DateOnly DueDate, OccurrenceStatus Status);
+    public sealed record TimelineOccurrence(DateOnly DueDate, OccurrenceStatus Status)
+    {
+        /// <summary>
+        /// Una guardada que cae en una fecha del calendario actual. Se calcula desde hoy: las
+        /// anteriores a hoy quedan en false. Una guardada de hoy en adelante que no está en el
+        /// calendario es lo que la regla ya no genera (C10).
+        /// </summary>
+        public bool IsInCalendar { get; init; }
+    }
 
     /// <summary>
     /// Línea de tiempo de una regla: combina el calendario con las ocurrencias guardadas.
@@ -43,11 +51,11 @@ namespace SmartPocket.Domain.RecurringTransactions
             foreach (var date in calendar.SkipWhile(date => date < today))
             {
                 while (index < stored.Count && stored[index].DueDate < date)
-                    yield return stored[index++];
+                    yield return stored[index++] with { IsInCalendar = false };
 
                 if (index < stored.Count && stored[index].DueDate == date)
                 {
-                    yield return stored[index++];
+                    yield return stored[index++] with { IsInCalendar = true };
                     continue;
                 }
 
@@ -55,7 +63,7 @@ namespace SmartPocket.Domain.RecurringTransactions
             }
 
             while (index < stored.Count)
-                yield return stored[index++];
+                yield return stored[index++] with { IsInCalendar = false };
         }
     }
 }

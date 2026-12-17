@@ -7,12 +7,13 @@ import { useAccounts } from "@/api/services/accounts/useAccounts";
 import { useCategories } from "@/api/services/categories/useCategories";
 import {
   useSkipOccurrence,
+  useUndoOccurrence,
   useUpcomingOccurrences,
 } from "@/api/services/recurring-transactions/useRecurringTransactions";
 import { ConfirmActionDialog } from "@/components/ConfirmActionDialog";
 import type { UpcomingOccurrenceDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import { OccurrenceConfirmModal } from "./OccurrenceConfirmModal";
-import { getSkipConfirmationText } from "./occurrenceStatus";
+import { getSkipConfirmationText, getUndoConfirmationText } from "./occurrenceStatus";
 import { UpcomingFilters } from "./UpcomingFilters";
 import { UpcomingOccurrenceList } from "./UpcomingOccurrenceList";
 import { useUpcomingFilters } from "./useUpcomingFilters";
@@ -46,6 +47,23 @@ export function UpcomingTab() {
     );
   };
 
+  // Ocurrencia que se está por deshacer; null con la confirmación cerrada
+  const [undoing, setUndoing] = useState<UpcomingOccurrenceDTO | null>(null);
+  const undoMutation = useUndoOccurrence();
+  const undoText = undoing ? getUndoConfirmationText(undoing, today) : null;
+
+  const handleConfirmUndo = () => {
+    if (!undoing) return;
+
+    undoMutation.mutate(
+      {
+        recurringTransactionId: undoing.recurringTransactionId,
+        dueDate: undoing.dueDate,
+      },
+      { onSuccess: () => setUndoing(null) },
+    );
+  };
+
   return (
     <>
       <UpcomingFilters
@@ -62,6 +80,7 @@ export function UpcomingTab() {
         error={error}
         onConfirm={setConfirming}
         onSkip={setSkipping}
+        onUndo={setUndoing}
       />
       <OccurrenceConfirmModal occurrence={confirming} onClose={() => setConfirming(null)} />
       <ConfirmActionDialog
@@ -74,6 +93,17 @@ export function UpcomingTab() {
         description={skipText?.description ?? ""}
         confirmLabel="Omitir"
         isPending={skipMutation.isPending}
+      />
+      <ConfirmActionDialog
+        open={undoing !== null}
+        onOpenChange={(open) => {
+          if (!open) setUndoing(null);
+        }}
+        onConfirm={handleConfirmUndo}
+        title={undoText?.title ?? ""}
+        description={undoText?.description ?? ""}
+        confirmLabel="Deshacer"
+        isPending={undoMutation.isPending}
       />
     </>
   );

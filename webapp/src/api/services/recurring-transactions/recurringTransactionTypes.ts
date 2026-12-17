@@ -97,6 +97,8 @@ export interface UpcomingOccurrenceDTO {
   currency: CurrencyItemDTO;
   account: RecurringTransactionAccountDTO;
   category: RecurringTransactionCategoryDTO;
+  /** Confirmada u Omitida por adelantado que la regla ya no genera: al deshacerla, desaparece (C10) */
+  disappearsOnUndo: boolean;
 }
 
 // ============================================================================

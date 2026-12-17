@@ -3,7 +3,13 @@
  * Custom hooks para transacciones recurrentes con TanStack Query
  */
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { recurringTransactionService } from "@/api/services/recurring-transactions/recurringTransactionService";
 import { accountKeys } from "@/api/services/accounts/useAccounts";
 import { dashboardKeys } from "@/api/services/dashboard/useDashboard";
@@ -34,6 +40,17 @@ export const recurringTransactionKeys = {
 // ============================================================================
 // Queries
 // ============================================================================
+
+/**
+ * Lo que invalida una mutación que crea, cambia o borra transacciones: también saldos,
+ * Transacciones y el dashboard.
+ */
+function invalidateAfterTransactionChange(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: recurringTransactionKeys.all });
+  queryClient.invalidateQueries({ queryKey: transactionKeys.all });
+  queryClient.invalidateQueries({ queryKey: accountKeys.all });
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+}
 
 /**
  * Hook para obtener las reglas con su próximo vencimiento
@@ -107,10 +124,7 @@ export function useConfirmOccurrence() {
       data: OccurrenceConfirmCommand;
     }) => recurringTransactionService.confirmOccurrence(recurringTransactionId, dueDate, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: recurringTransactionKeys.all });
-      queryClient.invalidateQueries({ queryKey: transactionKeys.all });
-      queryClient.invalidateQueries({ queryKey: accountKeys.all });
-      queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      invalidateAfterTransactionChange(queryClient);
     },
   });
 }
@@ -132,10 +146,28 @@ export function useSkipOccurrence() {
       dueDate: string;
     }) => recurringTransactionService.skipOccurrence(recurringTransactionId, dueDate),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: recurringTransactionKeys.all });
-      queryClient.invalidateQueries({ queryKey: transactionKeys.all });
-      queryClient.invalidateQueries({ queryKey: accountKeys.all });
-      queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      invalidateAfterTransactionChange(queryClient);
+    },
+  });
+}
+
+/**
+ * Deshacer una Confirmada u Omitida. Invalida siempre las cuatro cachés: deshacer una Confirmada
+ * borra su transacción y cambia saldos.
+ */
+export function useUndoOccurrence() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      recurringTransactionId,
+      dueDate,
+    }: {
+      recurringTransactionId: number;
+      dueDate: string;
+    }) => recurringTransactionService.undoOccurrence(recurringTransactionId, dueDate),
+    onSuccess: () => {
+      invalidateAfterTransactionChange(queryClient);
     },
   });
 }

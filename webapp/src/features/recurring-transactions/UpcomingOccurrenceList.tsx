@@ -11,7 +11,7 @@ import { formatSignedCurrency } from "@/utils/formatters";
 import { cn } from "@/utils/utils";
 import type { UpcomingOccurrenceDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { ApiError } from "@/api/types";
-import { canConfirm, canSkip, getOccurrenceBadge, splitOverdue } from "./occurrenceStatus";
+import { canConfirm, canSkip, canUndo, getOccurrenceBadge, splitOverdue } from "./occurrenceStatus";
 import { formatDaysUntil } from "./upcomingPeriod";
 
 interface UpcomingOccurrenceListProps {
@@ -21,6 +21,7 @@ interface UpcomingOccurrenceListProps {
   error: ApiError | null;
   onConfirm: (occurrence: UpcomingOccurrenceDTO) => void;
   onSkip: (occurrence: UpcomingOccurrenceDTO) => void;
+  onUndo: (occurrence: UpcomingOccurrenceDTO) => void;
 }
 
 export function UpcomingOccurrenceList({
@@ -30,6 +31,7 @@ export function UpcomingOccurrenceList({
   error,
   onConfirm,
   onSkip,
+  onUndo,
 }: UpcomingOccurrenceListProps) {
   if (isLoading) {
     return (
@@ -63,12 +65,12 @@ export function UpcomingOccurrenceList({
           <h2 id="overdue-title" className="text-sm font-semibold text-red-500">
             Vencidas ({overdue.length})
           </h2>
-          <OccurrenceRows occurrences={overdue} today={today} onConfirm={onConfirm} onSkip={onSkip} />
+          <OccurrenceRows occurrences={overdue} today={today} onConfirm={onConfirm} onSkip={onSkip} onUndo={onUndo} />
         </section>
       )}
 
       {upcoming.length > 0 ? (
-        <OccurrenceRows occurrences={upcoming} today={today} onConfirm={onConfirm} onSkip={onSkip} />
+        <OccurrenceRows occurrences={upcoming} today={today} onConfirm={onConfirm} onSkip={onSkip} onUndo={onUndo} />
       ) : (
         <div className="glass-card rounded-2xl p-12 text-center">
           <div className="mb-6 text-6xl">🗓️</div>
@@ -89,11 +91,13 @@ function OccurrenceRows({
   today,
   onConfirm,
   onSkip,
+  onUndo,
 }: {
   occurrences: UpcomingOccurrenceDTO[];
   today: string;
   onConfirm: (occurrence: UpcomingOccurrenceDTO) => void;
   onSkip: (occurrence: UpcomingOccurrenceDTO) => void;
+  onUndo: (occurrence: UpcomingOccurrenceDTO) => void;
 }) {
   return (
     <ul className="space-y-3">
@@ -144,6 +148,16 @@ function OccurrenceRows({
                 {formatDateOnlyLabel(occurrence.dueDate)} · {formatDaysUntil(occurrence.dueDate, today)}
               </p>
               <div className="mt-2 flex justify-end gap-2">
+                {canUndo(occurrence.status) && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onUndo(occurrence)}
+                  >
+                    Deshacer
+                  </Button>
+                )}
                 {canSkip(occurrence.status) && (
                   <Button
                     type="button"

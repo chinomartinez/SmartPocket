@@ -1,21 +1,14 @@
-using Microsoft.EntityFrameworkCore;
-using SmartPocket.Domain;
-using SmartPocket.Domain.Accounts;
 using SmartPocket.Domain.RecurringTransactions;
-using SmartPocket.Domain.Transactions;
-using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
-using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Features.RecurringTransactions.SkipOccurrence;
 using SmartPocket.Tests.Infrastructures;
+using SmartPocket.Tests.TestData;
 
 namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOccurrence
 {
     [IntegrationTest]
     public class OccurrenceSkipCommandHandlerIntegrationTests : IClassFixture<IntegrationTestFixture>
     {
-        // Hoy: jueves 2026-12-10 en Buenos Aires
-        private static readonly DateTimeOffset Now = new(2026, 12, 10, 15, 0, 0, TimeSpan.Zero);
-        private static readonly DateOnly Today = new(2026, 12, 10);
+        private static readonly DateOnly Today = RecurringTestData.Today;
 
         private readonly IntegrationTestFixture _fixture;
         private readonly OccurrenceSkipCommandHandler _handler;
@@ -24,11 +17,10 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOccurrence
         {
             _fixture = fixture;
 
-            var userClock = TestUserClock.At(Now);
             _handler = new OccurrenceSkipCommandHandler(
                 fixture.SmartPocketContext,
                 new OccurrenceSkipCommandValidator(fixture.SmartPocketContext),
-                userClock);
+                TestUserClock.At(RecurringTestData.Now));
         }
 
         [Fact]
@@ -37,7 +29,8 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOccurrence
             var cancellationToken = TestContext.Current.CancellationToken;
 
             // Arrange: mensual día 10, ya guardada como Pendiente
-            var (rule, _, _) = await AddRuleWithStoredOccurrences(
+            var rule = await OccurrenceTestData.AddRule(
+                _fixture,
                 "Alquiler",
                 new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 12, 1), DaysOfMonth: [10]),
                 cancellationToken);
@@ -48,7 +41,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOccurrence
             // Assert
             Assert.True(result.IsEmpty);
 
-            var occurrence = Assert.Single(await GetOccurrences(rule.Id, cancellationToken));
+            var occurrence = Assert.Single(await OccurrenceTestData.GetOccurrences(_fixture, rule.Id, cancellationToken));
             Assert.Equal(OccurrenceStatus.Skipped, occurrence.Status);
             Assert.Null(occurrence.TransactionId);
             Assert.Null(occurrence.ConfirmedBy);
@@ -62,7 +55,8 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOccurrence
             var cancellationToken = TestContext.Current.CancellationToken;
 
             // Arrange: mensual día 16; todavía no venció, así que no hay nada guardado
-            var (rule, account, category) = await AddRuleWithStoredOccurrences(
+            var rule = await OccurrenceTestData.AddRule(
+                _fixture,
                 "Internet",
                 new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 12, 1), DaysOfMonth: [16]),
                 cancellationToken);
@@ -73,14 +67,14 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOccurrence
             // Assert
             Assert.True(result.IsEmpty);
 
-            var occurrence = Assert.Single(await GetOccurrences(rule.Id, cancellationToken));
+            var occurrence = Assert.Single(await OccurrenceTestData.GetOccurrences(_fixture, rule.Id, cancellationToken));
             Assert.Equal(new DateOnly(2027, 1, 16), occurrence.DueDate);
             Assert.Equal(OccurrenceStatus.Skipped, occurrence.Status);
             Assert.Null(occurrence.TransactionId);
             Assert.Equal("Internet", occurrence.Description);
             Assert.Equal(25000, occurrence.PlannedAmount);
-            Assert.Equal(account.Id, occurrence.AccountId);
-            Assert.Equal(category.Id, occurrence.CategoryId);
+            Assert.Equal(rule.AccountId, occurrence.AccountId);
+            Assert.Equal(rule.CategoryId, occurrence.CategoryId);
         }
 
         [Fact]
@@ -89,13 +83,13 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOccurrence
             var cancellationToken = TestContext.Current.CancellationToken;
 
             // Arrange: vence hoy y ya está confirmada a mano (C5)
-            var (rule, account, category) = await AddRuleWithStoredOccurrences(
+            var rule = await OccurrenceTestData.AddRule(
+                _fixture,
                 "Seguro",
                 new RecurrencePattern(RecurrenceFrequency.Once, Today),
                 cancellationToken);
 
-            await ConfirmOccurrence(rule, account, category, Today, cancellationToken);
-            var transactionId = Assert.Single(await GetOccurrences(rule.Id, cancellationToken)).TransactionId!.Value;
+            var transactionId = await OccurrenceTestData.Confirm(_fixture, rule, Today, cancellationToken);
 
             // Act
             var result = await _handler.Skip(Command(rule, Today), cancellationToken);
@@ -103,13 +97,13 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOccurrence
             // Assert
             Assert.True(result.IsEmpty);
 
-            var occurrence = Assert.Single(await GetOccurrences(rule.Id, cancellationToken));
+            var occurrence = Assert.Single(await OccurrenceTestData.GetOccurrences(_fixture, rule.Id, cancellationToken));
             Assert.Equal(OccurrenceStatus.Skipped, occurrence.Status);
             Assert.Null(occurrence.TransactionId);
             Assert.Null(occurrence.ConfirmedBy);
 
             // Soft delete: el pago deja de contar para el saldo
-            var transaction = await FindTransactionIncludingDeleted(transactionId, cancellationToken);
+            var transaction = await OccurrenceTestData.FindTransactionIncludingDeleted(_fixture, transactionId, cancellationToken);
             Assert.NotNull(transaction);
             Assert.True(transaction.IsDeleted);
         }
@@ -120,7 +114,8 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOccurrence
             var cancellationToken = TestContext.Current.CancellationToken;
 
             // Arrange: diaria desde el 08/12; el 08, 09 y 10 están guardadas como Pendientes
-            var (rule, _, _) = await AddRuleWithStoredOccurrences(
+            var rule = await OccurrenceTestData.AddRule(
+                _fixture,
                 "Diario",
                 new RecurrencePattern(RecurrenceFrequency.Daily, new DateOnly(2026, 12, 8)),
                 cancellationToken);
@@ -136,7 +131,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOccurrence
                     (new DateOnly(2026, 12, 9), OccurrenceStatus.Pending),
                     (Today, OccurrenceStatus.Pending),
                 ],
-                (await GetOccurrences(rule.Id, cancellationToken)).Select(x => (x.DueDate, x.Status)));
+                (await OccurrenceTestData.GetOccurrences(_fixture, rule.Id, cancellationToken)).Select(x => (x.DueDate, x.Status)));
         }
 
         [Theory]
@@ -152,7 +147,8 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOccurrence
 
             // Arrange: mensual día 10, "Comienza el" 01/11 pero genera desde el 01/12:
             // el 10/11 es del hueco y no está guardado; el 10/12 está Pendiente
-            var (rule, _, _) = await AddRuleWithStoredOccurrences(
+            var rule = await OccurrenceTestData.AddRule(
+                _fixture,
                 $"Inválida {scenario}",
                 new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 11, 1), DaysOfMonth: [10]),
                 cancellationToken,
@@ -180,7 +176,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOccurrence
             var error = Assert.Single(result);
             Assert.Equal(expectedProperty, error.PropertyName);
 
-            var occurrence = Assert.Single(await GetOccurrences(rule.Id, cancellationToken));
+            var occurrence = Assert.Single(await OccurrenceTestData.GetOccurrences(_fixture, rule.Id, cancellationToken));
             Assert.Equal((Today, expectedStatus), (occurrence.DueDate, occurrence.Status));
         }
 
@@ -191,80 +187,6 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOccurrence
                 RecurringTransactionId = rule.Id,
                 DueDate = dueDate,
             };
-        }
-
-        private async Task<(RecurringTransaction Rule, Account Account, Category Category)> AddRuleWithStoredOccurrences(
-            string description,
-            RecurrencePattern pattern,
-            CancellationToken cancellationToken,
-            DateOnly? generatesFrom = null,
-            bool storeDueOccurrences = true)
-        {
-            var account = await RecurringTestData.AddAccount(_fixture, $"Cuenta {description}", cancellationToken);
-            var category = await RecurringTestData.AddCategory(_fixture, $"Categoría {description}", cancellationToken);
-
-            var rule = new RecurringTransaction(
-                account.Id, category.Id, description, 25000, pattern, generatesFrom ?? pattern.StartDate);
-
-            _fixture.SmartPocketContext.AddEntity(rule);
-            await _fixture.SmartPocketContext.SaveChangesAsync(cancellationToken);
-
-            if (storeDueOccurrences)
-            {
-                await new DueOccurrenceProcessor(_fixture.SmartPocketContext)
-                    .AddDueOccurrences(rule, Today, cancellationToken);
-                await _fixture.SmartPocketContext.SaveChangesAsync(cancellationToken);
-            }
-
-            return (rule, account, category);
-        }
-
-        private async Task ConfirmOccurrence(
-            RecurringTransaction rule,
-            Account account,
-            Category category,
-            DateOnly dueDate,
-            CancellationToken cancellationToken)
-        {
-            var userClock = TestUserClock.At(Now);
-            var confirmHandler = new OccurrenceConfirmCommandHandler(
-                _fixture.SmartPocketContext,
-                new OccurrenceConfirmCommandValidator(_fixture.SmartPocketContext, userClock),
-                userClock);
-
-            var errors = await confirmHandler.Confirm(new OccurrenceConfirmCommand
-            {
-                RecurringTransactionId = rule.Id,
-                DueDate = dueDate,
-                Amount = 26000,
-                PaymentDate = Today,
-                AccountId = account.Id,
-                CategoryId = category.Id,
-                Description = rule.Description,
-            }, cancellationToken);
-
-            Assert.True(errors.IsEmpty);
-        }
-
-        private async Task<List<RecurringTransactionOccurrence>> GetOccurrences(
-            int ruleId,
-            CancellationToken cancellationToken)
-        {
-            _fixture.SmartPocketContext.DiscardAllChanges();
-
-            return await _fixture.SmartPocketContext.Query<RecurringTransactionOccurrence>()
-                .AsNoTracking()
-                .Where(x => x.RecurringTransactionId == ruleId)
-                .OrderBy(x => x.DueDate)
-                .ToListAsync(cancellationToken);
-        }
-
-        private async Task<Transaction?> FindTransactionIncludingDeleted(int transactionId, CancellationToken cancellationToken)
-        {
-            return await _fixture.SmartPocketContext.Query<Transaction>()
-                .IgnoreQueryFilters()
-                .AsNoTracking()
-                .SingleOrDefaultAsync(x => x.Id == transactionId, cancellationToken);
         }
     }
 }

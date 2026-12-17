@@ -4,8 +4,10 @@ using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Domain.Transactions;
 using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
 using SmartPocket.Features.RecurringTransactions.Shared;
+using SmartPocket.Features.RecurringTransactions.SkipOccurrence;
 using SmartPocket.Features.RecurringTransactions.Upcoming;
 using SmartPocket.Tests.Infrastructures;
+using SmartPocket.Tests.TestData;
 
 namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
 {
@@ -269,6 +271,49 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
                     (new DateOnly(2026, 12, 25), OccurrenceStatus.Scheduled, "Cine", 12000m, "ARS", pesos.Id, leisure.Id),
                 ],
                 result.Value.Select(x => (x.DueDate, x.Status, x.Description, x.Amount, x.Currency.Code, x.Account.Id, x.Category.Id)));
+        }
+
+        [Fact]
+        public async Task GetUpcoming_WithASkippedInAdvanceTheRuleNoLongerHas_MarksThatItDisappearsOnUndo()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: mensual día 25; el 25/11 y el 25/12 se omitieron por adelantado y después la
+            // regla termina el 30/11, así que ya no genera el 25/12, pero lo guardado se conserva (C10)
+            var account = await AddAccount("Cuenta diario", cancellationToken);
+            var category = await AddCategory("Diarios", isIncome: false, cancellationToken);
+
+            var rule = new RecurringTransaction(account.Id, category.Id, "Diario del domingo", 8000,
+                new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 11, 1), DaysOfMonth: [25]), Today);
+            await AddRules(cancellationToken, rule);
+
+            var skipHandler = new OccurrenceSkipCommandHandler(
+                _fixture.SmartPocketContext,
+                new OccurrenceSkipCommandValidator(_fixture.SmartPocketContext),
+                TestUserClock.At(Now));
+
+            foreach (var dueDate in new[] { new DateOnly(2026, 11, 25), new DateOnly(2026, 12, 25) })
+            {
+                await skipHandler.Skip(
+                    new OccurrenceSkipCommand { RecurringTransactionId = rule.Id, DueDate = dueDate },
+                    cancellationToken);
+            }
+
+            await OccurrenceTestData.SetEndDate(_fixture, rule.Id, new DateOnly(2026, 11, 30), cancellationToken);
+
+            var request = new RecurringTransactionUpcomingRequest { To = new DateOnly(2026, 12, 31), Search = "diario del domingo" };
+
+            // Act
+            var result = await _handler.GetUpcoming(request, cancellationToken);
+
+            // Assert: el 25/12 sigue en su fecha, pero al deshacerlo desaparece
+            Assert.True(result.IsSuccess);
+            Assert.Equal(
+                [
+                    (new DateOnly(2026, 11, 25), OccurrenceStatus.Skipped, false),
+                    (new DateOnly(2026, 12, 25), OccurrenceStatus.Skipped, true),
+                ],
+                result.Value.Select(x => (x.DueDate, x.Status, x.DisappearsOnUndo)));
         }
 
         [Fact]

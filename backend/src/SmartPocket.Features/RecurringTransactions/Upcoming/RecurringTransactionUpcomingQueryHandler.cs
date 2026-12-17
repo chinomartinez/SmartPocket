@@ -136,6 +136,7 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                         .Select(occurrence => ToItem(
                             rule.Id,
                             occurrence,
+                            today,
                             rowByDate.GetValueOrDefault(occurrence.DueDate, rule.Template)));
                 })
                 .Where(item => Matches(item, request))
@@ -165,6 +166,7 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
         private static RecurringTransactionUpcomingItemDTO ToItem(
             int ruleId,
             TimelineOccurrence occurrence,
+            DateOnly today,
             RowData row)
         {
             return new RecurringTransactionUpcomingItemDTO
@@ -172,6 +174,9 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                 RecurringTransactionId = ruleId,
                 DueDate = occurrence.DueDate,
                 Status = occurrence.Status,
+                DisappearsOnUndo = occurrence.Status is OccurrenceStatus.Confirmed or OccurrenceStatus.Skipped
+                    && occurrence.DueDate > today
+                    && !occurrence.IsInCalendar,
                 Description = row.Description,
                 IsIncome = row.IsIncome,
                 Amount = row.Amount,

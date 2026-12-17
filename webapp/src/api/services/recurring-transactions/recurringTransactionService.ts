@@ -73,6 +73,14 @@ export const recurringTransactionService = {
   },
 
   /**
+   * Deshacer una Confirmada (borra su transacción) u Omitida: vuelve a Pendiente si ya venció,
+   * o a Programada si no, o desaparece si la regla ya no genera esa fecha
+   */
+  undoOccurrence: async (recurringTransactionId: number, dueDate: string) => {
+    await spApiClient.post(`${BASE_PATH}/${recurringTransactionId}/occurrences/${dueDate}/undo`);
+  },
+
+  /**
    * Calcular el primer vencimiento y los siguientes de un patrón sin persistir
    */
   preview: async (data: RecurrencePatternRequest) => {

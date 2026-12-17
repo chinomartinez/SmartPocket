@@ -1,6 +1,6 @@
 # Observaciones pendientes
 
-Observaciones que salieron al implementar el ticket 04 (Confirmar una ocurrencia), en la rama `ticket-4`, el 14/12/2026. Se revisaron el 15/12/2026: cada punto dice al final dónde quedó. El punto 9 salió del ticket 05 (Omitir), en la rama `ticket-5`, el 15/12/2026.
+Observaciones que salieron al implementar el ticket 04 (Confirmar una ocurrencia), en la rama `ticket-4`, el 14/12/2026. Se revisaron el 15/12/2026: cada punto dice al final dónde quedó. El punto 9 salió del ticket 05 (Omitir), en la rama `ticket-5`, el 15/12/2026, y el 10 del ticket 06 (Deshacer), en la rama `ticket-06`, el 16/12/2026.
 
 Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opciones, una recomendación, qué toca y su estado:
 
@@ -137,9 +137,28 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Estado.** Para discutir: es un caso raro, no bloquea la entrega. Se evalúa después de unir `recurringTransactions` a `main`.
 
+## 10. Deshacer algo resuelto por adelantado que la regla ya no tiene
+
+**Qué pasa.** Lo resuelto por adelantado se conserva aunque después la regla se cancele, termine antes o cambie de patrón (C10). Si se deshace, desaparece, con el aviso "Esta fecha ya no está en la regla; al deshacer, desaparece." Si era un pago, se borra. No hay otra salida: no puede quedar Pendiente, porque su fecha todavía no llegó, ni Programada, porque la regla ya no tiene esa fecha.
+
+**Ejemplo.** "Internet", todos los meses el 16. El 16/12 se paga el de diciembre y, ese día o unos días después, también el del 16/01 por adelantado. Después se cancela la regla o se la hace terminar el 31/12. El pago del 16/01 sigue en su fecha. Si se deshace, el 16/01 desaparece y se borra el pago.
+
+**Dónde.** `SmartPocket.Features/RecurringTransactions/UndoOccurrence/OccurrenceUndoCommandHandler.cs`, el campo `DisappearsOnUndo` de Próximos y `getUndoConfirmationText` en `webapp/src/features/recurring-transactions/occurrenceStatus.ts`.
+
+**De dónde salió.** La implementación del ticket 06. Se revisó con el usuario el 16/12/2026: lo hecho está bien, y el aviso alcanza.
+
+**Opciones, además del aviso.**
+- Preguntar si se quiere conservar la transacción: en ese caso, pasa a ser manual, como al eliminar una regla conservando los pagos (H27).
+- Marcar esas ocurrencias como una excepción (por ejemplo, un `IsException`): una fecha que debe seguir valiendo aunque la regla ya terminó o se canceló.
+
+**Toca.** Deshacer, en el backend y en Próximos.
+
+**Estado.** Mejora: solo para tener en cuenta. No cambia lo hecho en el ticket 06.
+
 ## Dónde quedó cada punto
 
 - En los tickets de recurrentes: el 8 (ticket 08), el 6 (ticket 11), el 4 (ticket 13) y el 7 en lo mínimo (ticket 14).
 - En las skills del backend: el 5.
 - Después de unir recurrentes a `main`, en la "Deuda conocida" de `docs/planning/roadmap.md`: el 1 y el 3 (una feature nueva), el 2 y el resto del 7.
 - Para evaluar después de unir recurrentes a `main`: el 9.
+- Solo para tener en cuenta: el 10.

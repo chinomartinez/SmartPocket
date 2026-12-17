@@ -97,17 +97,39 @@ namespace SmartPocket.Domain.RecurringTransactions
 
         /// <summary>
         /// La omite: no se pagó ni se cobró. Sin motivo (C6). La copia de la plantilla no cambia.
-        /// Una Confirmada suelta su transacción, que quien llama elimina (C5).
+        /// Una Confirmada suelta su transacción: devuelve su id para que quien llama la elimine (C5).
         /// </summary>
-        public void Skip()
+        public int? Skip()
         {
             if (Status is not (OccurrenceStatus.Pending or OccurrenceStatus.Confirmed))
                 throw new InvalidOperationException("Solo se puede omitir una ocurrencia Pendiente o Confirmada.");
 
             Status = OccurrenceStatus.Skipped;
+            return ReleaseTransaction();
+        }
+
+        /// <summary>
+        /// Deshace una Confirmada u Omitida: vuelve a Pendiente, con la misma copia de la plantilla.
+        /// Una Confirmada suelta su transacción: devuelve su id para que quien llama la elimine.
+        /// </summary>
+        public int? Undo()
+        {
+            if (Status is not (OccurrenceStatus.Confirmed or OccurrenceStatus.Skipped))
+                throw new InvalidOperationException("Solo se puede deshacer una ocurrencia Confirmada u Omitida.");
+
+            Status = OccurrenceStatus.Pending;
+            return ReleaseTransaction();
+        }
+
+        private int? ReleaseTransaction()
+        {
+            var transactionId = TransactionId;
+
             Transaction = null;
             TransactionId = null;
             ConfirmedBy = null;
+
+            return transactionId;
         }
 
         public void SetCreated(DateTime? createdAt = null)

@@ -4,6 +4,7 @@ using SmartPocket.Features.RecurringTransactions.Create;
 using SmartPocket.Features.RecurringTransactions.Get;
 using SmartPocket.Features.RecurringTransactions.Preview;
 using SmartPocket.Features.RecurringTransactions.SkipOccurrence;
+using SmartPocket.Features.RecurringTransactions.UndoOccurrence;
 using SmartPocket.Features.RecurringTransactions.Upcoming;
 using SmartPocket.WebApi.Extensions;
 
@@ -94,6 +95,29 @@ namespace SmartPocket.WebApi.Controllers
             };
 
             var result = await handler.Skip(command, cancellation);
+
+            return result.ToActionResult();
+        }
+
+        /// <summary>
+        /// Deshace una Confirmada (borra su transacción) u Omitida, identificada por regla +
+        /// vencimiento (yyyy-MM-dd). Si el vencimiento ya llegó, vuelve a Pendiente; si no, vuelve a
+        /// Programada o desaparece si la regla ya no genera esa fecha.
+        /// </summary>
+        [HttpPost("{id}/occurrences/{dueDate}/undo")]
+        public async Task<ActionResult> UndoOccurrence(
+            [FromServices] OccurrenceUndoCommandHandler handler,
+            [FromRoute] int id,
+            [FromRoute] DateOnly dueDate,
+            CancellationToken cancellation)
+        {
+            var command = new OccurrenceUndoCommand
+            {
+                RecurringTransactionId = id,
+                DueDate = dueDate,
+            };
+
+            var result = await handler.Undo(command, cancellation);
 
             return result.ToActionResult();
         }

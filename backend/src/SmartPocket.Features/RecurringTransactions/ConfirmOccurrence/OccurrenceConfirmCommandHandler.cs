@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Domain.Transactions;
 using SmartPocket.Features.Abstractions.Handlers;
+using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Features.Shared.Clock;
 using SmartPocket.Features.Shared.Validators;
 using SmartPocket.Persistence;
@@ -36,26 +37,14 @@ namespace SmartPocket.Features.RecurringTransactions.ConfirmOccurrence
             var validation = await _validator.ValidateCommand(command, cancellationToken);
             if (validation.IsNotValid) return validation.Errors;
 
-            var occurrence = await _smartPocketContext.Query<RecurringTransactionOccurrence>()
-                .FirstOrDefaultAsync(x => x.RecurringTransactionId == command.RecurringTransactionId
-                    && x.DueDate == command.DueDate, cancellationToken);
+            var occurrence = await _smartPocketContext.FindOrStoreScheduledOccurrence(
+                command.RecurringTransactionId, command.DueDate, _userClock.Today(), cancellationToken);
 
             if (occurrence is null)
-            {
-                // Una Programada: se guarda ahora con la copia de la plantilla (H20).
-                var rule = await _smartPocketContext.Query<RecurringTransaction>()
-                    .FirstAsync(x => x.Id == command.RecurringTransactionId, cancellationToken);
+                return DueDateError($"El {command.DueDate:dd/MM/yyyy} no es un vencimiento que se pueda confirmar.");
 
-                if (!rule.IsScheduled(command.DueDate, _userClock.Today()))
-                    return DueDateError($"El {command.DueDate:dd/MM/yyyy} no es un vencimiento que se pueda confirmar.");
-
-                occurrence = rule.CreateScheduledOccurrence(command.DueDate, _userClock.Today());
-                _smartPocketContext.AddEntity(occurrence);
-            }
-            else if (occurrence.Status == OccurrenceStatus.Confirmed)
-            {
+            if (occurrence.Status == OccurrenceStatus.Confirmed)
                 return DueDateError("Esta ocurrencia ya está confirmada.");
-            }
 
             // La categoría se cambia solo por una del mismo tipo que la de la copia (H26).
             var categoryTypes = await _smartPocketContext.Query<Category>()

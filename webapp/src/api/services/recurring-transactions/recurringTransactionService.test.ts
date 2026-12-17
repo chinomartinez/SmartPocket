@@ -135,6 +135,7 @@ describe("recurringTransactionService", () => {
       currency: { code: "ARS", name: "Peso argentino", symbol: "$" },
       account: { id: 1, name: "Caja", icon: { code: "wallet", colorHex: "#FFFFFF" } },
       category: { id: 2, name: "Alquiler", icon: { code: "home", colorHex: "#FFFFFF" } },
+      disappearsOnUndo: false,
     };
     const response: ApiResponse<UpcomingOccurrenceDTO[]> = {
       data: [occurrence],
@@ -205,6 +206,25 @@ describe("recurringTransactionService", () => {
     // Assert
     expect(spApiClient.post).toHaveBeenCalledWith(
       "/recurringtransactions/1/occurrences/2026-12-16/skip",
+    );
+  });
+
+  it("undoOccurrence deshace la ocurrencia identificada por regla + vencimiento, sin body", async () => {
+    // Arrange
+    const response: ApiResponse<void> = {
+      data: undefined,
+      status: 200,
+      statusText: "OK",
+      headers: {},
+    };
+    vi.mocked(spApiClient.post).mockResolvedValue(response);
+
+    // Act
+    await recurringTransactionService.undoOccurrence(1, "2026-12-16");
+
+    // Assert
+    expect(spApiClient.post).toHaveBeenCalledWith(
+      "/recurringtransactions/1/occurrences/2026-12-16/undo",
     );
   });
 });

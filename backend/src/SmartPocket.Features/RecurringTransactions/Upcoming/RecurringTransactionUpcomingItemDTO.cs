@@ -26,5 +26,10 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
         public CurrencyItemDTO Currency { get; set; } = default!;
         public RecurringTransactionAccountDTO Account { get; set; } = default!;
         public RecurringTransactionCategoryDTO Category { get; set; } = default!;
+        /// <summary>
+        /// Una Confirmada u Omitida por adelantado que la regla ya no genera: al deshacerla, desaparece
+        /// en vez de volver a Programada. La pantalla lo avisa antes (C10).
+        /// </summary>
+        public bool DisappearsOnUndo { get; set; }
     }
 }

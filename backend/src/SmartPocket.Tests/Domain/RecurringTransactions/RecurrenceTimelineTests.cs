@@ -42,11 +42,12 @@ namespace SmartPocket.Tests.Domain.RecurringTransactions
                 .Take(5)
                 .ToList();
 
-            // Assert
+            // Assert: solo la del 16/12 cae en el calendario desde hoy; la del 20/12 es lo que la regla
+            // ya no genera (C10)
             TimelineOccurrence[] expected =
             [
                 new(new DateOnly(2026, 11, 16), OccurrenceStatus.Pending),
-                new(new DateOnly(2026, 12, 16), OccurrenceStatus.Confirmed),
+                new(new DateOnly(2026, 12, 16), OccurrenceStatus.Confirmed) { IsInCalendar = true },
                 new(new DateOnly(2026, 12, 20), OccurrenceStatus.Skipped),
                 new(new DateOnly(2027, 1, 16), OccurrenceStatus.Scheduled),
                 new(new DateOnly(2027, 2, 16), OccurrenceStatus.Scheduled),

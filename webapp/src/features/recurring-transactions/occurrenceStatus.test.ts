@@ -3,9 +3,11 @@ import type { OccurrenceStatus } from "@/api/services/recurring-transactions/rec
 import {
   canConfirm,
   canSkip,
+  canUndo,
   getConfirmButtonLabel,
   getOccurrenceBadge,
   getSkipConfirmationText,
+  getUndoConfirmationText,
   splitOverdue,
 } from "./occurrenceStatus";
 
@@ -92,5 +94,56 @@ describe("getConfirmButtonLabel", () => {
 
   it("un ingreso se registra como cobro", () => {
     expect(getConfirmButtonLabel(true)).toBe("Registrar cobro");
+  });
+});
+
+describe("canUndo", () => {
+  it.each<[OccurrenceStatus, boolean]>([
+    ["Scheduled", false],
+    ["Pending", false],
+    ["Confirmed", true],
+    ["Skipped", true],
+  ])("%s: %s", (status, expected) => {
+    expect(canUndo(status)).toBe(expected);
+  });
+});
+
+describe("getUndoConfirmationText", () => {
+  const today = "2026-10-16";
+
+  it.each<[string, Parameters<typeof getUndoConfirmationText>[0], string]>([
+    [
+      "una Omitida que ya venció vuelve a Pendiente",
+      { status: "Skipped", dueDate: "2026-10-16", isIncome: false, disappearsOnUndo: false },
+      "Vuelve a quedar pendiente.",
+    ],
+    [
+      "una Confirmada de gasto que ya venció avisa que se elimina el pago",
+      { status: "Confirmed", dueDate: "2026-10-16", isIncome: false, disappearsOnUndo: false },
+      "Se eliminará el pago registrado y el saldo de la cuenta vuelve a como estaba. Vuelve a quedar pendiente.",
+    ],
+    [
+      "una Confirmada de ingreso por adelantado avisa que se elimina el cobro",
+      { status: "Confirmed", dueDate: "2026-10-17", isIncome: true, disappearsOnUndo: false },
+      "Se eliminará el cobro registrado y el saldo de la cuenta vuelve a como estaba. Vuelve a quedar programada.",
+    ],
+    [
+      "una Omitida por adelantado vuelve a Programada",
+      { status: "Skipped", dueDate: "2026-10-17", isIncome: false, disappearsOnUndo: false },
+      "Vuelve a quedar programada.",
+    ],
+    [
+      "una fecha que la regla ya no genera avisa que desaparece",
+      { status: "Skipped", dueDate: "2026-10-17", isIncome: false, disappearsOnUndo: true },
+      "Esta fecha ya no está en la regla; al deshacer, desaparece.",
+    ],
+  ])("%s", (_, occurrence, expected) => {
+    expect(getUndoConfirmationText(occurrence, today).description).toBe(expected);
+  });
+
+  it("el título lleva el día y el mes del vencimiento", () => {
+    const occurrence = { status: "Skipped" as const, dueDate: "2026-10-17", isIncome: false, disappearsOnUndo: false };
+
+    expect(getUndoConfirmationText(occurrence, today).title).toBe("¿Deshacer el vencimiento del 17/10?");
   });
 });

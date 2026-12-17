@@ -50,16 +50,8 @@ namespace SmartPocket.Features.RecurringTransactions.Update
             var rule = await _smartPocketContext.Query<RecurringTransaction>()
                 .FirstAsync(x => x.Id == command.Id, cancellationToken);
 
-            // Nunca se generan vencimientos pasados (H6): una fecha pasada solo vale si ya era la de
-            // la regla (C8).
-            if (command.StartDate < today && command.StartDate != rule.StartDate)
-            {
-                var label = RecurrencePatternValidator<RecurringTransactionUpdateCommand>.StartDateLabel(command);
-                return new ErrorDetailList(new ErrorDetail($"{label} solo puede quedar como estaba o ser hoy o una fecha posterior.")
-                {
-                    PropertyName = nameof(RecurringTransactionUpdateCommand.StartDate),
-                });
-            }
+            var dateErrors = ValidateDatesAgainstRule(command, rule, today);
+            if (!dateErrors.IsEmpty) return dateErrors;
 
             // Los vencimientos ya llegados que faltaban se guardan con los datos viejos.
             await _dueOccurrenceProcessor.AddDueOccurrences(rule, today, cancellationToken);
@@ -81,6 +73,41 @@ namespace SmartPocket.Features.RecurringTransactions.Update
             await dbTransaction.CommitAsync(cancellationToken);
 
             return ErrorDetailList.Empty;
+        }
+
+        /// <summary>
+        /// Nunca se generan vencimientos pasados (H6): "Comienza el" y "Termina el" pueden quedar como
+        /// estaban aunque sean pasados; si cambian, solo pueden ser hoy o una fecha posterior (C8,
+        /// corregida en el ticket 11 para "Termina el"). Un fin que deja todo en el pasado no es un
+        /// error: la regla queda Finalizada (H28).
+        /// </summary>
+        private static ErrorDetailList ValidateDatesAgainstRule(
+            RecurringTransactionUpdateCommand command,
+            RecurringTransaction rule,
+            DateOnly today)
+        {
+            var errors = ErrorDetailList.Empty;
+
+            if (command.StartDate < today && command.StartDate != rule.StartDate)
+            {
+                var label = RecurrencePatternValidator<RecurringTransactionUpdateCommand>.StartDateLabel(command);
+                errors.Add(new ErrorDetail($"{label} solo puede quedar como estaba o ser hoy o una fecha posterior.")
+                {
+                    PropertyName = nameof(RecurringTransactionUpdateCommand.StartDate),
+                });
+            }
+
+            var hasEndDate = command.Frequency != RecurrenceFrequency.Once && command.OccurrenceCount is null;
+
+            if (hasEndDate && command.EndDate < today && command.EndDate != rule.EndDate)
+            {
+                errors.Add(new ErrorDetail("\"Termina el\" solo puede quedar como estaba o ser hoy o una fecha posterior.")
+                {
+                    PropertyName = nameof(RecurringTransactionUpdateCommand.EndDate),
+                });
+            }
+
+            return errors;
         }
     }
 }

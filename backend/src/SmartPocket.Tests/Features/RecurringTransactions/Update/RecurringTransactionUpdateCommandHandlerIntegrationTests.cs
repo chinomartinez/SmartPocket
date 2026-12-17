@@ -27,7 +27,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Update
             var userClock = TestUserClock.At(RecurringTestData.Now);
             _handler = new RecurringTransactionUpdateCommandHandler(
                 context,
-                new RecurringTransactionUpdateCommandValidator(context, userClock),
+                new RecurringTransactionUpdateCommandValidator(context),
                 new DueOccurrenceProcessor(context),
                 userClock);
         }
@@ -401,10 +401,40 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Update
             Assert.Empty(await GetUpcoming(rule.Id, new DateOnly(2028, 12, 31), cancellationToken));
         }
 
+        [Fact]
+        public async Task Update_KeepingAPastEndDate_SavesTheChange()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: mensual día 5 desde el 01/10 hasta el 30/11: ya está Finalizada si se resolvió todo
+            var rule = await OccurrenceTestData.AddRule(
+                _fixture,
+                "Gimnasio terminado",
+                new RecurrencePattern(
+                    RecurrenceFrequency.Monthly,
+                    new DateOnly(2026, 10, 1),
+                    DaysOfMonth: [5],
+                    EndDate: new DateOnly(2026, 11, 30)),
+                cancellationToken);
+
+            var command = CommandFrom(rule);
+            command.Description = "Gimnasio viejo";
+
+            // Act
+            var result = await _handler.Update(command, cancellationToken);
+
+            // Assert: "Termina el" queda como estaba aunque sea pasado (C8, corregida en el ticket 11)
+            Assert.True(result.IsEmpty);
+
+            var saved = await GetRule(rule.Id, cancellationToken);
+            Assert.Equal("Gimnasio viejo", saved.Description);
+            Assert.Equal(new DateOnly(2026, 11, 30), saved.EndDate);
+        }
+
         [Theory]
         [InlineData("regla inexistente", nameof(RecurringTransactionUpdateCommand.Id))]
         [InlineData("\"Comienza el\" pasado distinto del actual", nameof(RecurringTransactionUpdateCommand.StartDate))]
-        [InlineData("\"Termina el\" anterior a hoy", nameof(RecurringTransactionUpdateCommand.EndDate))]
+        [InlineData("\"Termina el\" pasado distinto del actual", nameof(RecurringTransactionUpdateCommand.EndDate))]
         [InlineData("patrón sin fechas", nameof(RecurringTransactionUpdateCommand.EndDate))]
         [InlineData("monto cero", nameof(RecurringTransactionUpdateCommand.PlannedAmount))]
         [InlineData("cuenta inexistente", nameof(RecurringTransactionUpdateCommand.AccountId))]
@@ -427,7 +457,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Update
             {
                 case "regla inexistente": command.Id = 999999; break;
                 case "\"Comienza el\" pasado distinto del actual": command.StartDate = new DateOnly(2026, 11, 2); break;
-                case "\"Termina el\" anterior a hoy": command.EndDate = Today.AddDays(-1); break;
+                case "\"Termina el\" pasado distinto del actual": command.EndDate = Today.AddDays(-1); break;
                 case "patrón sin fechas":
                     command.StartDate = Today.AddDays(1);
                     command.EndDate = Today.AddDays(2);

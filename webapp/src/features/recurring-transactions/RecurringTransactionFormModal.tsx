@@ -96,16 +96,18 @@ export function RecurringTransactionFormModal({
     [rule, principalAccountId],
   );
 
-  // Al editar, "Comienza el" puede quedar como estaba aunque sea pasado (C8)
+  // Al editar, "Comienza el" y "Termina el" pueden quedar como estaban aunque sean pasados (C8)
   const originalStartDate = rule?.startDate;
-  const formSchema = useMemo(
-    () => createRecurringTransactionSchema(originalStartDate),
-    [originalStartDate],
+  const originalEndDate = rule?.endDate ?? null;
+  const original = useMemo(
+    () =>
+      originalStartDate === undefined
+        ? undefined
+        : { startDate: originalStartDate, endDate: originalEndDate },
+    [originalStartDate, originalEndDate],
   );
-  const patternSchema = useMemo(
-    () => createRecurrencePatternSchema(originalStartDate),
-    [originalStartDate],
-  );
+  const formSchema = useMemo(() => createRecurringTransactionSchema(original), [original]);
+  const patternSchema = useMemo(() => createRecurrencePatternSchema(original), [original]);
 
   const form = useForm<RecurringTransactionFormValues>({
     resolver: zodResolver(formSchema),

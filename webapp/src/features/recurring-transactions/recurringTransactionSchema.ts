@@ -42,16 +42,27 @@ const recurrencePatternShape = {
 type RecurrencePatternShapeValues = z.infer<z.ZodObject<typeof recurrencePatternShape>>;
 
 /**
- * Reglas del patrón. Al editar recibe "Comienza el" actual de la regla (C8): puede quedar como
- * estaba aunque sea pasado, y "Termina el" no puede ser anterior a hoy.
+ * "Comienza el" y "Termina el" actuales de la regla que se edita.
+ */
+export interface OriginalRuleDates {
+  startDate: string;
+  endDate: string | null;
+}
+
+const EDIT_DATE_MESSAGE = "solo puede quedar como estaba o ser hoy o una fecha posterior";
+
+/**
+ * Reglas del patrón. Al editar recibe las fechas actuales de la regla (C8): "Comienza el" y
+ * "Termina el" pueden quedar como estaban aunque sean pasadas; si cambian, solo pueden ser hoy o
+ * una fecha posterior.
  */
 function refineRecurrencePattern(
   values: RecurrencePatternShapeValues,
   ctx: z.RefinementCtx,
-  originalStartDate?: string,
+  original?: OriginalRuleDates,
 ) {
   const isOnce = values.frequency === "Once";
-  const isEditing = originalStartDate !== undefined;
+  const isEditing = original !== undefined;
   const today = todayDateOnly();
 
   if (
@@ -89,14 +100,14 @@ function refineRecurrencePattern(
   if (
     isValidDateOnly(values.startDate) &&
     values.startDate < today &&
-    values.startDate !== originalStartDate
+    values.startDate !== original?.startDate
   ) {
     const label = isOnce ? "La fecha" : '"Comienza el"';
     ctx.addIssue({
       code: "custom",
       path: ["startDate"],
       message: isEditing
-        ? `${label} solo puede quedar como estaba o ser hoy o una fecha posterior`
+        ? `${label} ${EDIT_DATE_MESSAGE}`
         : `${label} no puede ser anterior a hoy`,
     });
   }
@@ -125,12 +136,12 @@ function refineRecurrencePattern(
         path: ["endDate"],
         message: '"Termina el" no puede ser anterior a "Comienza el"',
       });
-    } else if (isEditing && values.endDate < today) {
+    } else if (isEditing && values.endDate < today && values.endDate !== original.endDate) {
       // Un fin que deja todo en el pasado no es un error: la regla queda Finalizada (H28)
       ctx.addIssue({
         code: "custom",
         path: ["endDate"],
-        message: '"Termina el" no puede ser anterior a hoy',
+        message: `"Termina el" ${EDIT_DATE_MESSAGE}`,
       });
     }
   }
@@ -151,13 +162,13 @@ function refineRecurrencePattern(
 }
 
 /**
- * Solo el patrón: se usa para decidir si se pide el preview. Al editar recibe "Comienza el" actual
+ * Solo el patrón: se usa para decidir si se pide el preview. Al editar recibe las fechas actuales
  * de la regla.
  */
-export function createRecurrencePatternSchema(originalStartDate?: string) {
+export function createRecurrencePatternSchema(original?: OriginalRuleDates) {
   return z
     .object(recurrencePatternShape)
-    .superRefine((values, ctx) => refineRecurrencePattern(values, ctx, originalStartDate));
+    .superRefine((values, ctx) => refineRecurrencePattern(values, ctx, original));
 }
 
 export const recurrencePatternSchema = createRecurrencePatternSchema();
@@ -193,11 +204,11 @@ const recurringTransactionShape = z.object({
 });
 
 /**
- * El formulario de la regla. Al editar recibe "Comienza el" actual de la regla.
+ * El formulario de la regla. Al editar recibe las fechas actuales de la regla.
  */
-export function createRecurringTransactionSchema(originalStartDate?: string) {
+export function createRecurringTransactionSchema(original?: OriginalRuleDates) {
   return recurringTransactionShape.superRefine((values, ctx) =>
-    refineRecurrencePattern(values, ctx, originalStartDate),
+    refineRecurrencePattern(values, ctx, original),
   );
 }
 

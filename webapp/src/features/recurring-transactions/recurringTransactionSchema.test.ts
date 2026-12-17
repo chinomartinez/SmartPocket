@@ -239,8 +239,11 @@ describe("recurringTransactionSchema", () => {
 });
 
 describe("createRecurringTransactionSchema al editar", () => {
-  // Hoy es 2026-12-13; la regla comienza el 2026-09-09
-  const editSchema = createRecurringTransactionSchema("2026-09-09");
+  // Hoy es 2026-12-13; la regla comienza el 2026-09-09 y termina el 2026-11-30
+  const editSchema = createRecurringTransactionSchema({
+    startDate: "2026-09-09",
+    endDate: "2026-11-30",
+  });
 
   function editIssues(values: Partial<RecurringTransactionFormValues>) {
     const result = editSchema.safeParse({ ...validValues, ...values });
@@ -279,12 +282,22 @@ describe("createRecurringTransactionSchema al editar", () => {
     ]);
   });
 
-  it("rechaza \"Termina el\" anterior a hoy", () => {
+  it("rechaza \"Termina el\" pasado distinto del de la regla", () => {
     // Act
     const issues = editIssues({ startDate: "2026-09-09", endType: "date", endDate: "2026-12-12" });
 
     // Assert
-    expect(issues).toEqual(['endDate: "Termina el" no puede ser anterior a hoy']);
+    expect(issues).toEqual([
+      'endDate: "Termina el" solo puede quedar como estaba o ser hoy o una fecha posterior',
+    ]);
+  });
+
+  it("acepta \"Termina el\" de la regla, aunque sea pasado", () => {
+    // Act
+    const issues = editIssues({ startDate: "2026-09-09", endType: "date", endDate: "2026-11-30" });
+
+    // Assert
+    expect(issues).toEqual([]);
   });
 
   it("acepta \"Termina el\" hoy, aunque deje todo en el pasado", () => {

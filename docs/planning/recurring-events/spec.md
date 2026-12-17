@@ -207,7 +207,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 - **Crear:** valida la plantilla y el patrón, con "Comienza el" igual o posterior a hoy. Fija la fecha desde la que genera en hoy y procesa hoy (H18).
 - **Editar:** valida igual que crear, salvo dos cosas:
   - "Comienza el" puede quedar como estaba (aunque sea pasada) o cambiarse a hoy o una fecha posterior (C8);
-  - "Termina el" (fecha) debe ser igual o posterior a hoy y a "Comienza el".
+  - "Termina el" (fecha) puede quedar como estaba (aunque sea pasada) o cambiarse a hoy o una fecha posterior, y no puede ser anterior a "Comienza el" (C8, corregida en el ticket 11).
 
   Pasos:
   1. procesa hoy con los datos viejos;

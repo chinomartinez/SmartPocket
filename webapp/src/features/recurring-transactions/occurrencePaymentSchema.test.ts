@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  occurrenceConfirmSchema,
-  type OccurrenceConfirmFormValues,
-} from "./occurrenceConfirmSchema";
+  occurrencePaymentSchema,
+  type OccurrencePaymentFormValues,
+} from "./occurrencePaymentSchema";
 
-const validValues: OccurrenceConfirmFormValues = {
+const validValues: OccurrencePaymentFormValues = {
   amount: 150000,
   paymentDate: "2026-12-13",
   accountId: 1,
@@ -13,12 +13,12 @@ const validValues: OccurrenceConfirmFormValues = {
 };
 
 /** Campos con error, sin repetir: un campo puede tener más de un aviso */
-function issuePaths(values: Partial<OccurrenceConfirmFormValues>) {
-  const result = occurrenceConfirmSchema.safeParse({ ...validValues, ...values });
+function issuePaths(values: Partial<OccurrencePaymentFormValues>) {
+  const result = occurrencePaymentSchema.safeParse({ ...validValues, ...values });
   return [...new Set(result.error?.issues.map((issue) => issue.path.join(".")) ?? [])];
 }
 
-describe("occurrenceConfirmSchema", () => {
+describe("occurrencePaymentSchema", () => {
   // Hoy es 2026-12-13
   beforeEach(() => {
     vi.useFakeTimers();
@@ -52,7 +52,7 @@ describe("occurrenceConfirmSchema", () => {
   });
 
   it("quita los espacios de los extremos de la descripción", () => {
-    const result = occurrenceConfirmSchema.parse({ ...validValues, description: "  Alquiler  " });
+    const result = occurrencePaymentSchema.parse({ ...validValues, description: "  Alquiler  " });
 
     expect(result.description).toBe("Alquiler");
   });

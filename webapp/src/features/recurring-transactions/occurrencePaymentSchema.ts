@@ -1,13 +1,14 @@
 /**
- * Occurrence Confirm Schema
- * Schema de validación con Zod para el diálogo de confirmar una ocurrencia
+ * Occurrence Payment Schema
+ * Schema de validación con Zod para el diálogo del pago de una ocurrencia: confirmarla o editar
+ * su transacción
  */
 
 import { z } from "zod";
 import { dateOnlySchema } from "@/utils/dateSchema";
 import { todayDateOnly } from "@/utils/dateHelpers";
 
-export const occurrenceConfirmSchema = z.object({
+export const occurrencePaymentSchema = z.object({
   amount: z.number("El monto debe ser un número válido").positive("El monto debe ser mayor a 0"),
 
   // Igual que una transacción normal: no puede ser posterior a hoy
@@ -34,4 +35,4 @@ export const occurrenceConfirmSchema = z.object({
     .max(300, "La descripción no puede superar 300 caracteres"),
 });
 
-export type OccurrenceConfirmFormValues = z.infer<typeof occurrenceConfirmSchema>;
+export type OccurrencePaymentFormValues = z.infer<typeof occurrencePaymentSchema>;

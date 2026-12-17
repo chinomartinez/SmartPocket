@@ -48,7 +48,7 @@ import {
   getPaymentSubmitLabel,
   type OccurrencePaymentMode,
 } from "./occurrencePayment";
-import { occurrenceConfirmSchema, type OccurrenceConfirmFormValues } from "./occurrenceConfirmSchema";
+import { occurrencePaymentSchema, type OccurrencePaymentFormValues } from "./occurrencePaymentSchema";
 
 interface OccurrencePaymentModalProps {
   /** La ocurrencia a confirmar o editar; null cierra el diálogo */
@@ -60,7 +60,7 @@ interface OccurrencePaymentModalProps {
 export function OccurrencePaymentModal({ occurrence, mode, onClose }: OccurrencePaymentModalProps) {
   const confirmMutation = useConfirmOccurrence();
   const updateMutation = useUpdateOccurrenceTransaction();
-  const mutation = mode === "edit" ? updateMutation : confirmMutation;
+  const activeMutation = mode === "edit" ? updateMutation : confirmMutation;
 
   const { data: accounts = [], isLoading: accountsLoading } = useAccounts();
 
@@ -75,8 +75,8 @@ export function OccurrencePaymentModal({ occurrence, mode, onClose }: Occurrence
     [occurrence, mode],
   );
 
-  const form = useForm<OccurrenceConfirmFormValues>({
-    resolver: zodResolver(occurrenceConfirmSchema),
+  const form = useForm<OccurrencePaymentFormValues>({
+    resolver: zodResolver(occurrencePaymentSchema),
     values: initialValues,
   });
 
@@ -94,15 +94,15 @@ export function OccurrencePaymentModal({ occurrence, mode, onClose }: Occurrence
   const handleFormError = useFormErrorHandler(form);
 
   const handleClose = () => {
-    mutation.reset();
+    activeMutation.reset();
     form.reset(getOccurrencePaymentValues(null, mode, todayDateOnly()));
     onClose();
   };
 
-  const onSubmit = (data: OccurrenceConfirmFormValues) => {
+  const onSubmit = (data: OccurrencePaymentFormValues) => {
     if (!occurrence) return;
 
-    mutation.mutate(
+    activeMutation.mutate(
       {
         recurringTransactionId: occurrence.recurringTransactionId,
         dueDate: occurrence.dueDate,
@@ -115,8 +115,8 @@ export function OccurrencePaymentModal({ occurrence, mode, onClose }: Occurrence
     );
   };
 
-  const isSubmitting = mutation.isPending;
-  const apiError = mutation.error as ApiError | null;
+  const isSubmitting = activeMutation.isPending;
+  const apiError = activeMutation.error as ApiError | null;
 
   return (
     <Dialog open={occurrence !== null} onOpenChange={(isOpen) => !isOpen && handleClose()}>

@@ -3,7 +3,7 @@
  */
 
 import type { UpcomingOccurrenceDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
-import type { OccurrenceConfirmFormValues } from "./occurrenceConfirmSchema";
+import type { OccurrencePaymentFormValues } from "./occurrencePaymentSchema";
 
 /** Confirmar crea el pago; editar corrige el de una Confirmada */
 export type OccurrencePaymentMode = "confirm" | "edit";
@@ -16,7 +16,7 @@ export function getOccurrencePaymentValues(
   occurrence: UpcomingOccurrenceDTO | null,
   mode: OccurrencePaymentMode,
   today: string,
-): OccurrenceConfirmFormValues {
+): OccurrencePaymentFormValues {
   return {
     amount: occurrence?.amount ?? 0,
     paymentDate: (mode === "edit" ? occurrence?.paymentDate : null) ?? today,

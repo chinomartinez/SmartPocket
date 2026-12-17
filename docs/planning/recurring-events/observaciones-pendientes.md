@@ -95,6 +95,8 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Estado.** Decidido: se resuelve en el ticket 11. Con "Después de N veces", las guardadas desde "Comienza el" cuentan para las N, también fuera del calendario nuevo; las anteriores a "Comienza el" no. `IsScheduled` tiene que mirar las guardadas, y la vista previa al editar muestra dónde termina la regla. El caso que falla hoy: día 10, 12 veces desde el 09/01, hoy 13/03 con 3 guardadas; se cambia al día 15 sin tocar "Comienza el" y la línea de tiempo da 13 en lugar de 12. Si se mueve "Comienza el" a hoy, son 12 desde hoy (3 + 12 = 15), y eso es correcto.
 
+Hecho en el ticket 11 (17/12/2026): las guardadas fuera del calendario nuevo ocupan los primeros lugares (`RecurrenceTimeline.DueDates`), `IsScheduled` y el job miran todas las guardadas de la regla, y Próximos, Reglas y el detalle las traen cuando la regla tiene fin por cantidad.
+
 ## 7. Categoría planificada eliminada: no se controla el tipo
 
 **Qué pasa.** Al confirmar, se controla que la categoría elegida sea del mismo tipo que la de la copia (H26). Si la categoría de la copia fue eliminada, el sistema no puede saber de qué tipo era y deja pasar cualquiera.

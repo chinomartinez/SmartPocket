@@ -3,8 +3,10 @@
  * sello "Autoconfirmación" (H30).
  */
 
+import { PencilIcon } from "@heroicons/react/24/outline";
 import { IconBox } from "@/components/iconBoxes/IconBox";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { formatDateOnlyLabel } from "@/utils/dateHelpers";
 import { formatSignedCurrency } from "@/utils/formatters";
 import { cn } from "@/utils/utils";
@@ -12,7 +14,12 @@ import type { RecurringTransactionDetailDTO } from "@/api/services/recurring-tra
 import { describeEnd, describeFrequency } from "./recurrencePattern";
 import { RULE_STATUS_BADGES } from "./ruleStatus";
 
-export function RuleDetailHeader({ rule }: { rule: RecurringTransactionDetailDTO }) {
+interface RuleDetailHeaderProps {
+  rule: RecurringTransactionDetailDTO;
+  onEdit: () => void;
+}
+
+export function RuleDetailHeader({ rule, onEdit }: RuleDetailHeaderProps) {
   const status = RULE_STATUS_BADGES[rule.status];
   const end = describeEnd(rule);
 
@@ -41,14 +48,20 @@ export function RuleDetailHeader({ rule }: { rule: RecurringTransactionDetailDTO
           </div>
         </div>
 
-        <p
-          className={cn(
-            "shrink-0 text-xl font-semibold",
-            rule.isIncome ? "text-emerald-500" : "text-red-400",
-          )}
-        >
-          {formatSignedCurrency(rule.plannedAmount, rule.isIncome, rule.currency.code)}
-        </p>
+        <div className="flex shrink-0 items-center gap-3">
+          <p
+            className={cn(
+              "text-xl font-semibold",
+              rule.isIncome ? "text-emerald-500" : "text-red-400",
+            )}
+          >
+            {formatSignedCurrency(rule.plannedAmount, rule.isIncome, rule.currency.code)}
+          </p>
+          <Button type="button" variant="outline" size="sm" onClick={onEdit}>
+            <PencilIcon className="h-4 w-4" />
+            Editar
+          </Button>
+        </div>
       </div>
 
       <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">

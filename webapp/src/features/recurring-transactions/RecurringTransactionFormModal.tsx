@@ -1,19 +1,28 @@
 /**
  * Recurring Transaction Form Modal
- * Modal para crear una regla recurrente con validación dual (client + server)
+ * Modal para crear o editar una regla recurrente con validación dual (client + server).
+ * Editar no cambia lo ya guardado: solo afecta a las Programadas (P1).
  */
 
 import { useCallback, useMemo, useState } from "react";
 import { useForm, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useCreateRecurringTransaction } from "@/api/services/recurring-transactions/useRecurringTransactions";
+import {
+  useCreateRecurringTransaction,
+  useUpdateRecurringTransaction,
+} from "@/api/services/recurring-transactions/useRecurringTransactions";
+import type {
+  RecurrencePreviewRequest,
+  RecurringTransactionDetailDTO,
+} from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import { useAccounts } from "@/api/services/accounts/useAccounts";
 import { useCategories } from "@/api/services/categories/useCategories";
 import {
-  recurrencePatternSchema,
-  recurringTransactionSchema,
+  createRecurrencePatternSchema,
+  createRecurringTransactionSchema,
   type RecurringTransactionFormValues,
 } from "./recurringTransactionSchema";
+import { getCreateValues, getEditValues } from "./ruleFormValues";
 import { toRecurrencePatternRequest } from "./recurrencePattern";
 import { getCurrencyChangeWarning } from "./currencyChange";
 import { RecurrencePatternFields } from "./RecurrencePatternFields";
@@ -39,7 +48,6 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ErrorAlert";
-import { todayDateOnly } from "@/utils/dateHelpers";
 import { getNumericInputChangeValue, getNumericInputValue } from "@/utils/numericInput";
 import { cn } from "@/utils/utils";
 import { AccountSelect } from "./AccountSelect";
@@ -50,6 +58,8 @@ import { LABEL_CLASS } from "./formStyles";
 interface RecurringTransactionFormModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** La regla que se edita; sin ella, se crea una nueva */
+  rule?: RecurringTransactionDetailDTO;
 }
 
 /** Campos del patrón que pueden recibir un error del cálculo del preview */
@@ -65,43 +75,41 @@ const PATTERN_FIELDS: Path<RecurringTransactionFormValues>[] = [
 
 const PREVIEW_ERROR_TYPE = "preview";
 
-function getCreateValues(principalAccountId?: number): RecurringTransactionFormValues {
-  return {
-    isIncome: false,
-    description: "",
-    accountId: principalAccountId ?? 0,
-    categoryId: 0,
-    plannedAmount: 0,
-    autoConfirm: false,
-    frequency: "Monthly",
-    interval: 1,
-    // No se preselecciona ningún día
-    daysOfWeek: [],
-    daysOfMonth: [],
-    startDate: todayDateOnly(),
-    endType: "never",
-    endDate: "",
-    occurrenceCount: undefined,
-  };
-}
-
 export function RecurringTransactionFormModal({
   open,
   onOpenChange,
+  rule,
 }: RecurringTransactionFormModalProps) {
+  const isEditing = rule !== undefined;
   const createMutation = useCreateRecurringTransaction();
+  const updateMutation = useUpdateRecurringTransaction();
+  const activeMutation = isEditing ? updateMutation : createMutation;
 
   const { data: accounts = [], isLoading: accountsLoading } = useAccounts();
 
   const principalAccountId = accounts.find((account) => account.isPrincipal)?.id;
 
-  // Se calculan una sola vez por cuenta principal: si "hoy" cambiara entre renders (pasada la
-  // medianoche), RHF reiniciaría el formulario y se perdería lo cargado
-  const createValues = useMemo(() => getCreateValues(principalAccountId), [principalAccountId]);
+  // Se calculan una sola vez por cuenta principal (o por regla): si "hoy" cambiara entre renders
+  // (pasada la medianoche), RHF reiniciaría el formulario y se perdería lo cargado
+  const initialValues = useMemo(
+    () => (rule ? getEditValues(rule) : getCreateValues(principalAccountId)),
+    [rule, principalAccountId],
+  );
+
+  // Al editar, "Comienza el" puede quedar como estaba aunque sea pasado (C8)
+  const originalStartDate = rule?.startDate;
+  const formSchema = useMemo(
+    () => createRecurringTransactionSchema(originalStartDate),
+    [originalStartDate],
+  );
+  const patternSchema = useMemo(
+    () => createRecurrencePatternSchema(originalStartDate),
+    [originalStartDate],
+  );
 
   const form = useForm<RecurringTransactionFormValues>({
-    resolver: zodResolver(recurringTransactionSchema),
-    values: createValues,
+    resolver: zodResolver(formSchema),
+    values: initialValues,
   });
 
   const isIncome = form.watch("isIncome");
@@ -117,10 +125,10 @@ export function RecurringTransactionFormModal({
     accounts.find((account) => account.id === accountId)?.currency,
   );
 
-  // El preview solo se pide con un patrón válido
-  const patternResult = recurrencePatternSchema.safeParse(form.watch());
-  const previewPattern = patternResult.success
-    ? toRecurrencePatternRequest(patternResult.data)
+  // El preview solo se pide con un patrón válido. Al editar lleva la regla: lo guardado cuenta
+  const patternResult = patternSchema.safeParse(form.watch());
+  const previewPattern: RecurrencePreviewRequest | null = patternResult.success
+    ? { ...toRecurrencePatternRequest(patternResult.data), recurringTransactionId: rule?.id }
     : null;
 
   // Los errores del cálculo (por ejemplo, "entre esas fechas no hay vencimientos") se muestran
@@ -149,8 +157,8 @@ export function RecurringTransactionFormModal({
 
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
-      createMutation.reset();
-      form.reset(getCreateValues(principalAccountId));
+      activeMutation.reset();
+      form.reset(initialValues);
       setPreviousAccountId(undefined);
     }
     onOpenChange(isOpen);
@@ -164,30 +172,36 @@ export function RecurringTransactionFormModal({
   };
 
   const onSubmit = (data: RecurringTransactionFormValues) => {
-    createMutation.mutate(
-      {
-        accountId: data.accountId,
-        categoryId: data.categoryId,
-        description: data.description,
-        plannedAmount: data.plannedAmount,
-        autoConfirm: data.autoConfirm,
-        ...toRecurrencePatternRequest(data),
-      },
-      {
-        onSuccess: () => handleOpenChange(false),
-        onError: handleFormError,
-      },
-    );
+    const command = {
+      accountId: data.accountId,
+      categoryId: data.categoryId,
+      description: data.description,
+      plannedAmount: data.plannedAmount,
+      autoConfirm: data.autoConfirm,
+      ...toRecurrencePatternRequest(data),
+    };
+    const callbacks = {
+      onSuccess: () => handleOpenChange(false),
+      onError: handleFormError,
+    };
+
+    if (rule) {
+      updateMutation.mutate({ id: rule.id, data: command }, callbacks);
+      return;
+    }
+    createMutation.mutate(command, callbacks);
   };
 
-  const isSubmitting = createMutation.isPending;
-  const apiError = createMutation.error as ApiError | null;
+  const isSubmitting = activeMutation.isPending;
+  const apiError = activeMutation.error as ApiError | null;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="modal-form flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-md">
         <DialogHeader className="border-b border-border-subtle pb-4">
-          <DialogTitle>Nueva transacción recurrente</DialogTitle>
+          <DialogTitle>
+            {isEditing ? "Editar transacción recurrente" : "Nueva transacción recurrente"}
+          </DialogTitle>
         </DialogHeader>
 
         <Form {...form}>
@@ -355,7 +369,7 @@ export function RecurringTransactionFormModal({
                 Cancelar
               </Button>
               <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto">
-                {isSubmitting ? "Guardando..." : "Crear regla"}
+                {isSubmitting ? "Guardando..." : isEditing ? "Guardar cambios" : "Crear regla"}
               </Button>
             </DialogFooter>
           </form>

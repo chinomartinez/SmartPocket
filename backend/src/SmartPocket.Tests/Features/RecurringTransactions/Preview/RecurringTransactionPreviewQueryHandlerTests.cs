@@ -9,13 +9,16 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
     {
         private static readonly DateTimeOffset Now = new(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
 
+        // Al crear, el preview no lee la base.
+        private static readonly FakeSmartPocketContext Context = new();
+
         [Fact]
         public async Task Preview_WithValidPattern_ReturnsNextThreeDueDatesFromToday()
         {
             var cancellationToken = TestContext.Current.CancellationToken;
 
             // Arrange: el 1 de diciembre ya pasó
-            var handler = CreateHandler(new RecurringTransactionPreviewRequestValidator());
+            var handler = CreateHandler(new RecurringTransactionPreviewRequestValidator(Context));
 
             var request = new RecurringTransactionPreviewRequest
             {
@@ -41,7 +44,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
             var cancellationToken = TestContext.Current.CancellationToken;
 
             // Arrange
-            var handler = CreateHandler(new RecurringTransactionPreviewRequestValidator());
+            var handler = CreateHandler(new RecurringTransactionPreviewRequestValidator(Context));
 
             var request = new RecurringTransactionPreviewRequest
             {
@@ -64,7 +67,8 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
 
             // Arrange: 22:00 del 08/12 en Argentina, ya 09/12 en UTC
             var handler = new RecurringTransactionPreviewQueryHandler(
-                new RecurringTransactionPreviewRequestValidator(),
+                Context,
+                new RecurringTransactionPreviewRequestValidator(Context),
                 TestUserClock.At(new DateTimeOffset(2026, 12, 9, 1, 0, 0, TimeSpan.Zero)));
 
             var request = new RecurringTransactionPreviewRequest
@@ -87,7 +91,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
             var cancellationToken = TestContext.Current.CancellationToken;
 
             // Arrange: el intervalo no aplica a la frecuencia única
-            var handler = CreateHandler(new RecurringTransactionPreviewRequestValidator());
+            var handler = CreateHandler(new RecurringTransactionPreviewRequestValidator(Context));
 
             var request = new RecurringTransactionPreviewRequest
             {
@@ -129,7 +133,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
             var cancellationToken = TestContext.Current.CancellationToken;
 
             // Arrange: 2026-12-16 es miércoles; el primer lunes es el 21
-            var handler = CreateHandler(new RecurringTransactionPreviewRequestValidator());
+            var handler = CreateHandler(new RecurringTransactionPreviewRequestValidator(Context));
 
             var request = new RecurringTransactionPreviewRequest
             {
@@ -154,7 +158,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
             var cancellationToken = TestContext.Current.CancellationToken;
 
             // Arrange
-            var handler = CreateHandler(new RecurringTransactionPreviewRequestValidator());
+            var handler = CreateHandler(new RecurringTransactionPreviewRequestValidator(Context));
 
             var request = new RecurringTransactionPreviewRequest
             {
@@ -175,7 +179,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
         private static RecurringTransactionPreviewQueryHandler CreateHandler(
             IValidator<RecurringTransactionPreviewRequest> validator)
         {
-            return new RecurringTransactionPreviewQueryHandler(validator, TestUserClock.At(Now));
+            return new RecurringTransactionPreviewQueryHandler(Context, validator, TestUserClock.At(Now));
         }
     }
 }

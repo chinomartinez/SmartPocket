@@ -4,13 +4,14 @@
  */
 import type {
   OccurrencePaymentCommand,
-  RecurrencePatternRequest,
+  RecurrencePreviewRequest,
   RecurrencePreviewResponse,
   RecurringTransactionCreateCommand,
   RecurringTransactionCreateResponse,
   RecurringTransactionDetailDTO,
   RecurringTransactionGetDTO,
   RecurringTransactionHistoryRequest,
+  RecurringTransactionUpdateCommand,
   OccurrenceItemDTO,
   UpcomingOccurrencesRequest,
 } from "./recurringTransactionTypes";
@@ -72,6 +73,13 @@ export const recurringTransactionService = {
   },
 
   /**
+   * Editar una regla. Lo ya guardado no cambia: solo afecta a las Programadas
+   */
+  update: async (id: number, data: RecurringTransactionUpdateCommand) => {
+    await spApiClient.put(`${BASE_PATH}/${id}`, data);
+  },
+
+  /**
    * Confirmar una ocurrencia (Pendiente, Vencida, Omitida o, por adelantado, Programada) con el pago real
    */
   confirmOccurrence: async (
@@ -122,13 +130,14 @@ export const recurringTransactionService = {
   },
 
   /**
-   * Calcular el primer vencimiento y los siguientes de un patrón sin persistir
+   * Calcular el primer vencimiento y los siguientes de un patrón sin persistir. Al editar, también
+   * dónde termina la regla
    */
-  preview: async (data: RecurrencePatternRequest) => {
+  preview: async (data: RecurrencePreviewRequest) => {
     const response = await spApiClient.post<RecurrencePreviewResponse>(
       `${BASE_PATH}/preview`,
       data,
     );
-    return response.data.dueDates;
+    return response.data;
   },
 };

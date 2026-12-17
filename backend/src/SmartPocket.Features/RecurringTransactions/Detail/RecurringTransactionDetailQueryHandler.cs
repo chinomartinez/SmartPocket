@@ -43,10 +43,13 @@ namespace SmartPocket.Features.RecurringTransactions.Detail
             var autoConfirm = await rules.Select(x => x.AutoConfirm).FirstAsync(cancellationToken);
 
             // Las guardadas de la línea de tiempo que se muestran: las Vencidas y las de hoy en adelante.
-            // Las resueltas anteriores a hoy son el historial.
+            // Las resueltas anteriores a hoy son el historial, pero con "Después de N veces" también se
+            // traen, porque cuentan para el fin.
             var stored = await _smartPocketContext.Query<RecurringTransactionOccurrence>()
                 .Where(x => x.RecurringTransactionId == id
-                    && (x.Status == OccurrenceStatus.Pending || x.DueDate >= today))
+                    && (x.Status == OccurrenceStatus.Pending
+                        || x.DueDate >= today
+                        || x.RecurringTransaction.OccurrenceCount != null))
                 .SelectStoredRows()
                 .ToListAsync(cancellationToken);
 
@@ -68,6 +71,7 @@ namespace SmartPocket.Features.RecurringTransactions.Detail
             detail.RegisteredPaymentCount = registeredPaymentCount;
             detail.Overdue = timeline
                 .TakeWhile(x => x.DueDate < today)
+                .Where(x => x.Status == OccurrenceStatus.Pending)
                 .Select(ToItem)
                 .ToList();
             detail.NextOccurrences = SelectNextOccurrences(timeline, stored, today)

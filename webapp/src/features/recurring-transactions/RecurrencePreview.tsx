@@ -1,15 +1,17 @@
 /**
  * Recurrence Preview
  * Muestra el primer vencimiento y los siguientes, calculados por el backend para el patrón del
- * formulario. No muestra errores: cada error va debajo de su campo (H34).
+ * formulario. Al editar, también dónde termina la regla con los datos nuevos. No muestra errores:
+ * cada error va debajo de su campo (H34).
  */
 
 import { useEffect, useMemo } from "react";
 import { useRecurrencePreview } from "@/api/services/recurring-transactions/useRecurringTransactions";
-import type { RecurrencePatternRequest } from "@/api/services/recurring-transactions/recurringTransactionTypes";
+import type { RecurrencePreviewRequest } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { ApiError } from "@/api/types";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { formatDateOnlyLabel } from "@/utils/dateHelpers";
+import { describePreviewEnd } from "./recurrencePattern";
 
 const PREVIEW_DEBOUNCE_MS = 400;
 
@@ -21,8 +23,8 @@ const DATE_FORMAT: Intl.DateTimeFormatOptions = {
 };
 
 interface RecurrencePreviewProps {
-  /** Patrón válido del formulario, o null si todavía no es válido */
-  pattern: RecurrencePatternRequest | null;
+  /** Patrón válido del formulario (con la regla, al editar), o null si todavía no es válido */
+  pattern: RecurrencePreviewRequest | null;
   /** Recibe el error del cálculo (o null) para mostrarlo debajo de cada campo */
   onErrorChange: (error: ApiError | null) => void;
 }
@@ -32,11 +34,12 @@ export function RecurrencePreview({ pattern, onErrorChange }: RecurrencePreviewP
   const patternKey = pattern ? JSON.stringify(pattern) : null;
   const debouncedKey = useDebouncedValue(patternKey, PREVIEW_DEBOUNCE_MS);
   const debouncedPattern = useMemo(
-    () => (debouncedKey ? (JSON.parse(debouncedKey) as RecurrencePatternRequest) : null),
+    () => (debouncedKey ? (JSON.parse(debouncedKey) as RecurrencePreviewRequest) : null),
     [debouncedKey],
   );
 
-  const { data: dueDates, isFetching, error } = useRecurrencePreview(debouncedPattern);
+  const { data: preview, isFetching, error } = useRecurrencePreview(debouncedPattern);
+  const isEditing = pattern?.recurringTransactionId !== undefined;
   const apiError = debouncedPattern ? (error as ApiError | null) : null;
 
   useEffect(() => {
@@ -50,20 +53,28 @@ export function RecurrencePreview({ pattern, onErrorChange }: RecurrencePreviewP
       );
     }
 
-    if (!dueDates) {
+    if (!preview) {
       return <p className="text-xs text-text-quaternary">Calculando...</p>;
     }
 
-    if (!dueDates.length) {
-      return <p className="text-xs text-text-quaternary">El patrón no tiene próximas fechas.</p>;
+    // Al editar, dónde termina la regla con los datos nuevos (la última fecha y cuántas quedan)
+    const end = isEditing ? describePreviewEnd(preview) : null;
+    const endText = end && <p className="text-xs font-medium text-foreground">{end}</p>;
+
+    if (!preview.dueDates.length) {
+      return (
+        endText ?? (
+          <p className="text-xs text-text-quaternary">El patrón no tiene próximas fechas.</p>
+        )
+      );
     }
 
-    const [firstDueDate, ...nextDueDates] = dueDates;
+    const [firstDueDate, ...nextDueDates] = preview.dueDates;
 
     return (
       <div className="space-y-2">
         <p className="text-sm font-semibold text-foreground">
-          Primer vencimiento:{" "}
+          {isEditing ? "Próximo vencimiento" : "Primer vencimiento"}:{" "}
           <span className="font-normal">{formatDateOnlyLabel(firstDueDate, DATE_FORMAT)}</span>
         </p>
         {nextDueDates.length > 0 && (
@@ -75,6 +86,7 @@ export function RecurrencePreview({ pattern, onErrorChange }: RecurrencePreviewP
             ))}
           </ul>
         )}
+        {endText}
       </div>
     );
   };

@@ -31,10 +31,12 @@ namespace SmartPocket.Features.RecurringTransactions.Shared
         {
             ArgumentNullException.ThrowIfNull(rule);
 
+            // Todas las fechas guardadas: con "Después de N veces" también cuentan las anteriores a
+            // la fecha desde la que genera, para el fin (ticket 11).
             var storedDueDates = rule.Id == 0
                 ? []
                 : await _smartPocketContext.Query<RecurringTransactionOccurrence>()
-                    .Where(x => x.RecurringTransactionId == rule.Id && x.DueDate >= rule.GeneratesFrom)
+                    .Where(x => x.RecurringTransactionId == rule.Id)
                     .Select(x => x.DueDate)
                     .ToHashSetAsync(cancellationToken);
 

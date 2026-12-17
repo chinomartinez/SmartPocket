@@ -1,7 +1,7 @@
 /**
  * Detalle de una regla en su propia página, "Recurrentes › Netflix" (H30): sus datos, sus Vencidas
- * con "Omitir todas las vencidas", sus próximas fechas y su historial. Editar, cancelar y eliminar
- * llegan con sus tickets.
+ * con "Omitir todas las vencidas", sus próximas fechas y su historial, y la acción Editar. Cancelar
+ * y eliminar llegan con sus tickets.
  */
 
 import { useState } from "react";
@@ -18,6 +18,7 @@ import { useToday } from "@/hooks/useToday";
 import { ROUTES } from "@/router/routes";
 import { getSkipOverdueConfirmationText } from "./occurrenceStatus";
 import { OccurrenceRows } from "./OccurrenceRows";
+import { RecurringTransactionFormModal } from "./RecurringTransactionFormModal";
 import { RuleDetailHeader } from "./RuleDetailHeader";
 import { RuleHistory } from "./RuleHistory";
 import { useOccurrenceActions } from "./useOccurrenceActions";
@@ -39,6 +40,7 @@ function RuleDetail({ id }: { id: number }) {
   const { actions, dialogs } = useOccurrenceActions(today);
 
   const [isSkippingOverdue, setIsSkippingOverdue] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const skipOverdueMutation = useSkipOverdueOccurrences();
 
   if (isLoading) {
@@ -82,7 +84,7 @@ function RuleDetail({ id }: { id: number }) {
           </span>
         </nav>
 
-        <RuleDetailHeader rule={rule} />
+        <RuleDetailHeader rule={rule} onEdit={() => setIsEditing(true)} />
 
         {rule.overdue.length > 0 && (
           <section aria-labelledby="overdue-title" className="space-y-3">
@@ -120,6 +122,9 @@ function RuleDetail({ id }: { id: number }) {
       </div>
 
       {dialogs}
+      {isEditing && (
+        <RecurringTransactionFormModal open onOpenChange={setIsEditing} rule={rule} />
+      )}
       <ConfirmActionDialog
         open={isSkippingOverdue}
         onOpenChange={setIsSkippingOverdue}

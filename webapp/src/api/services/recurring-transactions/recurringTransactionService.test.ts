@@ -4,13 +4,14 @@ import { spApiClient } from "@/api/spApiClient";
 import { recurringTransactionService } from "./recurringTransactionService";
 import type {
   OccurrencePaymentCommand,
-  RecurrencePatternRequest,
+  RecurrencePreviewRequest,
   RecurrencePreviewResponse,
   RecurringTransactionCreateCommand,
   RecurringTransactionCreateResponse,
   RecurringTransactionDetailDTO,
   RecurringTransactionGetDTO,
   RecurringTransactionHistoryRequest,
+  RecurringTransactionUpdateCommand,
   OccurrenceItemDTO,
   UpcomingOccurrencesRequest,
 } from "./recurringTransactionTypes";
@@ -126,7 +127,7 @@ describe("recurringTransactionService", () => {
     };
     vi.mocked(spApiClient.post).mockResolvedValue(response);
 
-    const pattern: RecurrencePatternRequest = {
+    const pattern: RecurrencePreviewRequest = {
       frequency: "Monthly",
       interval: 1,
       daysOfWeek: [],
@@ -141,7 +142,73 @@ describe("recurringTransactionService", () => {
 
     // Assert
     expect(spApiClient.post).toHaveBeenCalledWith("/recurringtransactions/preview", pattern);
-    expect(result).toEqual(["2026-12-15", "2027-01-01", "2027-01-15"]);
+    expect(result).toEqual(preview);
+  });
+
+  it("preview al editar envía la regla y devuelve dónde termina", async () => {
+    // Arrange
+    const preview: RecurrencePreviewResponse = {
+      dueDates: ["2027-01-15", "2027-02-15", "2027-03-15"],
+      lastDueDate: "2027-08-15",
+      remainingCount: 8,
+    };
+    const response: ApiResponse<RecurrencePreviewResponse> = {
+      data: preview,
+      status: 200,
+      statusText: "OK",
+      headers: {},
+    };
+    vi.mocked(spApiClient.post).mockResolvedValue(response);
+
+    const request: RecurrencePreviewRequest = {
+      recurringTransactionId: 1,
+      frequency: "Monthly",
+      interval: 1,
+      daysOfWeek: [],
+      daysOfMonth: [15],
+      startDate: "2026-09-09",
+      endDate: null,
+      occurrenceCount: 12,
+    };
+
+    // Act
+    const result = await recurringTransactionService.preview(request);
+
+    // Assert
+    expect(spApiClient.post).toHaveBeenCalledWith("/recurringtransactions/preview", request);
+    expect(result).toEqual(preview);
+  });
+
+  it("update envía la regla editada a su id, sin el tipo", async () => {
+    // Arrange
+    const response: ApiResponse<void> = {
+      data: undefined,
+      status: 204,
+      statusText: "No Content",
+      headers: {},
+    };
+    vi.mocked(spApiClient.put).mockResolvedValue(response);
+
+    const command: RecurringTransactionUpdateCommand = {
+      accountId: 1,
+      categoryId: 2,
+      description: "Alquiler",
+      plannedAmount: 160000,
+      autoConfirm: false,
+      frequency: "Monthly",
+      interval: 1,
+      daysOfWeek: [],
+      daysOfMonth: [15],
+      startDate: "2026-09-09",
+      endDate: null,
+      occurrenceCount: 12,
+    };
+
+    // Act
+    await recurringTransactionService.update(1, command);
+
+    // Assert
+    expect(spApiClient.put).toHaveBeenCalledWith("/recurringtransactions/1", command);
   });
 
   it("getUpcoming pide Próximos hasta la fecha elegida con los filtros y devuelve las ocurrencias", async () => {

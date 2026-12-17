@@ -72,7 +72,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.UndoOccurrence
             // Assert: sin fila, la fecha vuelve a ser una Programada de la regla
             Assert.True(result.IsEmpty);
             Assert.Empty(await OccurrenceTestData.GetOccurrences(_fixture, rule.Id, cancellationToken));
-            Assert.True(rule.IsScheduled(dueDate, Today));
+            Assert.True(rule.IsScheduled(dueDate, [], Today));
         }
 
         [Fact]
@@ -128,7 +128,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.UndoOccurrence
             // Assert
             Assert.True(result.IsEmpty);
             Assert.Empty(await OccurrenceTestData.GetOccurrences(_fixture, rule.Id, cancellationToken));
-            Assert.True(rule.IsScheduled(dueDate, Today));
+            Assert.True(rule.IsScheduled(dueDate, [], Today));
 
             var transaction = await OccurrenceTestData.FindTransactionIncludingDeleted(_fixture, transactionId, cancellationToken);
             Assert.NotNull(transaction);
@@ -187,7 +187,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.UndoOccurrence
             // Assert: sin fila, sin Programada en esa fecha y sin pago
             Assert.True(result.IsEmpty);
             Assert.Empty(await OccurrenceTestData.GetOccurrences(_fixture, rule.Id, cancellationToken));
-            Assert.False(rule.IsScheduled(dueDate, Today));
+            Assert.False(rule.IsScheduled(dueDate, [], Today));
 
             var transaction = await OccurrenceTestData.FindTransactionIncludingDeleted(_fixture, transactionId, cancellationToken);
             Assert.NotNull(transaction);

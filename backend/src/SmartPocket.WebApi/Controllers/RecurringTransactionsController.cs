@@ -9,6 +9,7 @@ using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Features.RecurringTransactions.SkipOccurrence;
 using SmartPocket.Features.RecurringTransactions.SkipOverdue;
 using SmartPocket.Features.RecurringTransactions.UndoOccurrence;
+using SmartPocket.Features.RecurringTransactions.Update;
 using SmartPocket.Features.RecurringTransactions.UpdateOccurrenceTransaction;
 using SmartPocket.Features.RecurringTransactions.Upcoming;
 using SmartPocket.WebApi.Extensions;
@@ -88,6 +89,23 @@ namespace SmartPocket.WebApi.Controllers
             CancellationToken cancellation)
         {
             var result = await handler.Create(command, cancellation);
+
+            return result.ToActionResult();
+        }
+
+        /// <summary>
+        /// Edita la regla. Lo ya guardado no cambia: solo afecta a las Programadas.
+        /// </summary>
+        [HttpPut("{id}")]
+        public async Task<ActionResult> Update(
+            [FromServices] RecurringTransactionUpdateCommandHandler handler,
+            [FromRoute] int id,
+            [FromBody] RecurringTransactionUpdateCommand command,
+            CancellationToken cancellation)
+        {
+            command.Id = id;
+
+            var result = await handler.Update(command, cancellation);
 
             return result.ToActionResult();
         }

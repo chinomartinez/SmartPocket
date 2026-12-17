@@ -1,9 +1,10 @@
 /**
  * Lista de la pestaña Reglas: grilla en desktop y tarjetas en mobile, con el estado de cada regla,
- * su próxima ocurrencia y su cantidad de Vencidas.
+ * su próxima ocurrencia, su cantidad de Vencidas y la acción Editar.
  */
 
 import { Link } from "react-router-dom";
+import { PencilIcon } from "@heroicons/react/24/outline";
 import { IconBox } from "@/components/iconBoxes/IconBox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,9 +27,18 @@ interface RuleListProps {
   isLoading: boolean;
   error: ApiError | null;
   onClearFilters: () => void;
+  onEdit: (rule: RecurringTransactionGetDTO) => void;
 }
 
-export function RuleList({ rules, hasRules, today, isLoading, error, onClearFilters }: RuleListProps) {
+export function RuleList({
+  rules,
+  hasRules,
+  today,
+  isLoading,
+  error,
+  onClearFilters,
+  onEdit,
+}: RuleListProps) {
   if (isLoading) {
     return (
       <div className="space-y-3">
@@ -94,6 +104,9 @@ export function RuleList({ rules, hasRules, today, isLoading, error, onClearFilt
               <th className="px-4 py-3 font-medium">Patrón</th>
               <th className="px-4 py-3 font-medium">Próxima</th>
               <th className="px-4 py-3 font-medium">Estado</th>
+              <th className="px-4 py-3">
+                <span className="sr-only">Acciones</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -116,6 +129,9 @@ export function RuleList({ rules, hasRules, today, isLoading, error, onClearFilt
                 </td>
                 <td className="px-4 py-3">
                   <RuleStatusBadge rule={rule} />
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <EditRuleButton rule={rule} onEdit={onEdit} />
                 </td>
               </tr>
             ))}
@@ -146,6 +162,9 @@ export function RuleList({ rules, hasRules, today, isLoading, error, onClearFilt
               <div className="mt-1">
                 <NextOccurrence rule={rule} today={today} />
               </div>
+              <div className="mt-2">
+                <EditRuleButton rule={rule} onEdit={onEdit} />
+              </div>
             </div>
           </li>
         ))}
@@ -165,6 +184,27 @@ function RuleLink({ rule, className }: { rule: RecurringTransactionGetDTO; class
     >
       {rule.description}
     </Link>
+  );
+}
+
+function EditRuleButton({
+  rule,
+  onEdit,
+}: {
+  rule: RecurringTransactionGetDTO;
+  onEdit: (rule: RecurringTransactionGetDTO) => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={() => onEdit(rule)}
+      aria-label={`Editar ${rule.description}`}
+      className="h-8 w-8 p-0"
+    >
+      <PencilIcon className="h-4 w-4" />
+    </Button>
   );
 }
 

@@ -16,10 +16,11 @@ import { dashboardKeys } from "@/api/services/dashboard/useDashboard";
 import { transactionKeys } from "@/api/services/transactions/useTransactions";
 import type {
   OccurrencePaymentCommand,
-  RecurrencePatternRequest,
+  RecurrencePreviewRequest,
   RecurringTransactionCreateCommand,
   RecurringTransactionDetailDTO,
   RecurringTransactionHistoryRequest,
+  RecurringTransactionUpdateCommand,
   UpcomingOccurrencesRequest,
 } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { ApiError } from "@/api/types";
@@ -41,7 +42,7 @@ export const recurringTransactionKeys = {
   upcoming: (filters: UpcomingOccurrencesRequest) =>
     [...recurringTransactionKeys.upcomings(), filters] as const,
   previews: () => [...recurringTransactionKeys.all, "preview"] as const,
-  preview: (pattern: RecurrencePatternRequest | null) =>
+  preview: (pattern: RecurrencePreviewRequest | null) =>
     [...recurringTransactionKeys.previews(), pattern] as const,
 };
 
@@ -109,10 +110,10 @@ export function useUpcomingOccurrences(filters: UpcomingOccurrencesRequest) {
  * Hook para obtener las próximas fechas de un patrón.
  * Recibe null mientras el patrón no es válido; el debounce lo aplica quien llama.
  */
-export function useRecurrencePreview(pattern: RecurrencePatternRequest | null) {
+export function useRecurrencePreview(pattern: RecurrencePreviewRequest | null) {
   return useQuery({
     queryKey: recurringTransactionKeys.preview(pattern),
-    queryFn: () => recurringTransactionService.preview(pattern as RecurrencePatternRequest),
+    queryFn: () => recurringTransactionService.preview(pattern as RecurrencePreviewRequest),
     enabled: pattern !== null,
     placeholderData: keepPreviousData,
     staleTime: Infinity,
@@ -140,6 +141,23 @@ export function useCreateRecurringTransaction() {
         return;
       }
       queryClient.invalidateQueries({ queryKey: recurringTransactionKeys.all });
+    },
+  });
+}
+
+/**
+ * Hook para editar una regla. Invalida siempre las cuatro cachés: si hoy es vencimiento y no estaba
+ * guardado, editar lo guarda en el momento, y con confirmación automática (vieja o nueva) crea su
+ * transacción (C12).
+ */
+export function useUpdateRecurringTransaction() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: RecurringTransactionUpdateCommand }) =>
+      recurringTransactionService.update(id, data),
+    onSuccess: () => {
+      invalidateAfterTransactionChange(queryClient);
     },
   });
 }

@@ -160,6 +160,11 @@ export interface RecurringTransactionCreateCommand extends RecurrencePatternRequ
 }
 
 /**
+ * Editar la regla: los mismos datos que al crearla. Lo ya guardado no cambia.
+ */
+export type RecurringTransactionUpdateCommand = RecurringTransactionCreateCommand;
+
+/**
  * Datos del pago real al confirmar una ocurrencia o al editar su transacción. La ocurrencia va en
  * la URL (regla + vencimiento).
  */
@@ -177,7 +182,19 @@ export interface RecurringTransactionCreateResponse {
   id: number;
 }
 
+/**
+ * El patrón para el preview. Al editar lleva la regla: sus ocurrencias guardadas ocupan su fecha y
+ * cuentan para el fin.
+ */
+export interface RecurrencePreviewRequest extends RecurrencePatternRequest {
+  recurringTransactionId?: number;
+}
+
 export interface RecurrencePreviewResponse {
-  /** El primero es el primer vencimiento */
+  /** Las próximas Programadas desde hoy; la primera es el primer vencimiento */
   dueDates: string[]; // YYYY-MM-DD (DateOnly)
+  /** Dónde termina la regla: su última fecha, guardada o Programada. Null sin fin */
+  lastDueDate?: string | null; // YYYY-MM-DD (DateOnly)
+  /** Cuántas Programadas quedan desde hoy. Null sin fin */
+  remainingCount?: number | null;
 }

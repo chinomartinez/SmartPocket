@@ -43,10 +43,11 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                 .SelectTimelineRows()
                 .ToListAsync(cancellationToken);
 
-            // Las guardadas que se muestran: todas las Vencidas y las del período.
+            // Las guardadas que se muestran (todas las Vencidas y las del período) y, con "Después de
+            // N veces", todas las de la regla, porque cuentan para el fin.
             var storedByRule = (await _smartPocketContext.Query<RecurringTransactionOccurrence>()
-                    .Where(x => x.DueDate <= request.To
-                        && (x.DueDate >= today || x.Status == OccurrenceStatus.Pending))
+                    .Where(x => (x.DueDate <= request.To && (x.DueDate >= today || x.Status == OccurrenceStatus.Pending))
+                        || x.RecurringTransaction.OccurrenceCount != null)
                     .SelectStoredRows()
                     .ToListAsync(cancellationToken))
                 .ToLookup(x => x.RecurringTransactionId);
@@ -62,6 +63,7 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                             ruleOccurrences.Select(x => x.ToTimelineOccurrence()),
                             today)
                         .TakeWhile(occurrence => occurrence.DueDate <= request.To)
+                        .Where(occurrence => occurrence.DueDate >= today || occurrence.Status == OccurrenceStatus.Pending)
                         .Select(occurrence => OccurrenceRows.ToItem(
                             rule,
                             occurrence,

@@ -7,6 +7,7 @@
 import type {
   RecurrenceFrequency,
   RecurrencePatternRequest,
+  RecurrencePreviewResponse,
   WeekDay,
 } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import { formatDateOnlyLabel } from "@/utils/dateHelpers";
@@ -161,4 +162,21 @@ export function describeEnd(pattern: RecurrencePatternRequest): string | null {
   if (pattern.endDate !== null) return `Hasta el ${formatDateOnlyLabel(pattern.endDate)}`;
 
   return "Nunca";
+}
+
+/**
+ * Dónde termina la regla según el preview, al editar: la última fecha y cuántas quedan por venir.
+ * null sin fin.
+ */
+export function describePreviewEnd(preview: RecurrencePreviewResponse): string | null {
+  const { lastDueDate, remainingCount } = preview;
+
+  if (!lastDueDate || remainingCount === null || remainingCount === undefined) return null;
+
+  if (remainingCount === 0) return "No quedan vencimientos: la regla queda Finalizada";
+
+  const remaining =
+    remainingCount === 1 ? "queda 1 vencimiento" : `quedan ${remainingCount} vencimientos`;
+
+  return `Termina el ${formatDateOnlyLabel(lastDueDate)} · ${remaining}`;
 }

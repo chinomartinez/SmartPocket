@@ -28,10 +28,12 @@ namespace SmartPocket.Features.RecurringTransactions.Get
                 .SelectTimelineRows()
                 .ToListAsync(cancellationToken);
 
-            // Las guardadas que cambian el resumen: las Pendientes (también las Vencidas) y las que
-            // ocupan una fecha desde hoy. Las resueltas anteriores a hoy no cambian nada.
+            // Las guardadas que cambian el resumen: las Pendientes (también las Vencidas), las que
+            // ocupan una fecha desde hoy y, con "Después de N veces", todas, porque cuentan para el fin.
             var storedByRule = (await _smartPocketContext.Query<RecurringTransactionOccurrence>()
-                    .Where(x => x.Status == OccurrenceStatus.Pending || x.DueDate >= today)
+                    .Where(x => x.Status == OccurrenceStatus.Pending
+                        || x.DueDate >= today
+                        || x.RecurringTransaction.OccurrenceCount != null)
                     .Select(x => new { x.RecurringTransactionId, x.DueDate, x.Status })
                     .ToListAsync(cancellationToken))
                 .ToLookup(

@@ -59,7 +59,7 @@ namespace SmartPocket.Domain.RecurringTransactions
         public int? OccurrenceCount { get; private set; }
 
         /// <summary>
-        /// Fecha desde la que la regla genera ocurrencias: hoy, al crearla. Las fechas del
+        /// Fecha desde la que la regla genera ocurrencias: hoy, al crearla o editarla. Las fechas del
         /// calendario anteriores nunca se guardan (el hueco, H6), aunque cuenten para el fin.
         /// </summary>
         public DateOnly GeneratesFrom { get; private set; }
@@ -84,18 +84,7 @@ namespace SmartPocket.Domain.RecurringTransactions
             DateOnly generatesFrom,
             bool autoConfirm = false)
         {
-            accountId.ThrowIsNegativeOrZero(nameof(accountId));
-            categoryId.ThrowIsNegativeOrZero(nameof(categoryId));
-            plannedAmount.ThrowIsNegativeOrZero(nameof(plannedAmount));
-
-            AccountId = accountId;
-            CategoryId = categoryId;
-            Description = description.GetIfNotNullOrWhiteSpace(nameof(description));
-            PlannedAmount = plannedAmount;
-            GeneratesFrom = generatesFrom;
-            AutoConfirm = autoConfirm;
-
-            SetPattern(pattern);
+            Update(accountId, categoryId, description, plannedAmount, pattern, generatesFrom, autoConfirm);
         }
 
         /// <summary>
@@ -125,6 +114,8 @@ namespace SmartPocket.Domain.RecurringTransactions
         /// Crea, con la copia de la plantilla, los vencimientos que ya llegaron y todavía no están
         /// guardados: las fechas del calendario desde <see cref="GeneratesFrom"/> hasta hoy que no
         /// figuran en <paramref name="storedDueDates"/>. No toca lo guardado (H36).
+        /// <paramref name="storedDueDates"/> son todas las fechas guardadas de la regla: con "Después de
+        /// N veces" cuentan para el fin.
         /// <para>
         /// Sin confirmación automática quedan Pendientes. Con ella, la de hoy queda Confirmada
         /// (automática) y las anteriores, procesadas tarde, Pendientes con la marca (H19, H21).
@@ -138,7 +129,7 @@ namespace SmartPocket.Domain.RecurringTransactions
         {
             ArgumentNullException.ThrowIfNull(storedDueDates);
 
-            return RecurrenceCalendar.Occurrences(GetPattern())
+            return RecurrenceTimeline.DueDates(GetPattern(), storedDueDates.ToHashSet())
                 .TakeWhile(date => date <= today)
                 .Where(date => date >= GeneratesFrom && !storedDueDates.Contains(date))
                 .Select(date => CreateDueOccurrence(date, today, isIncome))
@@ -156,12 +147,14 @@ namespace SmartPocket.Domain.RecurringTransactions
         }
 
         /// <summary>
-        /// Indica si la fecha es una Programada de la línea de tiempo de la regla, suponiendo que no
-        /// tiene ocurrencia guardada: una fecha del calendario igual o posterior a hoy.
+        /// Indica si la fecha es una Programada de la línea de tiempo de la regla: una fecha del
+        /// calendario igual o posterior a hoy sin ocurrencia guardada. <paramref name="stored"/> son
+        /// todas las ocurrencias guardadas de la regla: con "Después de N veces" cuentan para el fin,
+        /// así no se acepta una fecha que quedó más allá (ticket 11).
         /// </summary>
-        public bool IsScheduled(DateOnly dueDate, DateOnly today)
+        public bool IsScheduled(DateOnly dueDate, IEnumerable<TimelineOccurrence> stored, DateOnly today)
         {
-            return RecurrenceTimeline.Build(GetPattern(), [], today)
+            return RecurrenceTimeline.Build(GetPattern(), stored, today)
                 .TakeWhile(occurrence => occurrence.DueDate <= dueDate)
                 .Any(occurrence => occurrence.DueDate == dueDate && occurrence.Status == OccurrenceStatus.Scheduled);
         }
@@ -170,12 +163,43 @@ namespace SmartPocket.Domain.RecurringTransactions
         /// Guarda una Programada que el usuario resuelve por adelantado (H20): queda Pendiente,
         /// con la copia de la plantilla de este momento, lista para resolverse.
         /// </summary>
-        public RecurringTransactionOccurrence CreateScheduledOccurrence(DateOnly dueDate, DateOnly today)
+        public RecurringTransactionOccurrence CreateScheduledOccurrence(
+            DateOnly dueDate,
+            IEnumerable<TimelineOccurrence> stored,
+            DateOnly today)
         {
-            if (!IsScheduled(dueDate, today))
+            if (!IsScheduled(dueDate, stored, today))
                 throw new InvalidOperationException($"El {dueDate:dd/MM/yyyy} no es una fecha Programada de la regla.");
 
             return RecurringTransactionOccurrence.Pending(this, dueDate);
+        }
+
+        /// <summary>
+        /// Edita la plantilla, el patrón y la confirmación automática. Desde hoy genera con los datos
+        /// nuevos: las fechas pasadas que no están guardadas nunca se generan (el hueco, H6). Las
+        /// ocurrencias guardadas no cambian (P1, H23, H24).
+        /// </summary>
+        public void Update(
+            int accountId,
+            int categoryId,
+            string description,
+            decimal plannedAmount,
+            RecurrencePattern pattern,
+            DateOnly generatesFrom,
+            bool autoConfirm)
+        {
+            accountId.ThrowIsNegativeOrZero(nameof(accountId));
+            categoryId.ThrowIsNegativeOrZero(nameof(categoryId));
+            plannedAmount.ThrowIsNegativeOrZero(nameof(plannedAmount));
+
+            AccountId = accountId;
+            CategoryId = categoryId;
+            Description = description.GetIfNotNullOrWhiteSpace(nameof(description));
+            PlannedAmount = plannedAmount;
+            GeneratesFrom = generatesFrom;
+            AutoConfirm = autoConfirm;
+
+            SetPattern(pattern);
         }
 
         private void SetPattern(RecurrencePattern pattern)

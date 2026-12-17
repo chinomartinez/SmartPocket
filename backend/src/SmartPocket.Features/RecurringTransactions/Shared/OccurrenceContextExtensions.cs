@@ -42,12 +42,30 @@ namespace SmartPocket.Features.RecurringTransactions.Shared
             var rule = await context.Query<RecurringTransaction>()
                 .FirstAsync(x => x.Id == ruleId, cancellationToken);
 
-            if (!rule.IsScheduled(dueDate, today)) return null;
+            var stored = await context.GetStoredTimeline(ruleId, cancellationToken);
 
-            occurrence = rule.CreateScheduledOccurrence(dueDate, today);
+            if (!rule.IsScheduled(dueDate, stored, today)) return null;
+
+            occurrence = rule.CreateScheduledOccurrence(dueDate, stored, today);
             context.AddEntity(occurrence);
 
             return occurrence;
+        }
+
+        /// <summary>
+        /// Todas las ocurrencias guardadas de la regla, para su línea de tiempo.
+        /// </summary>
+        public static async Task<List<TimelineOccurrence>> GetStoredTimeline(
+            this ISmartPocketContext context,
+            int ruleId,
+            CancellationToken cancellationToken)
+        {
+            var stored = await context.Query<RecurringTransactionOccurrence>()
+                .Where(x => x.RecurringTransactionId == ruleId)
+                .Select(x => new { x.DueDate, x.Status })
+                .ToListAsync(cancellationToken);
+
+            return stored.Select(x => new TimelineOccurrence(x.DueDate, x.Status)).ToList();
         }
 
         /// <summary>

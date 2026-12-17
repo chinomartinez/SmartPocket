@@ -142,7 +142,7 @@ describe("describePreviewEnd", () => {
   it.each<[string | null | undefined, number | null | undefined, string | null]>([
     ["2027-08-15", 8, "Termina el 15/08/2027 · quedan 8 vencimientos"],
     ["2027-01-15", 1, "Termina el 15/01/2027 · queda 1 vencimiento"],
-    ["2026-12-05", 0, "No quedan vencimientos: la regla queda Finalizada"],
+    ["2026-12-05", 0, "No quedan vencimientos por venir"],
     [null, null, null],
     [undefined, undefined, null],
   ])("con última fecha %s y %s por venir", (lastDueDate, remainingCount, expected) => {

@@ -57,7 +57,7 @@ namespace SmartPocket.Features.RecurringTransactions.Preview
                 .Select(x => x.DueDate)
                 .ToList();
 
-            if (!HasEnd(pattern))
+            if (!pattern.HasEnd)
                 return new RecurringTransactionPreviewResponse(dueDates);
 
             // Con fin, la línea de tiempo termina: se recorre entera.
@@ -67,13 +67,6 @@ namespace SmartPocket.Features.RecurringTransactions.Preview
                 dueDates,
                 LastDueDate: all.Count == 0 ? null : all[^1].DueDate,
                 RemainingCount: all.Count(x => x.Status == OccurrenceStatus.Scheduled));
-        }
-
-        private static bool HasEnd(RecurrencePattern pattern)
-        {
-            return pattern.Frequency == RecurrenceFrequency.Once
-                || pattern.EndDate is not null
-                || pattern.OccurrenceCount is not null;
         }
     }
 }

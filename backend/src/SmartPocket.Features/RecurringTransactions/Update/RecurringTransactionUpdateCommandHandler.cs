@@ -50,6 +50,17 @@ namespace SmartPocket.Features.RecurringTransactions.Update
             var rule = await _smartPocketContext.Query<RecurringTransaction>()
                 .FirstAsync(x => x.Id == command.Id, cancellationToken);
 
+            // Nunca se generan vencimientos pasados (H6): una fecha pasada solo vale si ya era la de
+            // la regla (C8).
+            if (command.StartDate < today && command.StartDate != rule.StartDate)
+            {
+                var label = RecurrencePatternValidator<RecurringTransactionUpdateCommand>.StartDateLabel(command);
+                return new ErrorDetailList(new ErrorDetail($"{label} solo puede quedar como estaba o ser hoy o una fecha posterior.")
+                {
+                    PropertyName = nameof(RecurringTransactionUpdateCommand.StartDate),
+                });
+            }
+
             // Los vencimientos ya llegados que faltaban se guardan con los datos viejos.
             await _dueOccurrenceProcessor.AddDueOccurrences(rule, today, cancellationToken);
             await _smartPocketContext.SaveChangesAsync(cancellationToken);

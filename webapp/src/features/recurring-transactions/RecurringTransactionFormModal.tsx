@@ -158,7 +158,7 @@ export function RecurringTransactionFormModal({
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
       activeMutation.reset();
-      form.reset(initialValues);
+      form.reset();
       setPreviousAccountId(undefined);
     }
     onOpenChange(isOpen);

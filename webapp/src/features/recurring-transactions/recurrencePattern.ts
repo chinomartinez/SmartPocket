@@ -173,7 +173,8 @@ export function describePreviewEnd(preview: RecurrencePreviewResponse): string |
 
   if (!lastDueDate || remainingCount === null || remainingCount === undefined) return null;
 
-  if (remainingCount === 0) return "No quedan vencimientos: la regla queda Finalizada";
+  // Puede quedar alguna Vencida por resolver: no se dice que la regla queda Finalizada
+  if (remainingCount === 0) return "No quedan vencimientos por venir";
 
   const remaining =
     remainingCount === 1 ? "queda 1 vencimiento" : `quedan ${remainingCount} vencimientos`;

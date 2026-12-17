@@ -30,9 +30,6 @@ export function getCreateValues(principalAccountId?: number): RecurringTransacti
  * Los datos actuales de la regla. "Comienza el" viene con la fecha de la regla, aunque sea pasada (C8).
  */
 export function getEditValues(rule: RecurringTransactionDetailDTO): RecurringTransactionFormValues {
-  const endType =
-    rule.occurrenceCount !== null ? "count" : rule.endDate !== null ? "date" : "never";
-
   return {
     isIncome: rule.isIncome,
     description: rule.description,
@@ -45,8 +42,14 @@ export function getEditValues(rule: RecurringTransactionDetailDTO): RecurringTra
     daysOfWeek: rule.daysOfWeek,
     daysOfMonth: rule.daysOfMonth,
     startDate: rule.startDate,
-    endType,
+    endType: getEndType(rule),
     endDate: rule.endDate ?? "",
     occurrenceCount: rule.occurrenceCount ?? undefined,
   };
+}
+
+function getEndType(rule: RecurringTransactionDetailDTO): RecurringTransactionFormValues["endType"] {
+  if (rule.occurrenceCount !== null) return "count";
+  if (rule.endDate !== null) return "date";
+  return "never";
 }

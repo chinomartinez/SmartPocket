@@ -6,16 +6,11 @@ import type {
   RecurringTransactionGetDTO,
   RecurringTransactionStatus,
 } from "@/api/services/recurring-transactions/recurringTransactionTypes";
+import type { RecurringFilterValues } from "./recurringFilters";
 
-export interface RuleFilters {
+export interface RuleFilters extends RecurringFilterValues {
   /** null: todos los estados */
   status: RecurringTransactionStatus | null;
-  /** null: ingresos y gastos */
-  isIncome: boolean | null;
-  accountId: number | null;
-  categoryId: number | null;
-  /** Texto a buscar en la descripción, sin distinguir mayúsculas */
-  search: string;
 }
 
 export const NO_RULE_FILTERS: RuleFilters = {

@@ -7,7 +7,11 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useToday } from "@/hooks/useToday";
 import { todayDateOnly } from "@/utils/dateHelpers";
 import type { UpcomingOccurrencesRequest } from "@/api/services/recurring-transactions/recurringTransactionTypes";
-import type { RecurringFilterSetters, RecurringFilterValues } from "./RecurringFilterFields";
+import {
+  createRecurringFilterHandlers,
+  type RecurringFilterHandlers,
+  type RecurringFilterValues,
+} from "./recurringFilters";
 import { DEFAULT_UPCOMING_PERIOD, getUpcomingUntil, type UpcomingPeriod } from "./upcomingPeriod";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -18,7 +22,7 @@ export interface UpcomingFiltersState extends RecurringFilterValues {
   customTo: string | null;
 }
 
-export interface UpcomingFilterHandlers extends RecurringFilterSetters {
+export interface UpcomingFilterHandlers extends RecurringFilterHandlers {
   setPeriod: (period: UpcomingPeriod) => void;
   setCustomTo: (customTo: string) => void;
 }
@@ -34,6 +38,7 @@ export function useUpcomingFilters() {
   });
 
   const handlers: UpcomingFilterHandlers = {
+    ...createRecurringFilterHandlers(setFilters),
     setPeriod: (period) =>
       setFilters((prev) => ({
         ...prev,
@@ -45,15 +50,6 @@ export function useUpcomingFilters() {
             : prev.customTo,
       })),
     setCustomTo: (customTo) => setFilters((prev) => ({ ...prev, customTo })),
-    setIsIncome: (isIncome) =>
-      setFilters((prev) => ({
-        ...prev,
-        isIncome,
-        categoryId: isIncome === prev.isIncome ? prev.categoryId : null,
-      })),
-    setAccountId: (accountId) => setFilters((prev) => ({ ...prev, accountId })),
-    setCategoryId: (categoryId) => setFilters((prev) => ({ ...prev, categoryId })),
-    setSearch: (search) => setFilters((prev) => ({ ...prev, search })),
   };
 
   const debouncedSearch = useDebouncedValue(filters.search, SEARCH_DEBOUNCE_MS);

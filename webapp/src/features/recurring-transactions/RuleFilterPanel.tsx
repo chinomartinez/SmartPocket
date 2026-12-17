@@ -13,11 +13,10 @@ import type { AccountGetDTO } from "@/api/services/accounts/accountTypes";
 import type { CategoryGetDTO } from "@/api/services/categories/categoryTypes";
 import type { RecurringTransactionStatus } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import { RecurringFilterFields } from "./RecurringFilterFields";
+import { ALL_FILTER_VALUE as ALL } from "./recurringFilters";
 import type { RuleFilters } from "./ruleFilters";
 import { RULE_STATUS_OPTIONS } from "./ruleStatus";
 import type { RuleFilterHandlers } from "./useRuleFilters";
-
-const ALL = "all";
 
 interface RuleFilterPanelProps {
   filters: RuleFilters;

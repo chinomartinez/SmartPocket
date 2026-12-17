@@ -16,8 +16,11 @@ import {
 import { cn } from "@/utils/utils";
 import type { AccountGetDTO } from "@/api/services/accounts/accountTypes";
 import type { CategoryGetDTO } from "@/api/services/categories/categoryTypes";
-
-const ALL = "all";
+import {
+  ALL_FILTER_VALUE as ALL,
+  type RecurringFilterHandlers,
+  type RecurringFilterValues,
+} from "./recurringFilters";
 
 const TYPE_OPTIONS: { value: boolean | null; label: string }[] = [
   { value: null, label: "Todos" },
@@ -25,25 +28,9 @@ const TYPE_OPTIONS: { value: boolean | null; label: string }[] = [
   { value: true, label: "💰 Ingresos" },
 ];
 
-export interface RecurringFilterValues {
-  /** null: ingresos y gastos */
-  isIncome: boolean | null;
-  accountId: number | null;
-  categoryId: number | null;
-  search: string;
-}
-
-export interface RecurringFilterSetters {
-  /** Cambiar el tipo borra la categoría elegida: puede ser de otro tipo */
-  setIsIncome: (isIncome: boolean | null) => void;
-  setAccountId: (accountId: number | null) => void;
-  setCategoryId: (categoryId: number | null) => void;
-  setSearch: (search: string) => void;
-}
-
 interface RecurringFilterFieldsProps {
   filters: RecurringFilterValues;
-  handlers: RecurringFilterSetters;
+  handlers: RecurringFilterHandlers;
   accounts: AccountGetDTO[];
   categories: CategoryGetDTO[];
 }

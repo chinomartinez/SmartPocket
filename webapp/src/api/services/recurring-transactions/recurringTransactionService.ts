@@ -18,7 +18,7 @@ const BASE_PATH = "/recurringtransactions";
 
 export const recurringTransactionService = {
   /**
-   * Obtener las reglas con su próximo vencimiento
+   * Obtener las reglas con su estado, su próxima ocurrencia y sus Vencidas
    */
   getAll: async () => {
     const response = await spApiClient.get<RecurringTransactionGetDTO[]>(BASE_PATH);

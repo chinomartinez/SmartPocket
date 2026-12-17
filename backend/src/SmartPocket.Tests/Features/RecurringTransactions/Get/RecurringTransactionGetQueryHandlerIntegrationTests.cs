@@ -3,6 +3,8 @@ using SmartPocket.Domain.Accounts;
 using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Domain.Transactions;
 using SmartPocket.Features.RecurringTransactions.Get;
+using SmartPocket.Features.RecurringTransactions.Shared;
+using SmartPocket.Features.RecurringTransactions.SkipOccurrence;
 using SmartPocket.Tests.Infrastructures;
 
 namespace SmartPocket.Tests.Features.RecurringTransactions.Get
@@ -11,6 +13,8 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
     public class RecurringTransactionGetQueryHandlerIntegrationTests : IClassFixture<IntegrationTestFixture>
     {
         private static readonly DateTimeOffset Now = new(2026, 11, 21, 12, 0, 0, TimeSpan.Zero);
+
+        private static readonly DateOnly Today = new(2026, 11, 21);
 
         private readonly IntegrationTestFixture _fixture;
         private readonly RecurringTransactionGetQueryHandler _handler;
@@ -24,7 +28,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
         }
 
         [Fact]
-        public async Task GetAll_WithSeveralPatterns_ReturnsNextDueDateAccountAndCurrency()
+        public async Task GetAll_WithSeveralPatterns_ReturnsNextOccurrenceAccountAndCurrency()
         {
             var cancellationToken = TestContext.Current.CancellationToken;
 
@@ -97,29 +101,96 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
             // Act
             var result = await _handler.GetAll(cancellationToken);
 
-            // Assert
-            Assert.Equal(4, result.Count);
-            Assert.Equal("Patente", result[^1].Description);
+            // Assert: la Patente, Finalizada, va al final
+            var rules = result.Where(x => x.Account.Id == account.Id).ToList();
+            Assert.Equal(4, rules.Count);
+            Assert.Equal("Patente", rules[^1].Description);
 
-            var internet = result.First(x => x.Description == "Internet");
-            Assert.Equal(new DateOnly(2026, 12, 16), internet.NextDueDate);
+            var internet = rules.First(x => x.Description == "Internet");
+            Assert.Equal(new DateOnly(2026, 12, 16), internet.NextOccurrenceDate);
             Assert.Equal("Cuenta próximos", internet.Account.Name);
             Assert.Equal("Servicios", internet.Category.Name);
             Assert.Equal("ARS", internet.Currency.Code);
             Assert.False(internet.IsIncome);
 
-            var salary = result.First(x => x.Description == "Sueldo");
-            Assert.Equal(new DateOnly(2027, 1, 15), salary.NextDueDate);
+            var salary = rules.First(x => x.Description == "Sueldo");
+            Assert.Equal(new DateOnly(2027, 1, 15), salary.NextOccurrenceDate);
             Assert.True(salary.IsIncome); // El tipo sale de la categoría
 
-            var classes = result.First(x => x.Description == "Clases");
-            Assert.Equal(new DateOnly(2026, 11, 30), classes.NextDueDate);
+            var classes = rules.First(x => x.Description == "Clases");
+            Assert.Equal(new DateOnly(2026, 11, 30), classes.NextOccurrenceDate);
             Assert.Equal(RecurrenceFrequency.Weekly, classes.Frequency);
             Assert.Equal(2, classes.Interval);
             Assert.Equal([DayOfWeek.Monday, DayOfWeek.Thursday], classes.DaysOfWeek);
 
-            var licensePlate = result.First(x => x.Description == "Patente");
-            Assert.Null(licensePlate.NextDueDate);
+            var licensePlate = rules.First(x => x.Description == "Patente");
+            Assert.Null(licensePlate.NextOccurrenceDate);
+            Assert.Equal(RecurringTransactionStatus.Finished, licensePlate.Status);
+        }
+
+        [Fact]
+        public async Task GetAll_WithStoredOccurrences_ReturnsStatusNextOccurrenceAndOverdueCount()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange
+            var account = new Account(
+                name: "Cuenta estados",
+                icon: new Icon("wallet", "#FFFFFF"),
+                currencyCode: "ARS",
+                initialBalance: 0,
+                includeInBalanceGlobal: true,
+                isPrincipal: false);
+
+            var category = new Category("Servicios", new Icon("home", "#FFFFFF"), isIncome: false);
+
+            _fixture.SmartPocketContext.AddEntity(account);
+            _fixture.SmartPocketContext.AddEntity(category);
+            await _fixture.SmartPocketContext.SaveChangesAsync(cancellationToken);
+
+            // Mensual día 16, genera desde el 10/08: vencieron el 16/08, 16/09, 16/10 y 16/11
+            var internet = new RecurringTransaction(account.Id, category.Id, "Internet", 25000,
+                new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 8, 10), DaysOfMonth: [16]),
+                generatesFrom: new DateOnly(2026, 8, 10));
+
+            // Pago único del 10/12, omitido por adelantado: no le queda nada por resolver
+            var licensePlate = new RecurringTransaction(account.Id, category.Id, "Patente", 50000,
+                new RecurrencePattern(RecurrenceFrequency.Once, new DateOnly(2026, 12, 10)),
+                generatesFrom: Today);
+
+            _fixture.SmartPocketContext.AddEntity(internet);
+            _fixture.SmartPocketContext.AddEntity(licensePlate);
+            await _fixture.SmartPocketContext.SaveChangesAsync(cancellationToken);
+
+            await new DueOccurrenceProcessor(_fixture.SmartPocketContext)
+                .AddDueOccurrences(internet, Today, cancellationToken);
+            await _fixture.SmartPocketContext.SaveChangesAsync(cancellationToken);
+
+            var skipHandler = new OccurrenceSkipCommandHandler(
+                _fixture.SmartPocketContext,
+                new OccurrenceSkipCommandValidator(_fixture.SmartPocketContext),
+                TestUserClock.At(Now));
+
+            // Se omite la Vencida del 16/08 y, por adelantado, la Patente
+            await skipHandler.Skip(
+                new OccurrenceSkipCommand { RecurringTransactionId = internet.Id, DueDate = new DateOnly(2026, 8, 16) },
+                cancellationToken);
+            await skipHandler.Skip(
+                new OccurrenceSkipCommand { RecurringTransactionId = licensePlate.Id, DueDate = new DateOnly(2026, 12, 10) },
+                cancellationToken);
+
+            // Act
+            var result = await _handler.GetAll(cancellationToken);
+
+            // Assert
+            var rules = result.Where(x => x.Account.Id == account.Id).ToList();
+
+            Assert.Equal(
+                [
+                    ("Internet", RecurringTransactionStatus.Active, (DateOnly?)new DateOnly(2026, 9, 16), 3),
+                    ("Patente", RecurringTransactionStatus.Finished, null, 0),
+                ],
+                rules.Select(x => (x.Description, x.Status, x.NextOccurrenceDate, x.OverdueCount)));
         }
     }
 }

@@ -1,0 +1,200 @@
+/**
+ * Lista de la pestaña Reglas: grilla en desktop y tarjetas en mobile, con el estado de cada regla,
+ * su próxima ocurrencia y su cantidad de Vencidas.
+ */
+
+import { IconBox } from "@/components/iconBoxes/IconBox";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ErrorAlert } from "@/components/ErrorAlert";
+import { compareDateOnly, formatDateOnlyLabel } from "@/utils/dateHelpers";
+import { formatSignedCurrency } from "@/utils/formatters";
+import { cn } from "@/utils/utils";
+import type { RecurringTransactionGetDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
+import type { ApiError } from "@/api/types";
+import { describeRecurrence } from "./recurrencePattern";
+import { RULE_STATUS_BADGES } from "./ruleStatus";
+
+interface RuleListProps {
+  /** Las reglas que cumplen los filtros */
+  rules: RecurringTransactionGetDTO[];
+  /** Si hay alguna regla, antes de filtrar: decide qué estado vacío se muestra */
+  hasRules: boolean;
+  today: string;
+  isLoading: boolean;
+  error: ApiError | null;
+  onClearFilters: () => void;
+}
+
+export function RuleList({ rules, hasRules, today, isLoading, error, onClearFilters }: RuleListProps) {
+  if (isLoading) {
+    return (
+      <div className="space-y-3">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="glass-card animate-pulse rounded-xl p-4">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-muted" />
+              <div className="flex-1 space-y-2">
+                <div className="h-4 w-1/3 rounded bg-muted" />
+                <div className="h-3 w-1/4 rounded bg-muted" />
+              </div>
+              <div className="h-4 w-24 rounded bg-muted" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return <ErrorAlert error={error} />;
+  }
+
+  if (!hasRules) {
+    return (
+      <div className="glass-card rounded-2xl p-12 text-center">
+        <div className="mb-6 text-6xl">📅</div>
+        <h3 className="mb-4 text-2xl font-semibold text-foreground">
+          No tenés pagos ni ingresos programados
+        </h3>
+        <p className="text-text-quaternary">
+          Creá una regla recurrente para planificar tus gastos e ingresos.
+        </p>
+      </div>
+    );
+  }
+
+  if (!rules.length) {
+    return (
+      <div className="glass-card rounded-2xl p-12 text-center">
+        <div className="mb-6 text-6xl">🔍</div>
+        <h3 className="mb-4 text-2xl font-semibold text-foreground">
+          Ninguna regla coincide con los filtros
+        </h3>
+        <Button type="button" variant="outline" onClick={onClearFilters}>
+          Limpiar filtros
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {/* Desktop: grilla */}
+      <div className="glass-card hidden overflow-x-auto rounded-2xl lg:block">
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-border-subtle text-left text-xs text-text-quaternary">
+              <th className="px-4 py-3 font-medium">Descripción</th>
+              <th className="px-4 py-3 font-medium">Cuenta</th>
+              <th className="px-4 py-3 font-medium">Categoría</th>
+              <th className="px-4 py-3 text-right font-medium">Monto</th>
+              <th className="px-4 py-3 font-medium">Patrón</th>
+              <th className="px-4 py-3 font-medium">Próxima</th>
+              <th className="px-4 py-3 font-medium">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rules.map((rule) => (
+              <tr key={rule.id} className="border-b border-border-subtle/60 last:border-b-0">
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <IconBox icon={rule.category.icon} size="sm" shape="rounded" backgroundOpacity={20} />
+                    <span className="font-medium text-foreground">{rule.description}</span>
+                  </div>
+                </td>
+                <td className="px-4 py-3 text-text-tertiary">{rule.account.name}</td>
+                <td className="px-4 py-3 text-text-tertiary">{rule.category.name}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-right">
+                  <RuleAmount rule={rule} />
+                </td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">{describeRecurrence(rule)}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-xs">
+                  <NextOccurrence rule={rule} today={today} />
+                </td>
+                <td className="px-4 py-3">
+                  <RuleStatusBadge rule={rule} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Mobile: tarjetas */}
+      <ul className="space-y-3 lg:hidden">
+        {rules.map((rule) => (
+          <li key={rule.id} className="glass-card flex items-start justify-between gap-4 rounded-xl p-4">
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              <IconBox icon={rule.category.icon} size="sm" shape="rounded" backgroundOpacity={20} />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate text-sm font-medium text-foreground">{rule.description}</p>
+                  <RuleStatusBadge rule={rule} />
+                </div>
+                <p className="mt-1 truncate text-xs text-text-quaternary">
+                  {rule.account.name} · {rule.category.name}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{describeRecurrence(rule)}</p>
+              </div>
+            </div>
+
+            <div className="shrink-0 text-right text-xs">
+              <RuleAmount rule={rule} />
+              <div className="mt-1">
+                <NextOccurrence rule={rule} today={today} />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function RuleAmount({ rule }: { rule: RecurringTransactionGetDTO }) {
+  return (
+    <p
+      className={cn(
+        "text-sm font-semibold",
+        rule.isIncome ? "text-emerald-500" : "text-red-400",
+      )}
+    >
+      {formatSignedCurrency(rule.plannedAmount, rule.isIncome, rule.currency.code)}
+    </p>
+  );
+}
+
+function RuleStatusBadge({ rule }: { rule: RecurringTransactionGetDTO }) {
+  const badge = RULE_STATUS_BADGES[rule.status];
+
+  return (
+    <Badge variant="outline" className={badge.className}>
+      {badge.label}
+    </Badge>
+  );
+}
+
+/**
+ * Próxima ocurrencia y cantidad de Vencidas. La próxima puede ser una Vencida: se ve en rojo.
+ */
+function NextOccurrence({ rule, today }: { rule: RecurringTransactionGetDTO; today: string }) {
+  if (!rule.nextOccurrenceDate) {
+    return <p className="whitespace-nowrap text-muted-foreground">Sin próximas fechas</p>;
+  }
+
+  const isOverdue = compareDateOnly(rule.nextOccurrenceDate, today) < 0;
+
+  return (
+    <>
+      <p className={cn("whitespace-nowrap", isOverdue ? "text-red-500" : "text-muted-foreground")}>
+        {formatDateOnlyLabel(rule.nextOccurrenceDate)}
+      </p>
+      {rule.overdueCount > 0 && (
+        <p className="whitespace-nowrap font-medium text-red-500">
+          {rule.overdueCount === 1 ? "1 vencida" : `${rule.overdueCount} vencidas`}
+        </p>
+      )}
+    </>
+  );
+}

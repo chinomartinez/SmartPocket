@@ -28,9 +28,22 @@ namespace SmartPocket.Features.RecurringTransactions.Get
         public int? OccurrenceCount { get; set; }
 
         /// <summary>
-        /// Próximo vencimiento; null si la transacción recurrente ya no tiene ocurrencias.
+        /// Se calcula con la línea de tiempo: Activa si le queda alguna Programada o Pendiente; si no,
+        /// Finalizada (C7).
         /// </summary>
-        public DateOnly? NextDueDate { get; set; }
+        [JsonConverter(typeof(JsonStringEnumConverter<RecurringTransactionStatus>))]
+        public RecurringTransactionStatus Status { get; set; }
+
+        /// <summary>
+        /// Próxima ocurrencia: la Programada o Pendiente más antigua, que puede ser una Vencida.
+        /// null si la regla está Finalizada.
+        /// </summary>
+        public DateOnly? NextOccurrenceDate { get; set; }
+
+        /// <summary>
+        /// Cantidad de Vencidas: Pendientes con fecha anterior a hoy.
+        /// </summary>
+        public int OverdueCount { get; set; }
         public CurrencyItemDTO Currency { get; set; } = default!;
         public RecurringTransactionAccountDTO Account { get; set; } = default!;
         public RecurringTransactionCategoryDTO Category { get; set; } = default!;

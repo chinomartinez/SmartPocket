@@ -63,55 +63,72 @@ namespace SmartPocket.Features.RecurringTransactions.Get
                 })
                 .ToListAsync(cancellationToken);
 
+            // Las guardadas que cambian el resumen: las Pendientes (también las Vencidas) y las que
+            // ocupan una fecha desde hoy. Las resueltas anteriores a hoy no cambian nada.
+            var storedByRule = (await _smartPocketContext.Query<RecurringTransactionOccurrence>()
+                    .Where(x => x.Status == OccurrenceStatus.Pending || x.DueDate >= today)
+                    .Select(x => new { x.RecurringTransactionId, x.DueDate, x.Status })
+                    .ToListAsync(cancellationToken))
+                .ToLookup(
+                    x => x.RecurringTransactionId,
+                    x => new TimelineOccurrence(x.DueDate, x.Status));
+
             return rules
-                .Select(x => new RecurringTransactionGetDTO
+                .Select(x =>
                 {
-                    Id = x.Id,
-                    Description = x.Description,
-                    IsIncome = x.IsIncome,
-                    PlannedAmount = x.PlannedAmount,
-                    Frequency = x.Frequency,
-                    Interval = x.Interval,
-                    DaysOfWeek = x.DaysOfWeek,
-                    DaysOfMonth = x.DaysOfMonth,
-                    StartDate = x.StartDate,
-                    EndDate = x.EndDate,
-                    OccurrenceCount = x.OccurrenceCount,
-                    NextDueDate = RecurrenceCalendar.NextDueDate(
-                        new RecurrencePattern(
-                            x.Frequency,
-                            x.StartDate,
-                            x.Interval,
-                            x.DaysOfWeek,
-                            x.DaysOfMonth,
-                            x.EndDate,
-                            x.OccurrenceCount),
-                        today),
-                    Currency = CurrencyItemDTOMapper.GetByCode(x.Account.CurrencyCode),
-                    Account = new()
+                    var pattern = new RecurrencePattern(
+                        x.Frequency,
+                        x.StartDate,
+                        x.Interval,
+                        x.DaysOfWeek,
+                        x.DaysOfMonth,
+                        x.EndDate,
+                        x.OccurrenceCount);
+
+                    var summary = RecurrenceTimeline.Summarize(pattern, storedByRule[x.Id], today);
+
+                    return new RecurringTransactionGetDTO
                     {
-                        Id = x.Account.AccountId,
-                        Name = x.Account.Name,
-                        Icon = new IconDTO
+                        Id = x.Id,
+                        Description = x.Description,
+                        IsIncome = x.IsIncome,
+                        PlannedAmount = x.PlannedAmount,
+                        Frequency = x.Frequency,
+                        Interval = x.Interval,
+                        DaysOfWeek = x.DaysOfWeek,
+                        DaysOfMonth = x.DaysOfMonth,
+                        StartDate = x.StartDate,
+                        EndDate = x.EndDate,
+                        OccurrenceCount = x.OccurrenceCount,
+                        Status = summary.Status,
+                        NextOccurrenceDate = summary.NextOccurrenceDate,
+                        OverdueCount = summary.OverdueCount,
+                        Currency = CurrencyItemDTOMapper.GetByCode(x.Account.CurrencyCode),
+                        Account = new()
                         {
-                            Code = x.Account.Icon.Code,
-                            ColorHex = x.Account.Icon.ColorHex,
+                            Id = x.Account.AccountId,
+                            Name = x.Account.Name,
+                            Icon = new IconDTO
+                            {
+                                Code = x.Account.Icon.Code,
+                                ColorHex = x.Account.Icon.ColorHex,
+                            },
                         },
-                    },
-                    Category = new()
-                    {
-                        Id = x.Category.CategoryId,
-                        Name = x.Category.Name,
-                        Icon = new IconDTO
+                        Category = new()
                         {
-                            Code = x.Category.Icon.Code,
-                            ColorHex = x.Category.Icon.ColorHex,
+                            Id = x.Category.CategoryId,
+                            Name = x.Category.Name,
+                            Icon = new IconDTO
+                            {
+                                Code = x.Category.Icon.Code,
+                                ColorHex = x.Category.Icon.ColorHex,
+                            },
                         },
-                    },
+                    };
                 })
-                // Las reglas sin próximo vencimiento van al final.
-                .OrderBy(x => x.NextDueDate is null)
-                .ThenBy(x => x.NextDueDate)
+                // Las Finalizadas (sin próxima ocurrencia) van al final.
+                .OrderBy(x => x.NextOccurrenceDate is null)
+                .ThenBy(x => x.NextOccurrenceDate)
                 .ThenBy(x => x.Description)
                 .ToList();
         }

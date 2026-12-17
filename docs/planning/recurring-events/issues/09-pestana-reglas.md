@@ -7,11 +7,11 @@ Status: ready-for-agent
 
 **Blocked by:** 03 — Ocurrencias al vencer.
 
-- [ ] El estado de la regla se calcula con la línea de tiempo: Cancelada si tiene fecha de cancelación; si no, Activa si le queda alguna Programada o Pendiente; si no, Finalizada. Un pago único resuelto por adelantado ya está Finalizada.
-- [ ] El listado de reglas devuelve el estado, el tipo, el próximo vencimiento y la cantidad de vencidas.
-- [ ] Grilla en desktop y tarjetas en mobile, con la descripción, la cuenta, la categoría, el monto, el patrón, el próximo vencimiento y el estado.
-- [ ] Filtros de estado, tipo, cuenta, categoría y búsqueda.
-- [ ] Acciones crear y ver detalle; editar, cancelar y eliminar se agregan en sus tickets.
-- [ ] Tests: estado de la regla (función pura) y consulta del listado (integración).
+- [x] El estado de la regla se calcula con la línea de tiempo: Cancelada si tiene fecha de cancelación; si no, Activa si le queda alguna Programada o Pendiente; si no, Finalizada. Un pago único resuelto por adelantado ya está Finalizada.
+- [x] El listado de reglas devuelve el estado, el tipo, el próximo vencimiento y la cantidad de vencidas.
+- [x] Grilla en desktop y tarjetas en mobile, con la descripción, la cuenta, la categoría, el monto, el patrón, el próximo vencimiento y el estado.
+- [x] Filtros de estado, tipo, cuenta, categoría y búsqueda.
+- [x] Acción crear. Ver el detalle se agrega en el ticket 10, junto con la página (decisión del 16/12/2026, en el registro de decisiones); editar, cancelar y eliminar se agregan en sus tickets.
+- [x] Tests: estado de la regla (función pura) y consulta del listado (integración).
 
 Spec: `../spec.md`.

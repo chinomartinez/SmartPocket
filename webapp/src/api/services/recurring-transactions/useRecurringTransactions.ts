@@ -53,7 +53,7 @@ function invalidateAfterTransactionChange(queryClient: QueryClient) {
 }
 
 /**
- * Hook para obtener las reglas con su próximo vencimiento
+ * Hook para obtener las reglas con su estado, su próxima ocurrencia y sus Vencidas
  */
 export function useRecurringTransactions() {
   return useQuery({

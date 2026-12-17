@@ -9,9 +9,8 @@ import { PlusIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/utils/utils";
 import { RecurringTransactionFormModal } from "./RecurringTransactionFormModal";
-import { RecurringTransactionList } from "./RecurringTransactionList";
+import { RulesTab } from "./RulesTab";
 import { UpcomingTab } from "./UpcomingTab";
-import { useRecurringTransactions } from "@/api/services/recurring-transactions/useRecurringTransactions";
 
 type RecurringTab = "proximos" | "reglas";
 
@@ -107,17 +106,3 @@ export function RecurringTransactionsPage() {
   );
 }
 
-/**
- * Pestaña Reglas: por ahora, la lista existente (ticket 09 la completa).
- */
-function RulesTab() {
-  const { data: recurringTransactions = [], isLoading, error } = useRecurringTransactions();
-
-  return (
-    <RecurringTransactionList
-      recurringTransactions={recurringTransactions}
-      isLoading={isLoading}
-      error={error}
-    />
-  );
-}

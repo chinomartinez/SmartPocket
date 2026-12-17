@@ -34,14 +34,16 @@ const recurringTransaction: RecurringTransactionGetDTO = {
   startDate: "2026-08-10",
   endDate: null,
   occurrenceCount: null,
-  nextDueDate: "2026-12-16",
+  status: "Active",
+  nextOccurrenceDate: "2026-12-16",
+  overdueCount: 0,
   currency: { code: "ARS", name: "Peso argentino", symbol: "$" },
   account: { id: 1, name: "Caja", icon: { code: "wallet", colorHex: "#FFFFFF" } },
   category: { id: 2, name: "Alquiler", icon: { code: "home", colorHex: "#FFFFFF" } },
 };
 
 describe("recurringTransactionService", () => {
-  it("getAll devuelve las reglas con su próximo vencimiento", async () => {
+  it("getAll devuelve las reglas con su estado y su próxima ocurrencia", async () => {
     // Arrange
     const response: ApiResponse<RecurringTransactionGetDTO[]> = {
       data: [recurringTransaction],

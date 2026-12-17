@@ -7,29 +7,20 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useToday } from "@/hooks/useToday";
 import { todayDateOnly } from "@/utils/dateHelpers";
 import type { UpcomingOccurrencesRequest } from "@/api/services/recurring-transactions/recurringTransactionTypes";
+import type { RecurringFilterSetters, RecurringFilterValues } from "./RecurringFilterFields";
 import { DEFAULT_UPCOMING_PERIOD, getUpcomingUntil, type UpcomingPeriod } from "./upcomingPeriod";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-export interface UpcomingFiltersState {
+export interface UpcomingFiltersState extends RecurringFilterValues {
   period: UpcomingPeriod;
   /** Fecha "hasta" de "Personalizado" */
   customTo: string | null;
-  /** null: ingresos y gastos */
-  isIncome: boolean | null;
-  accountId: number | null;
-  categoryId: number | null;
-  search: string;
 }
 
-export interface UpcomingFilterHandlers {
+export interface UpcomingFilterHandlers extends RecurringFilterSetters {
   setPeriod: (period: UpcomingPeriod) => void;
   setCustomTo: (customTo: string) => void;
-  /** Cambiar el tipo borra la categoría elegida: puede ser de otro tipo */
-  setIsIncome: (isIncome: boolean | null) => void;
-  setAccountId: (accountId: number | null) => void;
-  setCategoryId: (categoryId: number | null) => void;
-  setSearch: (search: string) => void;
 }
 
 export function useUpcomingFilters() {

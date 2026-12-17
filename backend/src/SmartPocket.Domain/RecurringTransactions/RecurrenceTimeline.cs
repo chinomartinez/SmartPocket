@@ -14,6 +14,16 @@ namespace SmartPocket.Domain.RecurringTransactions
     }
 
     /// <summary>
+    /// Resumen de la línea de tiempo de una regla, para el listado de reglas.
+    /// </summary>
+    /// <param name="NextOccurrenceDate">La Programada o Pendiente más antigua; null si la regla está Finalizada.</param>
+    /// <param name="OverdueCount">Cantidad de Pendientes con fecha anterior a hoy.</param>
+    public sealed record RuleTimelineSummary(
+        RecurringTransactionStatus Status,
+        DateOnly? NextOccurrenceDate,
+        int OverdueCount);
+
+    /// <summary>
     /// Línea de tiempo de una regla: combina el calendario con las ocurrencias guardadas.
     /// Es una función pura: no depende de la base de datos ni del reloj del sistema.
     /// </summary>
@@ -39,6 +49,28 @@ namespace SmartPocket.Domain.RecurringTransactions
             var storedByDate = stored.OrderBy(x => x.DueDate).ToList();
 
             return Merge(calendar, storedByDate, today);
+        }
+
+        /// <summary>
+        /// Resume la línea de tiempo de una regla: su estado, su próxima ocurrencia (la Programada o
+        /// Pendiente más antigua, que puede ser una Vencida) y su cantidad de Vencidas. La regla está
+        /// Activa si le queda alguna Programada o Pendiente; si no, Finalizada (C7).
+        /// </summary>
+        public static RuleTimelineSummary Summarize(
+            RecurrencePattern pattern,
+            IEnumerable<TimelineOccurrence> stored,
+            DateOnly today)
+        {
+            var storedList = stored.ToList();
+
+            var next = Build(pattern, storedList, today)
+                .FirstOrDefault(x => x.Status is OccurrenceStatus.Scheduled or OccurrenceStatus.Pending);
+
+            var overdueCount = storedList.Count(x => x.Status == OccurrenceStatus.Pending && x.DueDate < today);
+
+            return next is null
+                ? new RuleTimelineSummary(RecurringTransactionStatus.Finished, null, overdueCount)
+                : new RuleTimelineSummary(RecurringTransactionStatus.Active, next.DueDate, overdueCount);
         }
 
         private static IEnumerable<TimelineOccurrence> Merge(

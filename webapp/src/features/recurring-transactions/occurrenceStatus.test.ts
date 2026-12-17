@@ -8,6 +8,7 @@ import {
   getAutoConfirmSeal,
   getOccurrenceBadge,
   getSkipConfirmationText,
+  getSkipOverdueConfirmationText,
   getUndoConfirmationText,
   splitOverdue,
 } from "./occurrenceStatus";
@@ -170,5 +171,31 @@ describe("canEditTransaction", () => {
     ["Skipped", false],
   ])("%s: %s", (status, expected) => {
     expect(canEditTransaction(status)).toBe(expected);
+  });
+});
+
+describe("getSkipOverdueConfirmationText", () => {
+  it("con una sola vencida, nombra su fecha", () => {
+    expect(getSkipOverdueConfirmationText(["2026-12-05"])).toEqual({
+      title: "¿Omitir la vencida?",
+      description: "El vencimiento del 05/12 queda omitido. No se creará ninguna transacción.",
+    });
+  });
+
+  it("con varias vencidas, nombra la cantidad y sus fechas", () => {
+    expect(getSkipOverdueConfirmationText(["2026-10-05", "2026-11-05", "2026-12-05"])).toEqual({
+      title: "¿Omitir las 3 vencidas?",
+      description:
+        "Los vencimientos del 05/10, 05/11 y 05/12 quedan omitidos. No se creará ninguna transacción.",
+    });
+  });
+
+  it("con más de 5 vencidas, nombra solo la cantidad", () => {
+    const dueDates = ["2026-07-05", "2026-08-05", "2026-09-05", "2026-10-05", "2026-11-05", "2026-12-05"];
+
+    expect(getSkipOverdueConfirmationText(dueDates)).toEqual({
+      title: "¿Omitir las 6 vencidas?",
+      description: "Los 6 vencimientos quedan omitidos. No se creará ninguna transacción.",
+    });
   });
 });

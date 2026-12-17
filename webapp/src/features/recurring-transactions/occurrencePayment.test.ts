@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { UpcomingOccurrenceDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
+import type { OccurrenceItemDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import { getOccurrencePaymentValues, getPaymentSubmitLabel } from "./occurrencePayment";
 
-const confirmed: UpcomingOccurrenceDTO = {
+const confirmed: OccurrenceItemDTO = {
   recurringTransactionId: 1,
   dueDate: "2026-12-10",
   status: "Confirmed",
@@ -20,7 +20,7 @@ const confirmed: UpcomingOccurrenceDTO = {
 
 describe("getOccurrencePaymentValues", () => {
   it("al confirmar precarga la copia de la plantilla con la fecha de pago de hoy", () => {
-    const pending: UpcomingOccurrenceDTO = {
+    const pending: OccurrenceItemDTO = {
       ...confirmed,
       status: "Pending",
       confirmedBy: null,

@@ -14,7 +14,7 @@ import {
   useConfirmOccurrence,
   useUpdateOccurrenceTransaction,
 } from "@/api/services/recurring-transactions/useRecurringTransactions";
-import type { UpcomingOccurrenceDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
+import type { OccurrenceItemDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { ApiError } from "@/api/types";
 import { useFormErrorHandler } from "@/hooks/useFormErrorHandler";
 import { ErrorAlert } from "@/components/ErrorAlert";
@@ -52,7 +52,7 @@ import { occurrencePaymentSchema, type OccurrencePaymentFormValues } from "./occ
 
 interface OccurrencePaymentModalProps {
   /** La ocurrencia a confirmar o editar; null cierra el diálogo */
-  occurrence: UpcomingOccurrenceDTO | null;
+  occurrence: OccurrenceItemDTO | null;
   mode: OccurrencePaymentMode;
   onClose: () => void;
 }

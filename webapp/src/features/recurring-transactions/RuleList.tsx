@@ -3,10 +3,12 @@
  * su próxima ocurrencia y su cantidad de Vencidas.
  */
 
+import { Link } from "react-router-dom";
 import { IconBox } from "@/components/iconBoxes/IconBox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ErrorAlert";
+import { getRecurringDetailPath } from "@/router/routes";
 import { compareDateOnly, formatDateOnlyLabel } from "@/utils/dateHelpers";
 import { formatSignedCurrency } from "@/utils/formatters";
 import { cn } from "@/utils/utils";
@@ -100,7 +102,7 @@ export function RuleList({ rules, hasRules, today, isLoading, error, onClearFilt
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <IconBox icon={rule.category.icon} size="sm" shape="rounded" backgroundOpacity={20} />
-                    <span className="font-medium text-foreground">{rule.description}</span>
+                    <RuleLink rule={rule} />
                   </div>
                 </td>
                 <td className="px-4 py-3 text-text-tertiary">{rule.account.name}</td>
@@ -129,7 +131,7 @@ export function RuleList({ rules, hasRules, today, isLoading, error, onClearFilt
               <IconBox icon={rule.category.icon} size="sm" shape="rounded" backgroundOpacity={20} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate text-sm font-medium text-foreground">{rule.description}</p>
+                  <RuleLink rule={rule} className="truncate text-sm" />
                   <RuleStatusBadge rule={rule} />
                 </div>
                 <p className="mt-1 truncate text-xs text-text-quaternary">
@@ -149,6 +151,20 @@ export function RuleList({ rules, hasRules, today, isLoading, error, onClearFilt
         ))}
       </ul>
     </>
+  );
+}
+
+/**
+ * La descripción de la regla lleva a su detalle.
+ */
+function RuleLink({ rule, className }: { rule: RecurringTransactionGetDTO; className?: string }) {
+  return (
+    <Link
+      to={getRecurringDetailPath(rule.id)}
+      className={cn("font-medium text-foreground hover:underline", className)}
+    >
+      {rule.description}
+    </Link>
   );
 }
 

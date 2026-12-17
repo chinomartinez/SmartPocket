@@ -1,10 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
 using SmartPocket.Features.RecurringTransactions.Create;
+using SmartPocket.Features.RecurringTransactions.Detail;
 using SmartPocket.Features.RecurringTransactions.Get;
+using SmartPocket.Features.RecurringTransactions.History;
 using SmartPocket.Features.RecurringTransactions.Preview;
 using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Features.RecurringTransactions.SkipOccurrence;
+using SmartPocket.Features.RecurringTransactions.SkipOverdue;
 using SmartPocket.Features.RecurringTransactions.UndoOccurrence;
 using SmartPocket.Features.RecurringTransactions.UpdateOccurrenceTransaction;
 using SmartPocket.Features.RecurringTransactions.Upcoming;
@@ -30,12 +33,50 @@ namespace SmartPocket.WebApi.Controllers
         /// Próximos: las ocurrencias de todas las reglas desde hoy hasta la fecha "hasta".
         /// </summary>
         [HttpGet("upcoming")]
-        public async Task<ActionResult<List<RecurringTransactionUpcomingItemDTO>>> GetUpcoming(
+        public async Task<ActionResult<List<OccurrenceItemDTO>>> GetUpcoming(
             [FromServices] RecurringTransactionUpcomingQueryHandler handler,
             [FromQuery] RecurringTransactionUpcomingRequest request,
             CancellationToken cancellation)
         {
             var result = await handler.GetUpcoming(request, cancellation);
+
+            return result.ToActionResult();
+        }
+
+        /// <summary>
+        /// Detalle de una regla: sus datos, sus Vencidas, sus próximas fechas y la cantidad de pagos
+        /// registrados.
+        /// </summary>
+        [HttpGet("{id}")]
+        public async Task<ActionResult<RecurringTransactionDetailDTO>> GetDetail(
+            [FromServices] RecurringTransactionDetailQueryHandler handler,
+            [FromRoute] int id,
+            CancellationToken cancellation)
+        {
+            var result = await handler.Get(id, cancellation);
+
+            return result is null ? NotFound($"Regla con ID {id} no encontrada.") : Ok(result);
+        }
+
+        /// <summary>
+        /// Historial de una regla: lo resuelto con fecha anterior a hoy, dentro del período (desde y
+        /// hasta incluidos), del más nuevo al más viejo.
+        /// </summary>
+        [HttpGet("{id}/history")]
+        public async Task<ActionResult<List<OccurrenceItemDTO>>> GetHistory(
+            [FromServices] RecurringTransactionHistoryQueryHandler handler,
+            [FromRoute] int id,
+            [FromQuery] RecurringTransactionHistoryRequest request,
+            CancellationToken cancellation)
+        {
+            var query = new RecurringTransactionHistoryQuery
+            {
+                RecurringTransactionId = id,
+                From = request.From,
+                To = request.To,
+            };
+
+            var result = await handler.GetHistory(query, cancellation);
 
             return result.ToActionResult();
         }
@@ -125,6 +166,23 @@ namespace SmartPocket.WebApi.Controllers
             };
 
             var result = await handler.Skip(command, cancellation);
+
+            return result.ToActionResult();
+        }
+
+        /// <summary>
+        /// Omitir todas las vencidas: pasa a Omitida todas las Pendientes de la regla con fecha
+        /// anterior a hoy.
+        /// </summary>
+        [HttpPost("{id}/occurrences/skip-overdue")]
+        public async Task<ActionResult> SkipOverdue(
+            [FromServices] RecurringTransactionSkipOverdueCommandHandler handler,
+            [FromRoute] int id,
+            CancellationToken cancellation)
+        {
+            var command = new RecurringTransactionSkipOverdueCommand { RecurringTransactionId = id };
+
+            var result = await handler.SkipOverdue(command, cancellation);
 
             return result.ToActionResult();
         }

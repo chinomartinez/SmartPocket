@@ -99,9 +99,9 @@ export interface UpcomingOccurrencesRequest {
 }
 
 /**
- * Ocurrencia de Próximos. Se identifica por regla + vencimiento.
+ * Ocurrencia de Próximos y del detalle de la regla. Se identifica por regla + vencimiento.
  */
-export interface UpcomingOccurrenceDTO {
+export interface OccurrenceItemDTO {
   recurringTransactionId: number;
   dueDate: string; // YYYY-MM-DD (DateOnly)
   status: OccurrenceStatus;
@@ -121,6 +121,29 @@ export interface UpcomingOccurrenceDTO {
   category: RecurringTransactionCategoryDTO;
   /** Confirmada u Omitida por adelantado que la regla ya no genera: al deshacerla, desaparece (C10) */
   disappearsOnUndo: boolean;
+}
+
+// ============================================================================
+// Detalle de la regla
+// ============================================================================
+
+export interface RecurringTransactionDetailDTO extends RecurringTransactionGetDTO {
+  /** Sello "Autoconfirmación" */
+  autoConfirm: boolean;
+  /** Pendientes con fecha anterior a hoy, de la más antigua a la más nueva */
+  overdue: OccurrenceItemDTO[];
+  /** Las primeras 5 desde hoy, más lo resuelto por adelantado que quede más lejos */
+  nextOccurrences: OccurrenceItemDTO[];
+  /** Cantidad de Confirmadas: la advertencia de eliminar la regla */
+  registeredPaymentCount: number;
+}
+
+/**
+ * Período del historial (desde y hasta incluidos), con el mismo filtro que Transacciones.
+ */
+export interface RecurringTransactionHistoryRequest {
+  from: string; // YYYY-MM-DD (DateOnly)
+  to: string; // YYYY-MM-DD (DateOnly)
 }
 
 // ============================================================================

@@ -4,9 +4,9 @@
 
 import type {
   OccurrenceStatus,
-  UpcomingOccurrenceDTO,
+  OccurrenceItemDTO,
 } from "@/api/services/recurring-transactions/recurringTransactionTypes";
-import { compareDateOnly, formatDateOnlyLabel } from "@/utils/dateHelpers";
+import { compareDateOnly, formatDayMonthLabel } from "@/utils/dateHelpers";
 
 interface OccurrenceBadge {
   label: string;
@@ -55,7 +55,7 @@ const AUTO_CONFIRM_FAILED_SEAL: OccurrenceBadge = {
  * confirmar automáticamente" solo se ve en una Pendiente o Vencida: confirmarla u omitirla la quita.
  */
 export function getAutoConfirmSeal(
-  occurrence: Pick<UpcomingOccurrenceDTO, "status" | "confirmedBy" | "autoConfirmFailed">,
+  occurrence: Pick<OccurrenceItemDTO, "status" | "confirmedBy" | "autoConfirmFailed">,
 ): OccurrenceBadge | null {
   if (occurrence.status === "Confirmed" && occurrence.confirmedBy === "Automatic") return AUTO_CONFIRMED_SEAL;
   if (occurrence.status === "Pending" && occurrence.autoConfirmFailed) return AUTO_CONFIRM_FAILED_SEAL;
@@ -102,7 +102,7 @@ export function getSkipConfirmationText(occurrence: {
   dueDate: string;
   isIncome: boolean;
 }): { title: string; description: string } {
-  const dayAndMonth = formatDateOnlyLabel(occurrence.dueDate, { day: "2-digit", month: "2-digit" });
+  const dayAndMonth = formatDayMonthLabel(occurrence.dueDate);
 
   return {
     title: `¿Omitir el vencimiento del ${dayAndMonth}?`,
@@ -110,6 +110,44 @@ export function getSkipConfirmationText(occurrence: {
       occurrence.status === "Confirmed"
         ? `Se eliminará el ${occurrence.isIncome ? "cobro" : "pago"} registrado y el saldo de la cuenta vuelve a como estaba.`
         : "No se creará ninguna transacción.",
+  };
+}
+
+/**
+ * Cuántas fechas nombra, como mucho, la confirmación de "Omitir todas las vencidas".
+ */
+const MAX_LISTED_OVERDUE = 5;
+
+function joinWithAnd(items: string[]): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
+}
+
+/**
+ * Textos de la confirmación previa a "Omitir todas las vencidas". Nombra las fechas, salvo que sean
+ * más de 5. Ninguna Vencida tiene pago, así que no se borra ninguna transacción.
+ */
+export function getSkipOverdueConfirmationText(dueDates: string[]): {
+  title: string;
+  description: string;
+} {
+  const noTransaction = "No se creará ninguna transacción.";
+
+  if (dueDates.length === 1) {
+    return {
+      title: "¿Omitir la vencida?",
+      description: `El vencimiento del ${formatDayMonthLabel(dueDates[0])} queda omitido. ${noTransaction}`,
+    };
+  }
+
+  const which =
+    dueDates.length > MAX_LISTED_OVERDUE
+      ? `Los ${dueDates.length} vencimientos`
+      : `Los vencimientos del ${joinWithAnd(dueDates.map(formatDayMonthLabel))}`;
+
+  return {
+    title: `¿Omitir las ${dueDates.length} vencidas?`,
+    description: `${which} quedan omitidos. ${noTransaction}`,
   };
 }
 
@@ -134,7 +172,7 @@ export function getUndoConfirmationText(
   },
   today: string,
 ): { title: string; description: string } {
-  const dayAndMonth = formatDateOnlyLabel(occurrence.dueDate, { day: "2-digit", month: "2-digit" });
+  const dayAndMonth = formatDayMonthLabel(occurrence.dueDate);
 
   const deletedPayment =
     occurrence.status === "Confirmed"

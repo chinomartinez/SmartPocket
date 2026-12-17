@@ -2,7 +2,7 @@
  * Diálogo del pago de una ocurrencia: confirmarla o editar la transacción de una Confirmada (H31).
  */
 
-import type { UpcomingOccurrenceDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
+import type { OccurrenceItemDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { OccurrencePaymentFormValues } from "./occurrencePaymentSchema";
 
 /** Confirmar crea el pago; editar corrige el de una Confirmada */
@@ -13,7 +13,7 @@ export type OccurrencePaymentMode = "confirm" | "edit";
  * de hoy (H22); al editar, la transacción, con su fecha de pago.
  */
 export function getOccurrencePaymentValues(
-  occurrence: UpcomingOccurrenceDTO | null,
+  occurrence: OccurrenceItemDTO | null,
   mode: OccurrencePaymentMode,
   today: string,
 ): OccurrencePaymentFormValues {

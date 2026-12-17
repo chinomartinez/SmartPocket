@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RecurrencePatternRequest } from "@/api/services/recurring-transactions/recurringTransactionTypes";
-import { describeRecurrence, toRecurrencePatternRequest } from "./recurrencePattern";
+import { describeEnd, describeRecurrence, toRecurrencePatternRequest } from "./recurrencePattern";
 import type { RecurrencePatternFormValues } from "./recurringTransactionSchema";
 
 const monthlyValues: RecurrencePatternFormValues = {
@@ -108,5 +108,27 @@ describe("describeRecurrence", () => {
 
     // Assert
     expect(result).toBe(expected);
+  });
+});
+
+describe("describeEnd", () => {
+  const base: RecurrencePatternRequest = {
+    frequency: "Monthly",
+    interval: 1,
+    daysOfWeek: [],
+    daysOfMonth: [16],
+    startDate: "2026-12-16",
+    endDate: null,
+    occurrenceCount: null,
+  };
+
+  it.each<[Partial<RecurrencePatternRequest>, string | null]>([
+    [{}, "Nunca"],
+    [{ endDate: "2027-06-16" }, "Hasta el 16/06/2027"],
+    [{ occurrenceCount: 12 }, "Después de 12 veces"],
+    [{ occurrenceCount: 1 }, "Después de 1 vez"],
+    [{ frequency: "Once", daysOfMonth: [] }, null],
+  ])("%o termina: %s", (pattern, expected) => {
+    expect(describeEnd({ ...base, ...pattern })).toBe(expected);
   });
 });

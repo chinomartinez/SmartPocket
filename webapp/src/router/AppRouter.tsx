@@ -14,6 +14,7 @@ import { CategoriesPage } from "@/features/categories/CategoriesPage";
 import { TransactionsPage } from "@/features/transactions/TransactionsPage";
 import { TransfersPage } from "@/features/transfers/TransfersPage";
 import { RecurringTransactionsPage } from "@/features/recurring-transactions/RecurringTransactionsPage";
+import { RecurringRuleDetailPage } from "@/features/recurring-transactions/RecurringRuleDetailPage";
 import { TestErrors } from "@/components/TestErrors";
 import { ROUTES } from "./routes";
 import SmartPocketLayout from "@/layout/SmartPocketLayout";
@@ -43,6 +44,7 @@ export function AppRouter() {
 
           {/* Recurrentes - Transacciones recurrentes */}
           <Route path={ROUTES.RECURRING} element={<RecurringTransactionsPage />} />
+          <Route path={ROUTES.RECURRING_DETAIL} element={<RecurringRuleDetailPage />} />
 
           {/* Categories - Gestión de Categorías */}
           <Route path={ROUTES.CATEGORIES} element={<CategoriesPage />} />

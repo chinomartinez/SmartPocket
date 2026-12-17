@@ -4,6 +4,7 @@ import {
   compareDateOnly,
   daysBetweenDateOnly,
   formatDateOnlyLabel,
+  formatDayMonthLabel,
   formatRelativeDateOnly,
   isValidDateOnly,
   toDateOnly,
@@ -138,5 +139,19 @@ describe("formatRelativeDateOnly", () => {
   it("devuelve vacío para una fecha inválida", () => {
     expect(formatRelativeDateOnly("sin-fecha")).toBe("");
     expect(formatRelativeDateOnly("")).toBe("");
+  });
+});
+
+describe("formatDayMonthLabel", () => {
+  it.each([
+    ["2026-12-05", "05/12"],
+    ["2026-01-16", "16/01"],
+    ["2026-12-05T00:00:00", "05/12"],
+  ])("%s se muestra como %s, siempre con dos dígitos", (dateOnly, expected) => {
+    expect(formatDayMonthLabel(dateOnly)).toBe(expected);
+  });
+
+  it("una fecha inválida devuelve vacío", () => {
+    expect(formatDayMonthLabel("")).toBe("");
   });
 });

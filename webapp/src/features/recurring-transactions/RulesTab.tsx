@@ -1,6 +1,7 @@
 /**
  * Pestaña Reglas: todas las reglas con su estado, con filtros de estado, tipo, cuenta, categoría y
- * búsqueda. Editar, cancelar, eliminar y ver el detalle llegan con sus tickets.
+ * búsqueda. La descripción lleva al detalle de la regla. Editar, cancelar y eliminar llegan con sus
+ * tickets.
  */
 
 import { useMemo } from "react";

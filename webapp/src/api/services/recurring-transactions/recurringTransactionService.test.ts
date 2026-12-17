@@ -8,8 +8,10 @@ import type {
   RecurrencePreviewResponse,
   RecurringTransactionCreateCommand,
   RecurringTransactionCreateResponse,
+  RecurringTransactionDetailDTO,
   RecurringTransactionGetDTO,
-  UpcomingOccurrenceDTO,
+  RecurringTransactionHistoryRequest,
+  OccurrenceItemDTO,
   UpcomingOccurrencesRequest,
 } from "./recurringTransactionTypes";
 
@@ -128,7 +130,7 @@ describe("recurringTransactionService", () => {
 
   it("getUpcoming pide Próximos hasta la fecha elegida con los filtros y devuelve las ocurrencias", async () => {
     // Arrange
-    const occurrence: UpcomingOccurrenceDTO = {
+    const occurrence: OccurrenceItemDTO = {
       recurringTransactionId: 1,
       dueDate: "2026-12-16",
       status: "Scheduled",
@@ -143,7 +145,7 @@ describe("recurringTransactionService", () => {
       category: { id: 2, name: "Alquiler", icon: { code: "home", colorHex: "#FFFFFF" } },
       disappearsOnUndo: false,
     };
-    const response: ApiResponse<UpcomingOccurrenceDTO[]> = {
+    const response: ApiResponse<OccurrenceItemDTO[]> = {
       data: [occurrence],
       status: 200,
       statusText: "OK",
@@ -259,6 +261,102 @@ describe("recurringTransactionService", () => {
     // Assert
     expect(spApiClient.post).toHaveBeenCalledWith(
       "/recurringtransactions/1/occurrences/2026-12-16/undo",
+    );
+  });
+
+  it("getById pide el detalle de la regla y devuelve sus Vencidas, sus próximas fechas y sus pagos", async () => {
+    // Arrange
+    const overdue: OccurrenceItemDTO = {
+      recurringTransactionId: 1,
+      dueDate: "2026-11-16",
+      status: "Pending",
+      confirmedBy: null,
+      autoConfirmFailed: false,
+      paymentDate: null,
+      description: "Alquiler",
+      isIncome: false,
+      amount: 150000,
+      currency: { code: "ARS", name: "Peso argentino", symbol: "$" },
+      account: { id: 1, name: "Caja", icon: { code: "wallet", colorHex: "#FFFFFF" } },
+      category: { id: 2, name: "Alquiler", icon: { code: "home", colorHex: "#FFFFFF" } },
+      disappearsOnUndo: false,
+    };
+    const detail: RecurringTransactionDetailDTO = {
+      ...recurringTransaction,
+      autoConfirm: true,
+      overdue: [overdue],
+      nextOccurrences: [{ ...overdue, dueDate: "2026-12-16", status: "Scheduled" }],
+      registeredPaymentCount: 3,
+    };
+    const response: ApiResponse<RecurringTransactionDetailDTO> = {
+      data: detail,
+      status: 200,
+      statusText: "OK",
+      headers: {},
+    };
+    vi.mocked(spApiClient.get).mockResolvedValue(response);
+
+    // Act
+    const result = await recurringTransactionService.getById(1);
+
+    // Assert
+    expect(spApiClient.get).toHaveBeenCalledWith("/recurringtransactions/1");
+    expect(result).toEqual(detail);
+  });
+
+  it("getHistory pide el historial de la regla con el período elegido", async () => {
+    // Arrange
+    const skipped: OccurrenceItemDTO = {
+      recurringTransactionId: 1,
+      dueDate: "2026-11-16",
+      status: "Skipped",
+      confirmedBy: null,
+      autoConfirmFailed: false,
+      paymentDate: null,
+      description: "Alquiler",
+      isIncome: false,
+      amount: 150000,
+      currency: { code: "ARS", name: "Peso argentino", symbol: "$" },
+      account: { id: 1, name: "Caja", icon: { code: "wallet", colorHex: "#FFFFFF" } },
+      category: { id: 2, name: "Alquiler", icon: { code: "home", colorHex: "#FFFFFF" } },
+      disappearsOnUndo: false,
+    };
+    const response: ApiResponse<OccurrenceItemDTO[]> = {
+      data: [skipped],
+      status: 200,
+      statusText: "OK",
+      headers: {},
+    };
+    vi.mocked(spApiClient.get).mockResolvedValue(response);
+
+    const period: RecurringTransactionHistoryRequest = { from: "2026-11-01", to: "2026-11-30" };
+
+    // Act
+    const result = await recurringTransactionService.getHistory(1, period);
+
+    // Assert
+    expect(spApiClient.get).toHaveBeenCalledWith("/recurringtransactions/1/history", {
+      params: { from: "2026-11-01", to: "2026-11-30" },
+    });
+    expect(result).toEqual([skipped]);
+  });
+
+  it("skipOverdue omite todas las vencidas de la regla, sin body", async () => {
+    // Arrange
+    const response: ApiResponse<void> = {
+      data: undefined,
+      status: 200,
+      statusText: "OK",
+      headers: {},
+    };
+    vi.mocked(spApiClient.post).mockResolvedValue(response);
+
+    // Act
+    await recurringTransactionService.skipOverdue(1);
+
+    // Assert
+    expect(spApiClient.post).toHaveBeenCalledWith(
+      "/recurringtransactions/1/occurrences/skip-overdue",
     );
   });
 });

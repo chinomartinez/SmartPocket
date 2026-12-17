@@ -8,8 +8,10 @@ import type {
   RecurrencePreviewResponse,
   RecurringTransactionCreateCommand,
   RecurringTransactionCreateResponse,
+  RecurringTransactionDetailDTO,
   RecurringTransactionGetDTO,
-  UpcomingOccurrenceDTO,
+  RecurringTransactionHistoryRequest,
+  OccurrenceItemDTO,
   UpcomingOccurrencesRequest,
 } from "./recurringTransactionTypes";
 import { spApiClient } from "@/api/spApiClient";
@@ -26,12 +28,30 @@ export const recurringTransactionService = {
   },
 
   /**
+   * Obtener el detalle de una regla: sus datos, sus Vencidas, sus próximas fechas y sus pagos
+   */
+  getById: async (id: number) => {
+    const response = await spApiClient.get<RecurringTransactionDetailDTO>(`${BASE_PATH}/${id}`);
+    return response.data;
+  },
+
+  /**
+   * Obtener el historial de una regla: lo resuelto con fecha anterior a hoy, dentro del período
+   */
+  getHistory: async (id: number, period: RecurringTransactionHistoryRequest) => {
+    const response = await spApiClient.get<OccurrenceItemDTO[]>(`${BASE_PATH}/${id}/history`, {
+      params: { from: period.from, to: period.to },
+    });
+    return response.data;
+  },
+
+  /**
    * Obtener Próximos: todas las Vencidas y las ocurrencias desde hoy hasta la fecha elegida.
    * Los filtros vacíos no se envían.
    */
   getUpcoming: async (filters: UpcomingOccurrencesRequest) => {
     const search = filters.search.trim();
-    const response = await spApiClient.get<UpcomingOccurrenceDTO[]>(`${BASE_PATH}/upcoming`, {
+    const response = await spApiClient.get<OccurrenceItemDTO[]>(`${BASE_PATH}/upcoming`, {
       params: {
         to: filters.to,
         ...(filters.isIncome !== null && { isIncome: filters.isIncome }),
@@ -84,6 +104,13 @@ export const recurringTransactionService = {
    */
   skipOccurrence: async (recurringTransactionId: number, dueDate: string) => {
     await spApiClient.post(`${BASE_PATH}/${recurringTransactionId}/occurrences/${dueDate}/skip`);
+  },
+
+  /**
+   * Omitir todas las vencidas de una regla: sus Pendientes con fecha anterior a hoy
+   */
+  skipOverdue: async (recurringTransactionId: number) => {
+    await spApiClient.post(`${BASE_PATH}/${recurringTransactionId}/occurrences/skip-overdue`);
   },
 
   /**

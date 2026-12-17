@@ -3,12 +3,13 @@ using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Features.Currencies;
 using SmartPocket.Features.RecurringTransactions.Get;
 
-namespace SmartPocket.Features.RecurringTransactions.Upcoming
+namespace SmartPocket.Features.RecurringTransactions.Shared
 {
     /// <summary>
-    /// Ocurrencia de Próximos. Se identifica por regla + vencimiento: las Programadas no tienen id.
+    /// Ocurrencia de Próximos y del detalle de la regla. Se identifica por regla + vencimiento: las
+    /// Programadas no tienen id.
     /// </summary>
-    public class RecurringTransactionUpcomingItemDTO
+    public class OccurrenceItemDTO
     {
         public int RecurringTransactionId { get; set; }
         public DateOnly DueDate { get; set; }

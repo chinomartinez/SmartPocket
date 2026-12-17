@@ -91,7 +91,10 @@ function joinWithAnd(items: string[]): string {
   return `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
 }
 
-function describeFrequency(pattern: RecurrencePatternRequest): string {
+/**
+ * Cuándo vence, sin el fin: "Todos los meses el 16".
+ */
+export function describeFrequency(pattern: RecurrencePatternRequest): string {
   const { frequency, interval } = pattern;
 
   switch (frequency) {
@@ -139,4 +142,20 @@ export function describeRecurrence(pattern: RecurrencePatternRequest): string {
   }
 
   return description;
+}
+
+/**
+ * El fin de la regla, como en el formulario: "Nunca", "Hasta el 16/06/2027" o "Después de 12 veces".
+ * null en la única, que no tiene fin.
+ */
+export function describeEnd(pattern: RecurrencePatternRequest): string | null {
+  if (pattern.frequency === "Once") return null;
+
+  if (pattern.occurrenceCount !== null) {
+    return `Después de ${pattern.occurrenceCount} ${pattern.occurrenceCount === 1 ? "vez" : "veces"}`;
+  }
+
+  if (pattern.endDate !== null) return `Hasta el ${formatDateOnlyLabel(pattern.endDate)}`;
+
+  return "Nunca";
 }

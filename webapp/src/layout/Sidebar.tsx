@@ -74,7 +74,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           <nav className="flex-1 p-6 space-y-2">
             {menuItems.map((item) => {
               const Icon = item.icon;
-              const isActive = location.pathname === item.path;
+              // También en las páginas que cuelgan de la sección, como el detalle de una regla
+              const isActive =
+                location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
 
               return (
                 <Link

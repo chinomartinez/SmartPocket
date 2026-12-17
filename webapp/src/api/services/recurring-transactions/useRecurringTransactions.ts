@@ -18,8 +18,11 @@ import type {
   OccurrencePaymentCommand,
   RecurrencePatternRequest,
   RecurringTransactionCreateCommand,
+  RecurringTransactionDetailDTO,
+  RecurringTransactionHistoryRequest,
   UpcomingOccurrencesRequest,
 } from "@/api/services/recurring-transactions/recurringTransactionTypes";
+import type { ApiError } from "@/api/types";
 
 // ============================================================================
 // Query Keys
@@ -29,6 +32,11 @@ export const recurringTransactionKeys = {
   all: ["recurring-transactions"] as const,
   lists: () => [...recurringTransactionKeys.all, "list"] as const,
   list: () => [...recurringTransactionKeys.lists()] as const,
+  details: () => [...recurringTransactionKeys.all, "detail"] as const,
+  detail: (id: number) => [...recurringTransactionKeys.details(), id] as const,
+  histories: () => [...recurringTransactionKeys.all, "history"] as const,
+  history: (id: number, period: RecurringTransactionHistoryRequest) =>
+    [...recurringTransactionKeys.histories(), id, period] as const,
   upcomings: () => [...recurringTransactionKeys.all, "upcoming"] as const,
   upcoming: (filters: UpcomingOccurrencesRequest) =>
     [...recurringTransactionKeys.upcomings(), filters] as const,
@@ -59,6 +67,30 @@ export function useRecurringTransactions() {
   return useQuery({
     queryKey: recurringTransactionKeys.list(),
     queryFn: recurringTransactionService.getAll,
+  });
+}
+
+/**
+ * Hook para obtener el detalle de una regla
+ */
+export function useRecurringTransaction(id: number) {
+  // El interceptor rechaza con ApiError: el 404 dice que la regla no existe
+  return useQuery<RecurringTransactionDetailDTO, ApiError>({
+    queryKey: recurringTransactionKeys.detail(id),
+    queryFn: () => recurringTransactionService.getById(id),
+    // Una regla que no existe no va a aparecer al reintentar
+    retry: (failureCount, error) => error.statusCode !== 404 && failureCount < 1,
+  });
+}
+
+/**
+ * Hook para obtener el historial de una regla en el período elegido
+ */
+export function useRecurringTransactionHistory(id: number, period: RecurringTransactionHistoryRequest) {
+  return useQuery({
+    queryKey: recurringTransactionKeys.history(id, period),
+    queryFn: () => recurringTransactionService.getHistory(id, period),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -176,6 +208,23 @@ export function useSkipOccurrence() {
     }) => recurringTransactionService.skipOccurrence(recurringTransactionId, dueDate),
     onSuccess: () => {
       invalidateAfterTransactionChange(queryClient);
+    },
+  });
+}
+
+/**
+ * Hook para omitir todas las vencidas de una regla. Solo pasa Pendientes a Omitidas: no hay
+ * transacciones ni saldos que cambien.
+ */
+export function useSkipOverdueOccurrences() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (recurringTransactionId: number) =>
+      recurringTransactionService.skipOverdue(recurringTransactionId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: recurringTransactionKeys.all });
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }

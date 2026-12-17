@@ -36,6 +36,18 @@ export function formatDateOnlyLabel(
 }
 
 /**
+ * Formatea un DateOnly como día y mes, siempre con dos dígitos: "05/12". El formato "2-digit" de
+ * es-AR saca el cero del día cuando no lleva año ("5/12").
+ * @returns "DD/MM", o "" si la fecha es inválida
+ */
+export function formatDayMonthLabel(dateOnly: string): string {
+  if (!isValidDateOnly(dateOnly.slice(0, 10))) return "";
+
+  const [, month, day] = dateOnly.slice(0, 10).split("-");
+  return `${day}/${month}`;
+}
+
+/**
  * Formatea la fecha local de un Date como YYYY-MM-DD, sin convertirla a UTC.
  * @param date Fecha a formatear
  * @returns Fecha local en formato YYYY-MM-DD, o "" si la fecha es inválida

@@ -1,0 +1,74 @@
+/**
+ * Encabezado del detalle de la regla: sus datos, su patrón, "Comienza el", el fin, el estado y el
+ * sello "Autoconfirmación" (H30).
+ */
+
+import { IconBox } from "@/components/iconBoxes/IconBox";
+import { Badge } from "@/components/ui/badge";
+import { formatDateOnlyLabel } from "@/utils/dateHelpers";
+import { formatSignedCurrency } from "@/utils/formatters";
+import { cn } from "@/utils/utils";
+import type { RecurringTransactionDetailDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
+import { describeEnd, describeFrequency } from "./recurrencePattern";
+import { RULE_STATUS_BADGES } from "./ruleStatus";
+
+export function RuleDetailHeader({ rule }: { rule: RecurringTransactionDetailDTO }) {
+  const status = RULE_STATUS_BADGES[rule.status];
+  const end = describeEnd(rule);
+
+  return (
+    <section className="glass-card rounded-2xl p-4 md:p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <IconBox icon={rule.category.icon} size="md" shape="rounded" backgroundOpacity={20} />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-xl font-bold text-foreground md:text-2xl">
+                {rule.description}
+              </h1>
+              <Badge variant="outline" className={status.className}>
+                {status.label}
+              </Badge>
+              {rule.autoConfirm && (
+                <Badge variant="outline" className="border-transparent bg-emerald-500/10 text-emerald-500">
+                  Autoconfirmación
+                </Badge>
+              )}
+            </div>
+            <p className="mt-1 text-sm text-text-quaternary">
+              {rule.account.name} · {rule.category.name}
+            </p>
+          </div>
+        </div>
+
+        <p
+          className={cn(
+            "shrink-0 text-xl font-semibold",
+            rule.isIncome ? "text-emerald-500" : "text-red-400",
+          )}
+        >
+          {formatSignedCurrency(rule.plannedAmount, rule.isIncome, rule.currency.code)}
+        </p>
+      </div>
+
+      <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+        <div>
+          <dt className="text-xs text-text-quaternary">Patrón</dt>
+          <dd className="text-foreground">{describeFrequency(rule)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-text-quaternary">
+            {rule.frequency === "Once" ? "Fecha" : "Comienza el"}
+          </dt>
+          <dd className="text-foreground">{formatDateOnlyLabel(rule.startDate)}</dd>
+        </div>
+        {end && (
+          <div>
+            <dt className="text-xs text-text-quaternary">Termina</dt>
+            <dd className="text-foreground">{end}</dd>
+          </div>
+        )}
+      </dl>
+    </section>
+  );
+}

@@ -130,7 +130,7 @@ namespace SmartPocket.Domain.RecurringTransactions
         /// (automática) y las anteriores, procesadas tarde, Pendientes con la marca (H19, H21).
         /// </para>
         /// </summary>
-        /// <param name="isIncome">El tipo de la categoría de la regla: lo lleva el pago automático.</param>
+        /// <param name="isIncome">El tipo de la categoría de la regla: lo lleva la transacción de la confirmación automática.</param>
         public IReadOnlyList<RecurringTransactionOccurrence> CreateDueOccurrences(
             IReadOnlyCollection<DateOnly> storedDueDates,
             DateOnly today,

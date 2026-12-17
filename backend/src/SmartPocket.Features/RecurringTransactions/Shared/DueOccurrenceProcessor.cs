@@ -38,12 +38,15 @@ namespace SmartPocket.Features.RecurringTransactions.Shared
                     .Select(x => x.DueDate)
                     .ToHashSetAsync(cancellationToken);
 
-            // El pago automático lleva el tipo de la categoría; sin confirmación automática no hace falta.
+            // La transacción de la confirmación automática lleva el tipo de la categoría; sin
+            // confirmación automática no hace falta. Se lee aunque la categoría esté eliminada, para
+            // no registrar un ingreso como gasto.
             var isIncome = rule.AutoConfirm
                 && await _smartPocketContext.Query<Category>()
+                    .IgnoreQueryFilters()
                     .Where(x => x.Id == rule.CategoryId)
                     .Select(x => x.IsIncome)
-                    .FirstOrDefaultAsync(cancellationToken);
+                    .FirstAsync(cancellationToken);
 
             _smartPocketContext.AddRange(rule.CreateDueOccurrences(storedDueDates, today, isIncome));
         }

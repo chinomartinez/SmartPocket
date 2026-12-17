@@ -3,8 +3,8 @@
  */
 
 import type {
-  OccurrenceConfirmedBy,
   OccurrenceStatus,
+  UpcomingOccurrenceDTO,
 } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import { compareDateOnly, formatDateOnlyLabel } from "@/utils/dateHelpers";
 
@@ -54,11 +54,9 @@ const AUTO_CONFIRM_FAILED_SEAL: OccurrenceBadge = {
  * Sello de la confirmación automática, además de la etiqueta de estado. La marca "No se pudo
  * confirmar automáticamente" solo se ve en una Pendiente o Vencida: confirmarla u omitirla la quita.
  */
-export function getAutoConfirmSeal(occurrence: {
-  status: OccurrenceStatus;
-  confirmedBy: OccurrenceConfirmedBy | null;
-  autoConfirmFailed: boolean;
-}): OccurrenceBadge | null {
+export function getAutoConfirmSeal(
+  occurrence: Pick<UpcomingOccurrenceDTO, "status" | "confirmedBy" | "autoConfirmFailed">,
+): OccurrenceBadge | null {
   if (occurrence.status === "Confirmed" && occurrence.confirmedBy === "Automatic") return AUTO_CONFIRMED_SEAL;
   if (occurrence.status === "Pending" && occurrence.autoConfirmFailed) return AUTO_CONFIRM_FAILED_SEAL;
   return null;

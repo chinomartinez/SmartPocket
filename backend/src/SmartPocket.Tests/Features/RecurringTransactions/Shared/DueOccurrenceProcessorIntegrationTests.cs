@@ -179,6 +179,42 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Shared
         }
 
         [Fact]
+        public async Task ProcessAll_WithAutoConfirmAndADeletedIncomeCategory_RecordsItAsIncome()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: sueldo mensual día 14 con confirmación automática; su categoría de ingreso se eliminó
+            var today = new DateOnly(2026, 12, 14);
+            var context = _fixture.SmartPocketContext;
+            var account = await RecurringTestData.AddAccount(_fixture, "Cuenta sueldo", cancellationToken);
+            var salary = new Category("Sueldo eliminado", new Icon("home", "#FFFFFF"), isIncome: true);
+            context.AddEntity(salary);
+            await context.SaveChangesAsync(cancellationToken);
+
+            var rule = new RecurringTransaction(account.Id, salary.Id, "Sueldo", 25000,
+                new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 12, 10), DaysOfMonth: [14]),
+                new DateOnly(2026, 12, 10),
+                autoConfirm: true);
+            context.AddEntity(rule);
+            await context.SaveChangesAsync(cancellationToken);
+
+            context.DiscardAllChanges();
+            await context.Query<Category>()
+                .Where(x => x.Id == salary.Id)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.IsDeleted, true), cancellationToken);
+
+            // Act
+            await _processor.ProcessAll(today, cancellationToken);
+
+            // Assert
+            var occurrence = Assert.Single(await GetOccurrences(rule.Id, cancellationToken));
+            var transaction = await context.Query<Transaction>()
+                .AsNoTracking()
+                .SingleAsync(x => x.Id == occurrence.TransactionId, cancellationToken);
+            Assert.True(transaction.IsIncome);
+        }
+
+        [Fact]
         public async Task ProcessAll_WithAutoConfirmProcessedLate_StoresPendingWithTheMark()
         {
             var cancellationToken = TestContext.Current.CancellationToken;

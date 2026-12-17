@@ -76,6 +76,8 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                     x.RecurringTransactionId,
                     x.DueDate,
                     x.Status,
+                    x.ConfirmedBy,
+                    x.AutoConfirmFailed,
                     // La copia de la plantilla: no cambia al editar la regla (H24).
                     Template = new RowData(
                         x.Description,
@@ -124,7 +126,7 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                         rule.OccurrenceCount);
 
                     var ruleOccurrences = storedByRule[rule.Id].ToList();
-                    var rowByDate = ruleOccurrences.ToDictionary(x => x.DueDate, x => x.Paid ?? x.Template);
+                    var storedByDate = ruleOccurrences.ToDictionary(x => x.DueDate);
 
                     // Las Confirmadas se muestran con lo pagado; las demás guardadas, con su copia;
                     // las Programadas, con la regla.
@@ -133,11 +135,18 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                             ruleOccurrences.Select(x => new TimelineOccurrence(x.DueDate, x.Status)),
                             today)
                         .TakeWhile(occurrence => occurrence.DueDate <= request.To)
-                        .Select(occurrence => ToItem(
-                            rule.Id,
-                            occurrence,
-                            today,
-                            rowByDate.GetValueOrDefault(occurrence.DueDate, rule.Template)));
+                        .Select(occurrence =>
+                        {
+                            var stored = storedByDate.GetValueOrDefault(occurrence.DueDate);
+
+                            return ToItem(
+                                rule.Id,
+                                occurrence,
+                                today,
+                                stored is null ? rule.Template : stored.Paid ?? stored.Template,
+                                stored?.ConfirmedBy,
+                                stored?.AutoConfirmFailed ?? false);
+                        });
                 })
                 .Where(item => Matches(item, request))
                 .OrderBy(x => x.DueDate)
@@ -167,13 +176,17 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
             int ruleId,
             TimelineOccurrence occurrence,
             DateOnly today,
-            RowData row)
+            RowData row,
+            OccurrenceConfirmedBy? confirmedBy,
+            bool autoConfirmFailed)
         {
             return new RecurringTransactionUpcomingItemDTO
             {
                 RecurringTransactionId = ruleId,
                 DueDate = occurrence.DueDate,
                 Status = occurrence.Status,
+                ConfirmedBy = confirmedBy,
+                AutoConfirmFailed = autoConfirmFailed,
                 DisappearsOnUndo = occurrence.Status is OccurrenceStatus.Confirmed or OccurrenceStatus.Skipped
                     && occurrence.DueDate > today
                     && !occurrence.IsInCalendar,

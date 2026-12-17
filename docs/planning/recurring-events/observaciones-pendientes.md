@@ -129,7 +129,7 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Dónde.** `SmartPocket.Features/RecurringTransactions/SkipOccurrence/OccurrenceSkipCommandHandler.cs` y `webapp/src/features/recurring-transactions/UpcomingTab.tsx`.
 
-**De dónde salió.** La revisión del ticket 05, contra "Nada se omite ni se confirma tarde sin que el usuario lo vea." de la spec. Hoy no puede pasar: la confirmación automática llega en el ticket 07. La pantalla ya actualiza siempre los saldos y Transacciones después de omitir.
+**De dónde salió.** La revisión del ticket 05, contra "Nada se omite ni se confirma tarde sin que el usuario lo vea." de la spec. Desde el ticket 07 (16/12/2026), que agregó la confirmación automática, ya puede pasar. La pantalla ya actualiza siempre los saldos y Transacciones después de omitir.
 
 **Opciones.** Que la pantalla mande el estado que vio y el servidor rechace la omisión si cambió; o dejarlo así, porque es un caso muy raro y el resultado es el esperado.
 

@@ -72,6 +72,11 @@ export interface RecurringTransactionGetDTO {
  */
 export type OccurrenceStatus = "Scheduled" | "Pending" | "Confirmed" | "Skipped";
 
+/**
+ * Quién confirmó una ocurrencia: el usuario o la confirmación automática.
+ */
+export type OccurrenceConfirmedBy = "Manual" | "Automatic";
+
 export interface UpcomingOccurrencesRequest {
   /** Último día del período (incluido); siempre empieza hoy */
   to: string; // YYYY-MM-DD (DateOnly)
@@ -89,6 +94,10 @@ export interface UpcomingOccurrenceDTO {
   recurringTransactionId: number;
   dueDate: string; // YYYY-MM-DD (DateOnly)
   status: OccurrenceStatus;
+  /** Solo en una Confirmada */
+  confirmedBy: OccurrenceConfirmedBy | null;
+  /** Marca "No se pudo confirmar automáticamente": solo en una Pendiente o Vencida */
+  autoConfirmFailed: boolean;
   description: string;
   /** Sale de la categoría */
   isIncome: boolean;
@@ -110,6 +119,8 @@ export interface RecurringTransactionCreateCommand extends RecurrencePatternRequ
   categoryId: number;
   description: string;
   plannedAmount: number;
+  /** Se confirma sola el día del vencimiento */
+  autoConfirm: boolean;
 }
 
 /**

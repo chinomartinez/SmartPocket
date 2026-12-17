@@ -172,7 +172,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 - **Estados guardados:** Pendiente, Confirmada u Omitida. Programada no se guarda.
 - **Copia de la plantilla:** cuenta, categoría, descripción y monto planificado en el momento de guardarse. No cambia nunca: ni al editar la regla ni al resolverla (H24, H25).
 - Si está Confirmada: la transacción asociada y **"Confirmada por"** (manual o automática).
-- **Marca "No se pudo confirmar automáticamente":** la pone el sistema al crearla como Pendiente porque la regla tiene confirmación automática y el vencimiento se procesó tarde. Deshacer no la agrega ni la quita (C13).
+- **Marca "No se pudo confirmar automáticamente":** la pone el sistema al crearla como Pendiente porque la regla tiene confirmación automática y el vencimiento se procesó tarde. Confirmarla u omitirla a mano la quita. Deshacer no la agrega ni la quita (C13): si se deshace después de resolverla, vuelve a Pendiente sin la marca.
 - **No hay motivo de omisión** (C6).
 - Se guarda por cuatro caminos:
   - el job o la puesta al día, cuando llega su fecha;

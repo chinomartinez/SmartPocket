@@ -36,6 +36,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -74,6 +75,7 @@ function getCreateValues(principalAccountId?: number): RecurringTransactionFormV
     accountId: principalAccountId ?? 0,
     categoryId: 0,
     plannedAmount: 0,
+    autoConfirm: false,
     frequency: "Monthly",
     interval: 1,
     // No se preselecciona ningún día
@@ -171,6 +173,7 @@ export function RecurringTransactionFormModal({
         categoryId: data.categoryId,
         description: data.description,
         plannedAmount: data.plannedAmount,
+        autoConfirm: data.autoConfirm,
         ...toRecurrencePatternRequest(data),
       },
       {
@@ -367,6 +370,26 @@ export function RecurringTransactionFormModal({
               <RecurrencePreview
                 pattern={previewPattern}
                 onErrorChange={handlePreviewErrorChange}
+              />
+
+              {/* Confirmación automática */}
+              <FormField
+                control={form.control}
+                name="autoConfirm"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-start gap-3 space-y-0 rounded-md border border-border p-4">
+                    <FormControl>
+                      <Checkbox checked={field.value} onCheckedChange={(checked) => field.onChange(checked === true)} />
+                    </FormControl>
+                    <div className="space-y-1 leading-none">
+                      <FormLabel>Confirmación automática</FormLabel>
+                      <p className="text-sm text-text-quaternary">
+                        Se confirma sola el día del vencimiento. Si ese día no se pudo, queda
+                        pendiente para que la confirmes vos
+                      </p>
+                    </div>
+                  </FormItem>
+                )}
               />
             </div>
 

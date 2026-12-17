@@ -101,7 +101,12 @@ export function useCreateRecurringTransaction() {
   return useMutation({
     mutationFn: (data: RecurringTransactionCreateCommand) =>
       recurringTransactionService.create(data),
-    onSuccess: () => {
+    onSuccess: (_response, data) => {
+      // Con confirmación automática, si vence hoy ya se confirmó y creó su transacción
+      if (data.autoConfirm) {
+        invalidateAfterTransactionChange(queryClient);
+        return;
+      }
       queryClient.invalidateQueries({ queryKey: recurringTransactionKeys.all });
     },
   });

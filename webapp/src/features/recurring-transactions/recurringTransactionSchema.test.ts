@@ -10,6 +10,7 @@ const validValues: RecurringTransactionFormValues = {
   accountId: 1,
   categoryId: 2,
   plannedAmount: 150000,
+  autoConfirm: false,
   frequency: "Monthly",
   interval: 1,
   daysOfWeek: [],

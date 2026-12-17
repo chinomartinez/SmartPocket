@@ -7,6 +7,7 @@ using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
 using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Features.RecurringTransactions.SkipOccurrence;
 using SmartPocket.Tests.Infrastructures;
+using SmartPocket.Tests.TestData;
 
 namespace SmartPocket.Tests.Features.RecurringTransactions.ConfirmOccurrence
 {
@@ -327,6 +328,43 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.ConfirmOccurrence
             Assert.Equal(OccurrenceStatus.Confirmed, occurrence.Status);
             Assert.Equal(OccurrenceConfirmedBy.Manual, occurrence.ConfirmedBy);
             Assert.Equal(31000, (await GetTransaction(occurrence.TransactionId, cancellationToken)).Amount);
+        }
+
+        [Fact]
+        public async Task Confirm_WhenOverdueWithTheAutoConfirmFailedMark_RemovesTheMark()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: mensual día 8 con confirmación automática, procesada tarde (el 10/12): Vencida con la marca
+            var dueDate = new DateOnly(2026, 12, 8);
+            var rule = await OccurrenceTestData.AddRule(
+                _fixture,
+                "Marcada a confirmar",
+                new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 12, 1), DaysOfMonth: [8]),
+                cancellationToken,
+                autoConfirm: true);
+
+            var command = new OccurrenceConfirmCommand
+            {
+                RecurringTransactionId = rule.Id,
+                DueDate = dueDate,
+                Amount = 25000,
+                PaymentDate = Today,
+                AccountId = rule.AccountId,
+                CategoryId = rule.CategoryId,
+                Description = rule.Description,
+            };
+
+            // Act
+            var result = await _handler.Confirm(command, cancellationToken);
+
+            // Assert: ya la resolvió el usuario
+            Assert.True(result.IsEmpty);
+
+            var occurrence = Assert.Single(await GetOccurrences(rule.Id, cancellationToken));
+            Assert.Equal(OccurrenceStatus.Confirmed, occurrence.Status);
+            Assert.Equal(OccurrenceConfirmedBy.Manual, occurrence.ConfirmedBy);
+            Assert.False(occurrence.AutoConfirmFailed);
         }
 
         private static OccurrenceConfirmCommand ValidCommand(

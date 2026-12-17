@@ -2,7 +2,10 @@
  * Etiquetas de estado de una ocurrencia, con la paleta semántica.
  */
 
-import type { OccurrenceStatus } from "@/api/services/recurring-transactions/recurringTransactionTypes";
+import type {
+  OccurrenceConfirmedBy,
+  OccurrenceStatus,
+} from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import { compareDateOnly, formatDateOnlyLabel } from "@/utils/dateHelpers";
 
 interface OccurrenceBadge {
@@ -35,6 +38,30 @@ export function getOccurrenceBadge(
   today: string,
 ): OccurrenceBadge {
   return isOverdue(status, dueDate, today) ? OVERDUE_BADGE : OCCURRENCE_STATUS_BADGES[status];
+}
+
+const AUTO_CONFIRMED_SEAL: OccurrenceBadge = {
+  label: "Confirmada automáticamente",
+  className: "border-transparent bg-emerald-500/10 text-emerald-500",
+};
+
+const AUTO_CONFIRM_FAILED_SEAL: OccurrenceBadge = {
+  label: "No se pudo confirmar automáticamente",
+  className: "border-transparent bg-amber-500/10 text-amber-500",
+};
+
+/**
+ * Sello de la confirmación automática, además de la etiqueta de estado. La marca "No se pudo
+ * confirmar automáticamente" solo se ve en una Pendiente o Vencida: confirmarla u omitirla la quita.
+ */
+export function getAutoConfirmSeal(occurrence: {
+  status: OccurrenceStatus;
+  confirmedBy: OccurrenceConfirmedBy | null;
+  autoConfirmFailed: boolean;
+}): OccurrenceBadge | null {
+  if (occurrence.status === "Confirmed" && occurrence.confirmedBy === "Automatic") return AUTO_CONFIRMED_SEAL;
+  if (occurrence.status === "Pending" && occurrence.autoConfirmFailed) return AUTO_CONFIRM_FAILED_SEAL;
+  return null;
 }
 
 /**

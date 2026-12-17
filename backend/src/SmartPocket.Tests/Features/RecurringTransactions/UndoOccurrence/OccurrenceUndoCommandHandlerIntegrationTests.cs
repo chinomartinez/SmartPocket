@@ -256,6 +256,65 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.UndoOccurrence
             Assert.Equal((Today, OccurrenceStatus.Pending), (occurrence.DueDate, occurrence.Status));
         }
 
+        [Fact]
+        public async Task Undo_WhenAutomaticallyConfirmedToday_LeavesItPendingWithoutTheMarkAndDeletesThePayment()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: mensual día 10 con confirmación automática: hoy se confirmó sola
+            var rule = await OccurrenceTestData.AddRule(
+                _fixture,
+                "Automática de hoy",
+                new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 12, 1), DaysOfMonth: [10]),
+                cancellationToken,
+                autoConfirm: true);
+
+            var transactionId = Assert.Single(await OccurrenceTestData.GetOccurrences(_fixture, rule.Id, cancellationToken))
+                .TransactionId!.Value;
+
+            // Act
+            var result = await _handler.Undo(Command(rule, Today), cancellationToken);
+
+            // Assert
+            Assert.True(result.IsEmpty);
+
+            var occurrence = Assert.Single(await OccurrenceTestData.GetOccurrences(_fixture, rule.Id, cancellationToken));
+            Assert.Equal(OccurrenceStatus.Pending, occurrence.Status);
+            Assert.Null(occurrence.ConfirmedBy);
+            Assert.False(occurrence.AutoConfirmFailed);
+
+            var transaction = await OccurrenceTestData.FindTransactionIncludingDeleted(_fixture, transactionId, cancellationToken);
+            Assert.True(transaction!.IsDeleted);
+        }
+
+        [Fact]
+        public async Task Undo_AfterConfirmingOneWithTheAutoConfirmFailedMark_LeavesItOverdueWithoutTheMark()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: mensual día 8 con confirmación automática, procesada tarde (Vencida con la
+            // marca) y confirmada a mano
+            var dueDate = new DateOnly(2026, 12, 8);
+            var rule = await OccurrenceTestData.AddRule(
+                _fixture,
+                "Marcada a deshacer",
+                new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 12, 1), DaysOfMonth: [8]),
+                cancellationToken,
+                autoConfirm: true);
+
+            await OccurrenceTestData.Confirm(_fixture, rule, dueDate, cancellationToken);
+
+            // Act
+            var result = await _handler.Undo(Command(rule, dueDate), cancellationToken);
+
+            // Assert: deshacer no vuelve a poner la marca (C13)
+            Assert.True(result.IsEmpty);
+
+            var occurrence = Assert.Single(await OccurrenceTestData.GetOccurrences(_fixture, rule.Id, cancellationToken));
+            Assert.Equal(OccurrenceStatus.Pending, occurrence.Status);
+            Assert.False(occurrence.AutoConfirmFailed);
+        }
+
         private static OccurrenceUndoCommand Command(RecurringTransaction rule, DateOnly dueDate)
         {
             return new OccurrenceUndoCommand

@@ -46,6 +46,13 @@ namespace SmartPocket.Domain.RecurringTransactions
         /// </summary>
         public OccurrenceConfirmedBy? ConfirmedBy { get; private set; }
 
+        /// <summary>
+        /// Marca "No se pudo confirmar automáticamente" (H21): la regla tiene confirmación automática
+        /// y el vencimiento se procesó tarde, así que quedó Pendiente para que la resuelva el usuario.
+        /// Se quita al resolverla a mano (confirmar u omitir); deshacer no la agrega ni la quita (C13).
+        /// </summary>
+        public bool AutoConfirmFailed { get; private set; }
+
         public DateTime CreatedAt { get; private set; }
 
         public DateTime? LastModifiedAt { get; private set; }
@@ -80,8 +87,45 @@ namespace SmartPocket.Domain.RecurringTransactions
         }
 
         /// <summary>
+        /// Crea la ocurrencia de hoy de una regla con confirmación automática, ya Confirmada
+        /// (automática), con la transacción del monto planificado, la fecha de pago igual al
+        /// vencimiento y la cuenta, categoría y descripción de la copia (H19).
+        /// </summary>
+        internal static RecurringTransactionOccurrence ConfirmedAutomatically(
+            RecurringTransaction rule,
+            DateOnly dueDate,
+            bool isIncome)
+        {
+            var occurrence = Pending(rule, dueDate);
+
+            occurrence.Status = OccurrenceStatus.Confirmed;
+            occurrence.ConfirmedBy = OccurrenceConfirmedBy.Automatic;
+            occurrence.Transaction = Transaction.CreateAsRecurringTransaction(
+                accountId: occurrence.AccountId,
+                categoryId: occurrence.CategoryId,
+                amount: occurrence.PlannedAmount,
+                effectiveDate: dueDate,
+                isIncome: isIncome,
+                description: occurrence.Description);
+
+            return occurrence;
+        }
+
+        /// <summary>
+        /// Crea como Pendiente, con la marca, la ocurrencia de una regla con confirmación automática
+        /// que se procesó tarde (H21).
+        /// </summary>
+        internal static RecurringTransactionOccurrence PendingAutoConfirmFailed(RecurringTransaction rule, DateOnly dueDate)
+        {
+            var occurrence = Pending(rule, dueDate);
+            occurrence.AutoConfirmFailed = true;
+
+            return occurrence;
+        }
+
+        /// <summary>
         /// La confirma a mano con la transacción del pago real, desde Pendiente u Omitida (C5).
-        /// La copia de la plantilla no cambia.
+        /// La copia de la plantilla no cambia. Quita la marca: ya la resolvió el usuario.
         /// </summary>
         public void Confirm(Transaction transaction)
         {
@@ -93,10 +137,12 @@ namespace SmartPocket.Domain.RecurringTransactions
             Status = OccurrenceStatus.Confirmed;
             Transaction = transaction;
             ConfirmedBy = OccurrenceConfirmedBy.Manual;
+            AutoConfirmFailed = false;
         }
 
         /// <summary>
         /// La omite: no se pagó ni se cobró. Sin motivo (C6). La copia de la plantilla no cambia.
+        /// Quita la marca: ya la resolvió el usuario.
         /// Una Confirmada suelta su transacción: devuelve su id para que quien llama la elimine (C5).
         /// </summary>
         public int? Skip()
@@ -105,6 +151,7 @@ namespace SmartPocket.Domain.RecurringTransactions
                 throw new InvalidOperationException("Solo se puede omitir una ocurrencia Pendiente o Confirmada.");
 
             Status = OccurrenceStatus.Skipped;
+            AutoConfirmFailed = false;
             return ReleaseTransaction();
         }
 

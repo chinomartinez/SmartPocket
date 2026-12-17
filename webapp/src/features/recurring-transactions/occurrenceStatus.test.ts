@@ -4,6 +4,7 @@ import {
   canConfirm,
   canSkip,
   canUndo,
+  getAutoConfirmSeal,
   getConfirmButtonLabel,
   getOccurrenceBadge,
   getSkipConfirmationText,
@@ -24,6 +25,29 @@ describe("getOccurrenceBadge", () => {
 
   it("la Vencida usa el rojo", () => {
     expect(getOccurrenceBadge("Pending", "2026-12-12", "2026-12-13").className).toContain("text-red-");
+  });
+});
+
+describe("getAutoConfirmSeal", () => {
+  it("una Confirmada automáticamente lleva el sello", () => {
+    expect(
+      getAutoConfirmSeal({ status: "Confirmed", confirmedBy: "Automatic", autoConfirmFailed: false })?.label,
+    ).toBe("Confirmada automáticamente");
+  });
+
+  it("una Pendiente que no se pudo confirmar automáticamente lleva el sello", () => {
+    expect(
+      getAutoConfirmSeal({ status: "Pending", confirmedBy: null, autoConfirmFailed: true })?.label,
+    ).toBe("No se pudo confirmar automáticamente");
+  });
+
+  it.each([
+    { status: "Confirmed" as const, confirmedBy: "Manual" as const, autoConfirmFailed: false },
+    { status: "Pending" as const, confirmedBy: null, autoConfirmFailed: false },
+    { status: "Scheduled" as const, confirmedBy: null, autoConfirmFailed: false },
+    { status: "Skipped" as const, confirmedBy: null, autoConfirmFailed: false },
+  ])("$status confirmada por $confirmedBy no lleva sello", (occurrence) => {
+    expect(getAutoConfirmSeal(occurrence)).toBeNull();
   });
 });
 

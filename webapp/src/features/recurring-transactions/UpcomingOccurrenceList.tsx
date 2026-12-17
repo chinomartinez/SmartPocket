@@ -11,7 +11,14 @@ import { formatSignedCurrency } from "@/utils/formatters";
 import { cn } from "@/utils/utils";
 import type { UpcomingOccurrenceDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { ApiError } from "@/api/types";
-import { canConfirm, canSkip, canUndo, getOccurrenceBadge, splitOverdue } from "./occurrenceStatus";
+import {
+  canConfirm,
+  canSkip,
+  canUndo,
+  getAutoConfirmSeal,
+  getOccurrenceBadge,
+  splitOverdue,
+} from "./occurrenceStatus";
 import { formatDaysUntil } from "./upcomingPeriod";
 
 interface UpcomingOccurrenceListProps {
@@ -103,6 +110,7 @@ function OccurrenceRows({
     <ul className="space-y-3">
       {occurrences.map((occurrence) => {
         const status = getOccurrenceBadge(occurrence.status, occurrence.dueDate, today);
+        const seal = getAutoConfirmSeal(occurrence);
 
         return (
           <li
@@ -124,6 +132,11 @@ function OccurrenceRows({
                   <Badge variant="outline" className={status.className}>
                     {status.label}
                   </Badge>
+                  {seal && (
+                    <Badge variant="outline" className={seal.className}>
+                      {seal.label}
+                    </Badge>
+                  )}
                 </div>
                 <p className="mt-1 truncate text-xs text-text-quaternary">
                   {occurrence.account.name} · {occurrence.category.name}

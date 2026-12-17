@@ -180,6 +180,31 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.SkipOccurrence
             Assert.Equal((Today, expectedStatus), (occurrence.DueDate, occurrence.Status));
         }
 
+        [Fact]
+        public async Task Skip_WhenOverdueWithTheAutoConfirmFailedMark_RemovesTheMark()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: mensual día 8 con confirmación automática, procesada tarde (el 10/12): Vencida con la marca
+            var dueDate = new DateOnly(2026, 12, 8);
+            var rule = await OccurrenceTestData.AddRule(
+                _fixture,
+                "Marcada a omitir",
+                new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 12, 1), DaysOfMonth: [8]),
+                cancellationToken,
+                autoConfirm: true);
+
+            // Act
+            var result = await _handler.Skip(Command(rule, dueDate), cancellationToken);
+
+            // Assert: ya la resolvió el usuario
+            Assert.True(result.IsEmpty);
+
+            var occurrence = Assert.Single(await OccurrenceTestData.GetOccurrences(_fixture, rule.Id, cancellationToken));
+            Assert.Equal(OccurrenceStatus.Skipped, occurrence.Status);
+            Assert.False(occurrence.AutoConfirmFailed);
+        }
+
         private static OccurrenceSkipCommand Command(RecurringTransaction rule, DateOnly dueDate)
         {
             return new OccurrenceSkipCommand

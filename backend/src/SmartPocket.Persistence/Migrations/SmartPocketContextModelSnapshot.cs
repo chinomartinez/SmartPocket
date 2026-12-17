@@ -406,6 +406,9 @@ namespace SmartPocket.Persistence.Migrations
                     b.Property<int>("AccountId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("AutoConfirm")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("CategoryId")
                         .HasColumnType("INTEGER");
 
@@ -475,6 +478,9 @@ namespace SmartPocket.Persistence.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("AutoConfirmFailed")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("CategoryId")

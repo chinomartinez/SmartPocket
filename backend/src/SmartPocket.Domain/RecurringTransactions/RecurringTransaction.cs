@@ -64,6 +64,12 @@ namespace SmartPocket.Domain.RecurringTransactions
         /// </summary>
         public DateOnly GeneratesFrom { get; private set; }
 
+        /// <summary>
+        /// Confirmación automática: el vencimiento se confirma solo si se procesa ese mismo día
+        /// (H19). Si se procesa tarde, queda Pendiente con la marca (H21, ADR-0005).
+        /// </summary>
+        public bool AutoConfirm { get; private set; }
+
         private RecurringTransaction()
         {
             // PARA EF Core
@@ -75,7 +81,8 @@ namespace SmartPocket.Domain.RecurringTransactions
             string description,
             decimal plannedAmount,
             RecurrencePattern pattern,
-            DateOnly generatesFrom)
+            DateOnly generatesFrom,
+            bool autoConfirm = false)
         {
             accountId.ThrowIsNegativeOrZero(nameof(accountId));
             categoryId.ThrowIsNegativeOrZero(nameof(categoryId));
@@ -86,6 +93,7 @@ namespace SmartPocket.Domain.RecurringTransactions
             Description = description.GetIfNotNullOrWhiteSpace(nameof(description));
             PlannedAmount = plannedAmount;
             GeneratesFrom = generatesFrom;
+            AutoConfirm = autoConfirm;
 
             SetPattern(pattern);
         }
@@ -114,21 +122,37 @@ namespace SmartPocket.Domain.RecurringTransactions
         }
 
         /// <summary>
-        /// Crea como Pendientes, con la copia de la plantilla, los vencimientos que ya llegaron y
-        /// todavía no están guardados: las fechas del calendario desde <see cref="GeneratesFrom"/>
-        /// hasta hoy que no figuran en <paramref name="storedDueDates"/>. No toca lo guardado.
+        /// Crea, con la copia de la plantilla, los vencimientos que ya llegaron y todavía no están
+        /// guardados: las fechas del calendario desde <see cref="GeneratesFrom"/> hasta hoy que no
+        /// figuran en <paramref name="storedDueDates"/>. No toca lo guardado (H36).
+        /// <para>
+        /// Sin confirmación automática quedan Pendientes. Con ella, la de hoy queda Confirmada
+        /// (automática) y las anteriores, procesadas tarde, Pendientes con la marca (H19, H21).
+        /// </para>
         /// </summary>
+        /// <param name="isIncome">El tipo de la categoría de la regla: lo lleva el pago automático.</param>
         public IReadOnlyList<RecurringTransactionOccurrence> CreateDueOccurrences(
             IReadOnlyCollection<DateOnly> storedDueDates,
-            DateOnly today)
+            DateOnly today,
+            bool isIncome)
         {
             ArgumentNullException.ThrowIfNull(storedDueDates);
 
             return RecurrenceCalendar.Occurrences(GetPattern())
                 .TakeWhile(date => date <= today)
                 .Where(date => date >= GeneratesFrom && !storedDueDates.Contains(date))
-                .Select(date => RecurringTransactionOccurrence.Pending(this, date))
+                .Select(date => CreateDueOccurrence(date, today, isIncome))
                 .ToList();
+        }
+
+        private RecurringTransactionOccurrence CreateDueOccurrence(DateOnly dueDate, DateOnly today, bool isIncome)
+        {
+            if (!AutoConfirm)
+                return RecurringTransactionOccurrence.Pending(this, dueDate);
+
+            return dueDate == today
+                ? RecurringTransactionOccurrence.ConfirmedAutomatically(this, dueDate, isIncome)
+                : RecurringTransactionOccurrence.PendingAutoConfirmFailed(this, dueDate);
         }
 
         /// <summary>

@@ -157,6 +157,9 @@ export const recurringTransactionSchema = z
       .number("El monto debe ser un número válido")
       .positive("El monto debe ser mayor a 0"),
 
+    // Se confirma sola el día del vencimiento (H19)
+    autoConfirm: z.boolean(),
+
     ...recurrencePatternShape,
   })
   .superRefine(refineRecurrencePattern);

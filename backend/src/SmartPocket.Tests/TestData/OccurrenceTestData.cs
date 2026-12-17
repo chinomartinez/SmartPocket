@@ -4,6 +4,7 @@ using SmartPocket.Domain.Transactions;
 using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
 using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Features.RecurringTransactions.SkipOccurrence;
+using SmartPocket.Features.RecurringTransactions.UndoOccurrence;
 using SmartPocket.SharedKernel.Errors;
 using SmartPocket.Tests.Infrastructures;
 
@@ -16,8 +17,9 @@ namespace SmartPocket.Tests.TestData
     internal static class OccurrenceTestData
     {
         /// <summary>
-        /// Crea una regla de 25000 con su propia cuenta y categoría. Por defecto guarda como
-        /// Pendientes los vencimientos que ya llegaron, como lo haría el job.
+        /// Crea una regla de 25000 con su propia cuenta y categoría. Por defecto guarda los
+        /// vencimientos que ya llegaron, como lo haría el job: Pendientes o, con confirmación
+        /// automática, Confirmada la de hoy y Pendientes con la marca las anteriores.
         /// </summary>
         public static async Task<RecurringTransaction> AddRule(
             IntegrationTestFixture fixture,
@@ -25,7 +27,8 @@ namespace SmartPocket.Tests.TestData
             RecurrencePattern pattern,
             CancellationToken cancellationToken,
             DateOnly? generatesFrom = null,
-            bool storeDueOccurrences = true)
+            bool storeDueOccurrences = true,
+            bool autoConfirm = false)
         {
             var context = fixture.SmartPocketContext;
 
@@ -33,7 +36,7 @@ namespace SmartPocket.Tests.TestData
             var category = await RecurringTestData.AddCategory(fixture, $"Categoría {description}", cancellationToken);
 
             var rule = new RecurringTransaction(
-                account.Id, category.Id, description, 25000, pattern, generatesFrom ?? pattern.StartDate);
+                account.Id, category.Id, description, 25000, pattern, generatesFrom ?? pattern.StartDate, autoConfirm);
 
             context.AddEntity(rule);
             await context.SaveChangesAsync(cancellationToken);
@@ -80,6 +83,30 @@ namespace SmartPocket.Tests.TestData
             var occurrences = await GetOccurrences(fixture, rule.Id, cancellationToken);
 
             return occurrences.Single(x => x.DueDate == dueDate).TransactionId!.Value;
+        }
+
+        /// <summary>
+        /// Deshace la ocurrencia.
+        /// </summary>
+        public static async Task Undo(
+            IntegrationTestFixture fixture,
+            RecurringTransaction rule,
+            DateOnly dueDate,
+            CancellationToken cancellationToken)
+        {
+            var context = fixture.SmartPocketContext;
+            var handler = new OccurrenceUndoCommandHandler(
+                context,
+                new OccurrenceUndoCommandValidator(context),
+                TestUserClock.At(RecurringTestData.Now));
+
+            var errors = await handler.Undo(new OccurrenceUndoCommand
+            {
+                RecurringTransactionId = rule.Id,
+                DueDate = dueDate,
+            }, cancellationToken);
+
+            ThrowIfFailed("deshacer", errors);
         }
 
         /// <summary>

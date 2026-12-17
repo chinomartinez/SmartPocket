@@ -1,13 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using SmartPocket.Domain.RecurringTransactions;
+using SmartPocket.Domain.Transactions;
 using SmartPocket.Features.Abstractions.Handlers;
 using SmartPocket.Persistence;
 
 namespace SmartPocket.Features.RecurringTransactions.Shared
 {
     /// <summary>
-    /// Procesar vencimientos (ADR-0004, ADR-0005): guarda como Pendientes los vencimientos que ya
-    /// llegaron y todavía no están guardados. Nunca modifica una ocurrencia guardada; es idempotente.
+    /// Procesar vencimientos (ADR-0004, ADR-0005): guarda los vencimientos que ya llegaron y todavía
+    /// no están guardados, como Pendientes o, con confirmación automática, Confirmada la de hoy y
+    /// Pendientes con la marca las procesadas tarde. Nunca modifica una ocurrencia guardada; es idempotente.
     /// Lo usan el job, la puesta al día al arrancar y los handlers de la regla.
     /// </summary>
     public class DueOccurrenceProcessor : IHandler
@@ -36,7 +38,14 @@ namespace SmartPocket.Features.RecurringTransactions.Shared
                     .Select(x => x.DueDate)
                     .ToHashSetAsync(cancellationToken);
 
-            _smartPocketContext.AddRange(rule.CreateDueOccurrences(storedDueDates, today));
+            // El pago automático lleva el tipo de la categoría; sin confirmación automática no hace falta.
+            var isIncome = rule.AutoConfirm
+                && await _smartPocketContext.Query<Category>()
+                    .Where(x => x.Id == rule.CategoryId)
+                    .Select(x => x.IsIncome)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+            _smartPocketContext.AddRange(rule.CreateDueOccurrences(storedDueDates, today, isIncome));
         }
 
         /// <summary>

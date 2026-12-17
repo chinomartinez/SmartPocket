@@ -14,6 +14,16 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
         public DateOnly DueDate { get; set; }
         [JsonConverter(typeof(JsonStringEnumConverter<OccurrenceStatus>))]
         public OccurrenceStatus Status { get; set; }
+        /// <summary>
+        /// Quién la confirmó, en una Confirmada: sello "Confirmada automáticamente".
+        /// </summary>
+        [JsonConverter(typeof(JsonStringEnumConverter<OccurrenceConfirmedBy>))]
+        public OccurrenceConfirmedBy? ConfirmedBy { get; set; }
+        /// <summary>
+        /// Marca "No se pudo confirmar automáticamente" (H21): solo en una Pendiente o Vencida, porque
+        /// confirmarla u omitirla la quita.
+        /// </summary>
+        public bool AutoConfirmFailed { get; set; }
         public string Description { get; set; } = default!;
         /// <summary>
         /// Sale de la categoría.

@@ -43,12 +43,13 @@ namespace SmartPocket.Features.RecurringTransactions.Create
                 description: command.Description,
                 plannedAmount: command.PlannedAmount,
                 pattern: command.ToPattern(),
-                generatesFrom: today);
+                generatesFrom: today,
+                autoConfirm: command.AutoConfirm);
 
             _smartPocketContext.AddEntity(recurringTransaction);
 
             // Si la regla vence hoy, el vencimiento se guarda en el momento (H18), en el mismo
-            // guardado que la regla.
+            // guardado que la regla: Pendiente, o Confirmada si tiene confirmación automática.
             await _dueOccurrenceProcessor.AddDueOccurrences(recurringTransaction, today, cancellationToken);
 
             await _smartPocketContext.SaveChangesAsync(cancellationToken);

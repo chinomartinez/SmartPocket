@@ -58,14 +58,14 @@ namespace SmartPocket.Features.RecurringTransactions.Detail
 
             var storedTimeline = stored.Select(x => x.ToTimelineOccurrence()).ToList();
             var storedByDate = stored.ToDictionary(x => x.DueDate);
-            var timeline = RecurrenceTimeline.Build(rule.Pattern, storedTimeline, today);
+            var timeline = rule.BuildTimeline(storedTimeline, today);
 
             OccurrenceItemDTO ToItem(TimelineOccurrence occurrence) =>
                 OccurrenceRows.ToItem(rule, occurrence, storedByDate.GetValueOrDefault(occurrence.DueDate), today);
 
             var detail = RecurringTransactionGetDTOMapper.ToRuleDTO<RecurringTransactionDetailDTO>(
                 rule,
-                RecurrenceTimeline.Summarize(rule.Pattern, storedTimeline, today));
+                rule.Summarize(storedTimeline, today));
 
             detail.AutoConfirm = autoConfirm;
             detail.RegisteredPaymentCount = registeredPaymentCount;

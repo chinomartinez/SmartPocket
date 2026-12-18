@@ -28,15 +28,20 @@ namespace SmartPocket.Features.RecurringTransactions.Get
         public int? OccurrenceCount { get; set; }
 
         /// <summary>
-        /// Se calcula con la línea de tiempo: Activa si le queda alguna Programada o Pendiente; si no,
-        /// Finalizada (C7).
+        /// Cancelada si tiene fecha de cancelación. Si no, se calcula con la línea de tiempo: Activa si
+        /// le queda alguna Programada o Pendiente; si no, Finalizada (C7).
         /// </summary>
         [JsonConverter(typeof(JsonStringEnumConverter<RecurringTransactionStatus>))]
         public RecurringTransactionStatus Status { get; set; }
 
         /// <summary>
+        /// Fecha de cancelación; null si la regla no está cancelada.
+        /// </summary>
+        public DateOnly? CancelledOn { get; set; }
+
+        /// <summary>
         /// Próxima ocurrencia: la Programada o Pendiente más antigua, que puede ser una Vencida.
-        /// null si la regla está Finalizada.
+        /// null si no le queda ninguna.
         /// </summary>
         public DateOnly? NextOccurrenceDate { get; set; }
 

@@ -266,5 +266,43 @@ namespace SmartPocket.Tests.Domain.RecurringTransactions
             // Assert
             Assert.Equal(new RuleTimelineSummary(RecurringTransactionStatus.Finished, null, 0), result);
         }
+
+        [Fact]
+        public void Build_WithACancellationDate_HasNoScheduledAfterItAndKeepsWhatWasResolvedInAdvance()
+        {
+            // Arrange: mensual día 16, cancelada el 21/11; el 16/01 se pagó por adelantado. Hoy es 25/11
+            TimelineOccurrence[] stored =
+            [
+                new(new DateOnly(2026, 11, 16), OccurrenceStatus.Pending),
+                new(new DateOnly(2027, 1, 16), OccurrenceStatus.Confirmed),
+            ];
+
+            // Act
+            var result = RecurrenceTimeline.Build(MonthlyOn16, stored, new DateOnly(2026, 11, 25), new DateOnly(2026, 11, 21))
+                .ToList();
+
+            // Assert: la Vencida y el pago quedan; el pago ya no está en el calendario (C10)
+            Assert.Equal(
+                [
+                    new TimelineOccurrence(new DateOnly(2026, 11, 16), OccurrenceStatus.Pending),
+                    new TimelineOccurrence(new DateOnly(2027, 1, 16), OccurrenceStatus.Confirmed),
+                ],
+                result);
+            Assert.All(result, x => Assert.False(x.IsInCalendar));
+        }
+
+        [Fact]
+        public void Summarize_WithACancellationDate_IsCancelledWithTheOldestOverdue()
+        {
+            // Arrange: mensual día 16, cancelada hoy (21/11) con una Vencida
+            TimelineOccurrence[] stored = [new(new DateOnly(2026, 11, 16), OccurrenceStatus.Pending)];
+            var today = new DateOnly(2026, 11, 21);
+
+            // Act
+            var result = RecurrenceTimeline.Summarize(MonthlyOn16, stored, today, cancelledOn: today);
+
+            // Assert
+            Assert.Equal(new RuleTimelineSummary(RecurringTransactionStatus.Cancelled, new DateOnly(2026, 11, 16), 1), result);
+        }
     }
 }

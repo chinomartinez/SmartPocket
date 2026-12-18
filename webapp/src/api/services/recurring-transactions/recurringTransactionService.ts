@@ -80,6 +80,13 @@ export const recurringTransactionService = {
   },
 
   /**
+   * Cancelar una regla activa: deja de generar fechas posteriores a hoy. Lo guardado se conserva
+   */
+  cancel: async (id: number) => {
+    await spApiClient.post(`${BASE_PATH}/${id}/cancel`);
+  },
+
+  /**
    * Confirmar una ocurrencia (Pendiente, Vencida, Omitida o, por adelantado, Programada) con el pago real
    */
   confirmOccurrence: async (

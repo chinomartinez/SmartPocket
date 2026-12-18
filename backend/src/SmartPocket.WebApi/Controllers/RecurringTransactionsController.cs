@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using SmartPocket.Features.RecurringTransactions.Cancel;
 using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
 using SmartPocket.Features.RecurringTransactions.Create;
 using SmartPocket.Features.RecurringTransactions.Detail;
@@ -106,6 +107,23 @@ namespace SmartPocket.WebApi.Controllers
             command.Id = id;
 
             var result = await handler.Update(command, cancellation);
+
+            return result.ToActionResult();
+        }
+
+        /// <summary>
+        /// Cancela la regla: deja de generar fechas posteriores a hoy. Lo guardado se conserva y las
+        /// Vencidas se pueden seguir resolviendo. Para volver a activarla, se edita.
+        /// </summary>
+        [HttpPost("{id}/cancel")]
+        public async Task<ActionResult> Cancel(
+            [FromServices] RecurringTransactionCancelCommandHandler handler,
+            [FromRoute] int id,
+            CancellationToken cancellation)
+        {
+            var command = new RecurringTransactionCancelCommand { RecurringTransactionId = id };
+
+            var result = await handler.Cancel(command, cancellation);
 
             return result.ToActionResult();
         }

@@ -25,7 +25,18 @@ namespace SmartPocket.Features.RecurringTransactions.Shared
     /// <summary>
     /// Una regla con lo que hace falta para armar su línea de tiempo y sus filas de Programadas.
     /// </summary>
-    public sealed record RuleTimelineRow(int Id, RecurrencePattern Pattern, OccurrenceRowData Template);
+    public sealed record RuleTimelineRow(
+        int Id,
+        RecurrencePattern Pattern,
+        DateOnly? CancelledOn,
+        OccurrenceRowData Template)
+    {
+        public IEnumerable<TimelineOccurrence> BuildTimeline(IEnumerable<TimelineOccurrence> stored, DateOnly today) =>
+            RecurrenceTimeline.Build(Pattern, stored, today, CancelledOn);
+
+        public RuleTimelineSummary Summarize(IEnumerable<TimelineOccurrence> stored, DateOnly today) =>
+            RecurrenceTimeline.Summarize(Pattern, stored, today, CancelledOn);
+    }
 
     /// <summary>
     /// Una ocurrencia guardada, con su copia de la plantilla y, si está Confirmada, lo que se pagó.
@@ -60,6 +71,7 @@ namespace SmartPocket.Features.RecurringTransactions.Shared
                     x.DaysOfMonth,
                     x.EndDate,
                     x.OccurrenceCount),
+                x.CancelledOn,
                 new OccurrenceRowData(
                     x.Description,
                     x.PlannedAmount,

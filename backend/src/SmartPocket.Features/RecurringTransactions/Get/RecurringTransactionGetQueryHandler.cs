@@ -43,7 +43,7 @@ namespace SmartPocket.Features.RecurringTransactions.Get
             return rules
                 .Select(rule => RecurringTransactionGetDTOMapper.ToRuleDTO<RecurringTransactionGetDTO>(
                     rule,
-                    RecurrenceTimeline.Summarize(rule.Pattern, storedByRule[rule.Id], today)))
+                    rule.Summarize(storedByRule[rule.Id], today)))
                 // Las Finalizadas (sin próxima ocurrencia) van al final.
                 .OrderBy(x => x.NextOccurrenceDate is null)
                 .ThenBy(x => x.NextOccurrenceDate)

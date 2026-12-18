@@ -54,6 +54,7 @@ import { AccountSelect } from "./AccountSelect";
 import { CategorySelect } from "./CategorySelect";
 import { CurrencyChangeWarning } from "./CurrencyChangeWarning";
 import { LABEL_CLASS } from "./formStyles";
+import { REACTIVATE_ON_SAVE_WARNING } from "./ruleStatus";
 
 interface RecurringTransactionFormModalProps {
   open: boolean;
@@ -359,6 +360,12 @@ export function RecurringTransactionFormModal({
                 )}
               />
             </div>
+
+            {rule?.status === "Cancelled" && (
+              <p role="status" className="shrink-0 text-sm text-amber-500">
+                {REACTIVATE_ON_SAVE_WARNING}
+              </p>
+            )}
 
             <DialogFooter className="shrink-0 flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
               <Button

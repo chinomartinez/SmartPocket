@@ -163,6 +163,21 @@ export function useUpdateRecurringTransaction() {
 }
 
 /**
+ * Hook para cancelar una regla. Invalida siempre las cuatro cachés: antes de cancelar se guarda el
+ * vencimiento de hoy si faltaba, y con confirmación automática crea su transacción.
+ */
+export function useCancelRecurringTransaction() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => recurringTransactionService.cancel(id),
+    onSuccess: () => {
+      invalidateAfterTransactionChange(queryClient);
+    },
+  });
+}
+
+/**
  * Hook para confirmar una ocurrencia. Crea una transacción: cambian saldos, Transacciones y el dashboard.
  */
 export function useConfirmOccurrence() {

@@ -409,6 +409,9 @@ namespace SmartPocket.Persistence.Migrations
                     b.Property<bool>("AutoConfirm")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateOnly?>("CancelledOn")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("CategoryId")
                         .HasColumnType("INTEGER");
 

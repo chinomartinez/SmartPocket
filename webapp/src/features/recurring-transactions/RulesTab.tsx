@@ -1,7 +1,7 @@
 /**
  * Pestaña Reglas: todas las reglas con su estado, con filtros de estado, tipo, cuenta, categoría y
- * búsqueda. La descripción lleva al detalle de la regla y cada regla se puede editar. Cancelar y
- * eliminar llegan con sus tickets.
+ * búsqueda. La descripción lleva al detalle de la regla; cada regla se puede editar y, si está
+ * Activa, cancelar. Eliminar llega con su ticket.
  */
 
 import { useMemo, useState } from "react";
@@ -13,6 +13,7 @@ import { filterRules } from "./ruleFilters";
 import { RuleFilterPanel } from "./RuleFilterPanel";
 import { RuleEditModal } from "./RuleEditModal";
 import { RuleList } from "./RuleList";
+import { useCancelRule } from "./useCancelRule";
 import { useRuleFilters } from "./useRuleFilters";
 
 export function RulesTab() {
@@ -27,6 +28,7 @@ export function RulesTab() {
   const visibleRules = useMemo(() => filterRules(rules, filters), [rules, filters]);
 
   const [editingRuleId, setEditingRuleId] = useState<number>();
+  const { requestCancel, dialog: cancelDialog } = useCancelRule();
 
   return (
     <>
@@ -44,7 +46,9 @@ export function RulesTab() {
         error={error}
         onClearFilters={handlers.clear}
         onEdit={(rule) => setEditingRuleId(rule.id)}
+        onCancel={requestCancel}
       />
+      {cancelDialog}
       {editingRuleId !== undefined && (
         <RuleEditModal ruleId={editingRuleId} onClose={() => setEditingRuleId(undefined)} />
       )}

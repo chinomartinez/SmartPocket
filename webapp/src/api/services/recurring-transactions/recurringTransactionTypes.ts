@@ -45,10 +45,10 @@ export interface RecurringTransactionCategoryDTO {
 }
 
 /**
- * Estado de una regla. No se guarda: se calcula con la línea de tiempo (C7). Cancelada llega con el
- * ticket 12.
+ * Estado de una regla. Solo se guarda la cancelación: Activa y Finalizada se calculan con la línea
+ * de tiempo (C7).
  */
-export type RecurringTransactionStatus = "Active" | "Finished";
+export type RecurringTransactionStatus = "Active" | "Finished" | "Cancelled";
 
 export interface RecurringTransactionGetDTO {
   id: number;
@@ -63,9 +63,11 @@ export interface RecurringTransactionGetDTO {
   startDate: string; // YYYY-MM-DD (DateOnly)
   endDate: string | null; // YYYY-MM-DD (DateOnly)
   occurrenceCount: number | null;
-  /** Activa si le queda alguna Programada o Pendiente; si no, Finalizada */
+  /** Cancelada si tiene fecha de cancelación; si no, Activa si le queda alguna Programada o Pendiente, o Finalizada */
   status: RecurringTransactionStatus;
-  /** La Programada o Pendiente más antigua (puede ser una Vencida); null si está Finalizada */
+  /** Fecha de cancelación; null si no está cancelada */
+  cancelledOn: string | null; // YYYY-MM-DD (DateOnly)
+  /** La Programada o Pendiente más antigua (puede ser una Vencida); null si no le queda ninguna */
   nextOccurrenceDate: string | null; // YYYY-MM-DD (DateOnly)
   /** Cantidad de Vencidas */
   overdueCount: number;

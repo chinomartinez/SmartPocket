@@ -16,7 +16,7 @@ namespace SmartPocket.Domain.RecurringTransactions
     /// <summary>
     /// Resumen de la línea de tiempo de una regla, para el listado de reglas.
     /// </summary>
-    /// <param name="NextOccurrenceDate">La Programada o Pendiente más antigua; null si la regla está Finalizada.</param>
+    /// <param name="NextOccurrenceDate">La Programada o Pendiente más antigua; null si no le queda ninguna.</param>
     /// <param name="OverdueCount">Cantidad de Pendientes con fecha anterior a hoy.</param>
     public sealed record RuleTimelineSummary(
         RecurringTransactionStatus Status,
@@ -41,16 +41,25 @@ namespace SmartPocket.Domain.RecurringTransactions
         /// Con "Después de N veces", <paramref name="stored"/> tiene que traer todas las guardadas desde
         /// "Comienza el", también las resueltas anteriores a hoy: cuentan para el fin (ver <see cref="DueDates"/>).
         /// </para>
+        /// <para>
+        /// Con <paramref name="cancelledOn"/>, el calendario termina en la fecha de cancelación: no hay
+        /// Programadas posteriores, y lo guardado después (resuelto por adelantado) sigue apareciendo,
+        /// pero ya no está en el calendario (H9, C10).
+        /// </para>
         /// </summary>
         public static IEnumerable<TimelineOccurrence> Build(
             RecurrencePattern pattern,
             IEnumerable<TimelineOccurrence> stored,
-            DateOnly today)
+            DateOnly today,
+            DateOnly? cancelledOn = null)
         {
             ArgumentNullException.ThrowIfNull(stored);
 
             var storedByDate = stored.OrderBy(x => x.DueDate).ToList();
             var calendar = DueDates(pattern, storedByDate.Select(x => x.DueDate).ToHashSet(), today);
+
+            if (cancelledOn is { } lastDate)
+                calendar = calendar.TakeWhile(date => date <= lastDate);
 
             return Merge(calendar, storedByDate, today);
         }
@@ -110,23 +119,27 @@ namespace SmartPocket.Domain.RecurringTransactions
         /// <summary>
         /// Resume la línea de tiempo de una regla: su estado, su próxima ocurrencia (la Programada o
         /// Pendiente más antigua, que puede ser una Vencida) y su cantidad de Vencidas. La regla está
-        /// Activa si le queda alguna Programada o Pendiente; si no, Finalizada (C7).
+        /// Cancelada si tiene fecha de cancelación; si no, Activa si le queda alguna Programada o
+        /// Pendiente, y si tampoco, Finalizada (C7).
         /// </summary>
         public static RuleTimelineSummary Summarize(
             RecurrencePattern pattern,
             IEnumerable<TimelineOccurrence> stored,
-            DateOnly today)
+            DateOnly today,
+            DateOnly? cancelledOn = null)
         {
             var storedList = stored.ToList();
 
-            var next = Build(pattern, storedList, today)
+            var next = Build(pattern, storedList, today, cancelledOn)
                 .FirstOrDefault(x => x.Status is OccurrenceStatus.Scheduled or OccurrenceStatus.Pending);
 
             var overdueCount = storedList.Count(x => x.Status == OccurrenceStatus.Pending && x.DueDate < today);
 
-            return next is null
-                ? new RuleTimelineSummary(RecurringTransactionStatus.Finished, null, overdueCount)
-                : new RuleTimelineSummary(RecurringTransactionStatus.Active, next.DueDate, overdueCount);
+            var status = cancelledOn is not null ? RecurringTransactionStatus.Cancelled
+                : next is null ? RecurringTransactionStatus.Finished
+                : RecurringTransactionStatus.Active;
+
+            return new RuleTimelineSummary(status, next?.DueDate, overdueCount);
         }
 
         private static IEnumerable<TimelineOccurrence> Merge(

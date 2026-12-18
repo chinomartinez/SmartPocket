@@ -16,6 +16,9 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Update
         // Hoy: jueves 2026-12-10 en Buenos Aires
         private static readonly DateOnly Today = RecurringTestData.Today;
 
+        // 20/08/2026 al mediodía en Buenos Aires
+        private static readonly DateTimeOffset AugustTwentieth = new(2026, 8, 20, 15, 0, 0, TimeSpan.Zero);
+
         private readonly IntegrationTestFixture _fixture;
         private readonly RecurringTransactionUpdateCommandHandler _handler;
 
@@ -483,6 +486,95 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Update
         /// <summary>
         /// Un comando que deja la regla como está.
         /// </summary>
+        [Fact]
+        public async Task Update_ACancelledRuleKeepingTheStartDate_ReactivatesItAndTheGapCountsForTheEnd()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: día 5, 12 veces desde el 01/07 (hasta el 05/06/2027), cancelada el 20/08 con el
+            // 05/07 y el 05/08 guardados
+            var rule = await OccurrenceTestData.AddRule(
+                _fixture,
+                "Gimnasio reactivado",
+                new RecurrencePattern(
+                    RecurrenceFrequency.Monthly,
+                    new DateOnly(2026, 7, 1),
+                    DaysOfMonth: [5],
+                    OccurrenceCount: 12),
+                cancellationToken,
+                storeDueOccurrences: false);
+
+            await OccurrenceTestData.Cancel(_fixture, rule, cancellationToken, now: AugustTwentieth);
+
+            // Act: se edita sin cambiar nada
+            var result = await _handler.Update(CommandFrom(rule), cancellationToken);
+
+            // Assert: vuelve a estar Activa desde hoy (H10)
+            Assert.True(result.IsEmpty);
+
+            var saved = await GetRule(rule.Id, cancellationToken);
+            Assert.Null(saved.CancelledOn);
+            Assert.Equal(Today, saved.GeneratesFrom);
+
+            // Del 05/09 al 05/12 no se genera nada (el hueco), pero cuenta para las 12 veces: quedan
+            // del 05/01 al 05/06/2027
+            var upcoming = await GetUpcoming(rule.Id, new DateOnly(2027, 12, 31), cancellationToken);
+            Assert.Equal(
+                [
+                    (new DateOnly(2026, 7, 5), OccurrenceStatus.Pending),
+                    (new DateOnly(2026, 8, 5), OccurrenceStatus.Pending),
+                    (new DateOnly(2027, 1, 5), OccurrenceStatus.Scheduled),
+                    (new DateOnly(2027, 2, 5), OccurrenceStatus.Scheduled),
+                    (new DateOnly(2027, 3, 5), OccurrenceStatus.Scheduled),
+                    (new DateOnly(2027, 4, 5), OccurrenceStatus.Scheduled),
+                    (new DateOnly(2027, 5, 5), OccurrenceStatus.Scheduled),
+                    (new DateOnly(2027, 6, 5), OccurrenceStatus.Scheduled),
+                ],
+                upcoming.Select(x => (x.DueDate, x.Status)));
+        }
+
+        [Fact]
+        public async Task Update_ACancelledRuleMovingTheStartDate_ReactivatesItFromTheNewStart()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: día 5, 12 veces desde el 01/07, cancelada el 20/08 con el 05/07 y el 05/08 guardados
+            var rule = await OccurrenceTestData.AddRule(
+                _fixture,
+                "Club reactivado",
+                new RecurrencePattern(
+                    RecurrenceFrequency.Monthly,
+                    new DateOnly(2026, 7, 1),
+                    DaysOfMonth: [5],
+                    OccurrenceCount: 12),
+                cancellationToken,
+                storeDueOccurrences: false);
+
+            await OccurrenceTestData.Cancel(_fixture, rule, cancellationToken, now: AugustTwentieth);
+
+            var command = CommandFrom(rule);
+            command.StartDate = Today;
+
+            // Act
+            var result = await _handler.Update(command, cancellationToken);
+
+            // Assert: las 12 veces se cuentan desde el nuevo inicio, del 05/01 al 05/12/2027; las
+            // Vencidas de antes siguen
+            Assert.True(result.IsEmpty);
+
+            var saved = await GetRule(rule.Id, cancellationToken);
+            Assert.Null(saved.CancelledOn);
+
+            var upcoming = await GetUpcoming(rule.Id, new DateOnly(2028, 12, 31), cancellationToken);
+            Assert.Equal(
+                [
+                    (new DateOnly(2026, 7, 5), OccurrenceStatus.Pending),
+                    (new DateOnly(2026, 8, 5), OccurrenceStatus.Pending),
+                    .. Enumerable.Range(1, 12).Select(month => (new DateOnly(2027, month, 5), OccurrenceStatus.Scheduled)),
+                ],
+                upcoming.Select(x => (x.DueDate, x.Status)));
+        }
+
         private static RecurringTransactionUpdateCommand CommandFrom(RecurringTransaction rule)
         {
             var pattern = rule.GetPattern();

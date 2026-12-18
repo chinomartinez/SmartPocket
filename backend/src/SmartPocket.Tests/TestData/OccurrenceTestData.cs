@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Domain.Transactions;
+using SmartPocket.Features.RecurringTransactions.Cancel;
 using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
 using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Features.RecurringTransactions.SkipOccurrence;
@@ -163,6 +164,30 @@ namespace SmartPocket.Tests.TestData
             }, cancellationToken);
 
             ThrowIfFailed("omitir", errors);
+        }
+
+        /// <summary>
+        /// Cancela la regla, por defecto hoy. Con <paramref name="now"/> en el pasado, guarda los
+        /// vencimientos que llegaron hasta ese día y la cancela ese día.
+        /// </summary>
+        public static async Task Cancel(
+            IntegrationTestFixture fixture,
+            RecurringTransaction rule,
+            CancellationToken cancellationToken,
+            DateTimeOffset? now = null)
+        {
+            var context = fixture.SmartPocketContext;
+            var handler = new RecurringTransactionCancelCommandHandler(
+                context,
+                new RecurringTransactionCancelCommandValidator(context),
+                new DueOccurrenceProcessor(context),
+                TestUserClock.At(now ?? RecurringTestData.Now));
+
+            var errors = await handler.Cancel(
+                new RecurringTransactionCancelCommand { RecurringTransactionId = rule.Id },
+                cancellationToken);
+
+            ThrowIfFailed("cancelar", errors);
         }
 
         /// <summary>

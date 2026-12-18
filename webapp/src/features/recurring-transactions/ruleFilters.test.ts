@@ -16,6 +16,7 @@ function rule(overrides: Partial<RecurringTransactionGetDTO>): RecurringTransact
     endDate: null,
     occurrenceCount: null,
     status: "Active",
+    cancelledOn: null,
     nextOccurrenceDate: "2026-12-16",
     overdueCount: 0,
     currency: { code: "ARS", name: "Peso argentino", symbol: "$" },
@@ -36,6 +37,7 @@ const rules = [
     category: { id: 20, name: "Sueldo", icon: { code: "cash", colorHex: "#FFFFFF" } },
   }),
   rule({ id: 4, description: "Alquiler", category: { id: 11, name: "Hogar", icon: { code: "home", colorHex: "#FFFFFF" } } }),
+  rule({ id: 5, description: "Gimnasio", status: "Cancelled", cancelledOn: "2026-12-10", nextOccurrenceDate: null }),
 ];
 
 function ids(filters: Partial<RuleFilters>): number[] {
@@ -44,14 +46,15 @@ function ids(filters: Partial<RuleFilters>): number[] {
 
 describe("filterRules", () => {
   it("sin filtros devuelve todas las reglas, en el mismo orden", () => {
-    expect(ids({})).toEqual([1, 2, 3, 4]);
+    expect(ids({})).toEqual([1, 2, 3, 4, 5]);
   });
 
   it.each<[Partial<RuleFilters>, number[]]>([
     [{ status: "Finished" }, [2]],
     [{ status: "Active" }, [1, 3, 4]],
+    [{ status: "Cancelled" }, [5]],
     [{ isIncome: true }, [3]],
-    [{ isIncome: false }, [1, 2, 4]],
+    [{ isIncome: false }, [1, 2, 4, 5]],
     [{ accountId: 2 }, [3]],
     [{ categoryId: 11 }, [4]],
   ])("con %o devuelve %o", (filters, expected) => {

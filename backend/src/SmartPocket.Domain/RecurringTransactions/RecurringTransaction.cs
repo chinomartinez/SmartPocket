@@ -70,6 +70,14 @@ namespace SmartPocket.Domain.RecurringTransactions
         /// </summary>
         public bool AutoConfirm { get; private set; }
 
+        /// <summary>
+        /// Fecha de cancelación: la regla no genera fechas posteriores. Lo guardado, también lo
+        /// resuelto por adelantado, se conserva (H9, C10). Editar la regla la quita (H10).
+        /// </summary>
+        public DateOnly? CancelledOn { get; private set; }
+
+        public bool IsCancelled => CancelledOn is not null;
+
         private RecurringTransaction()
         {
             // PARA EF Core
@@ -112,7 +120,8 @@ namespace SmartPocket.Domain.RecurringTransactions
 
         /// <summary>
         /// Crea, con la copia de la plantilla, los vencimientos que ya llegaron y todavía no están
-        /// guardados: las fechas del calendario desde <see cref="GeneratesFrom"/> hasta hoy que no
+        /// guardados: las fechas del calendario desde <see cref="GeneratesFrom"/> hasta hoy (o hasta la
+        /// fecha de cancelación) que no
         /// figuran en <paramref name="storedDueDates"/>. No toca lo guardado (H36).
         /// <paramref name="storedDueDates"/> son todas las fechas guardadas de la regla: con "Después de
         /// N veces" cuentan para el fin.
@@ -129,8 +138,10 @@ namespace SmartPocket.Domain.RecurringTransactions
         {
             ArgumentNullException.ThrowIfNull(storedDueDates);
 
+            var lastDate = CancelledOn is { } cancelledOn && cancelledOn < today ? cancelledOn : today;
+
             return RecurrenceTimeline.DueDates(GetPattern(), storedDueDates.ToHashSet(), GeneratesFrom)
-                .TakeWhile(date => date <= today)
+                .TakeWhile(date => date <= lastDate)
                 .Where(date => date >= GeneratesFrom && !storedDueDates.Contains(date))
                 .Select(date => CreateDueOccurrence(date, today, isIncome))
                 .ToList();
@@ -154,9 +165,30 @@ namespace SmartPocket.Domain.RecurringTransactions
         /// </summary>
         public bool IsScheduled(DateOnly dueDate, IEnumerable<TimelineOccurrence> stored, DateOnly today)
         {
-            return RecurrenceTimeline.Build(GetPattern(), stored, today)
+            return RecurrenceTimeline.Build(GetPattern(), stored, today, CancelledOn)
                 .TakeWhile(occurrence => occurrence.DueDate <= dueDate)
                 .Any(occurrence => occurrence.DueDate == dueDate && occurrence.Status == OccurrenceStatus.Scheduled);
+        }
+
+        /// <summary>
+        /// El estado de la regla: Cancelada, Activa o Finalizada (C7). <paramref name="stored"/> son
+        /// todas las ocurrencias guardadas de la regla.
+        /// </summary>
+        public RecurringTransactionStatus GetStatus(IEnumerable<TimelineOccurrence> stored, DateOnly today)
+        {
+            return RecurrenceTimeline.Summarize(GetPattern(), stored, today, CancelledOn).Status;
+        }
+
+        /// <summary>
+        /// Cancela la regla: desde mañana no genera más fechas (H9). Los vencimientos que ya llegaron
+        /// tienen que estar procesados antes.
+        /// </summary>
+        public void Cancel(DateOnly today)
+        {
+            if (IsCancelled)
+                throw new InvalidOperationException("La regla ya está cancelada.");
+
+            CancelledOn = today;
         }
 
         /// <summary>
@@ -177,7 +209,8 @@ namespace SmartPocket.Domain.RecurringTransactions
         /// <summary>
         /// Edita la plantilla, el patrón y la confirmación automática. Desde hoy genera con los datos
         /// nuevos: las fechas pasadas que no están guardadas nunca se generan (el hueco, H6). Las
-        /// ocurrencias guardadas no cambian (P1, H23, H24).
+        /// ocurrencias guardadas no cambian (P1, H23, H24). Si estaba cancelada, vuelve a estar
+        /// activa (H10).
         /// </summary>
         public void Update(
             int accountId,
@@ -198,6 +231,7 @@ namespace SmartPocket.Domain.RecurringTransactions
             PlannedAmount = plannedAmount;
             GeneratesFrom = generatesFrom;
             AutoConfirm = autoConfirm;
+            CancelledOn = null;
 
             SetPattern(pattern);
         }

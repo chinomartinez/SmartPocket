@@ -1,9 +1,9 @@
 /**
  * Encabezado del detalle de la regla: sus datos, su patrón, "Comienza el", el fin, el estado y el
- * sello "Autoconfirmación" (H30).
+ * sello "Autoconfirmación" (H30), con las acciones Editar y, si está Activa, Cancelar.
  */
 
-import { PencilIcon } from "@heroicons/react/24/outline";
+import { NoSymbolIcon, PencilIcon } from "@heroicons/react/24/outline";
 import { IconBox } from "@/components/iconBoxes/IconBox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,14 +12,15 @@ import { formatSignedCurrency } from "@/utils/formatters";
 import { cn } from "@/utils/utils";
 import type { RecurringTransactionDetailDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import { describeEnd, describeFrequency } from "./recurrencePattern";
-import { RULE_STATUS_BADGES } from "./ruleStatus";
+import { canCancelRule, RULE_STATUS_BADGES } from "./ruleStatus";
 
 interface RuleDetailHeaderProps {
   rule: RecurringTransactionDetailDTO;
   onEdit: () => void;
+  onCancel: () => void;
 }
 
-export function RuleDetailHeader({ rule, onEdit }: RuleDetailHeaderProps) {
+export function RuleDetailHeader({ rule, onEdit, onCancel }: RuleDetailHeaderProps) {
   const status = RULE_STATUS_BADGES[rule.status];
   const end = describeEnd(rule);
 
@@ -61,6 +62,12 @@ export function RuleDetailHeader({ rule, onEdit }: RuleDetailHeaderProps) {
             <PencilIcon className="h-4 w-4" />
             Editar
           </Button>
+          {canCancelRule(rule) && (
+            <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+              <NoSymbolIcon className="h-4 w-4" />
+              Cancelar
+            </Button>
+          )}
         </div>
       </div>
 
@@ -79,6 +86,12 @@ export function RuleDetailHeader({ rule, onEdit }: RuleDetailHeaderProps) {
           <div>
             <dt className="text-xs text-text-quaternary">Termina</dt>
             <dd className="text-foreground">{end}</dd>
+          </div>
+        )}
+        {rule.cancelledOn && (
+          <div>
+            <dt className="text-xs text-text-quaternary">Cancelada el</dt>
+            <dd className="text-foreground">{formatDateOnlyLabel(rule.cancelledOn)}</dd>
           </div>
         )}
       </dl>

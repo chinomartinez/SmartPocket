@@ -58,10 +58,7 @@ namespace SmartPocket.Features.RecurringTransactions.Upcoming
                     var ruleOccurrences = storedByRule[rule.Id].ToList();
                     var storedByDate = ruleOccurrences.ToDictionary(x => x.DueDate);
 
-                    return RecurrenceTimeline.Build(
-                            rule.Pattern,
-                            ruleOccurrences.Select(x => x.ToTimelineOccurrence()),
-                            today)
+                    return rule.BuildTimeline(ruleOccurrences.Select(x => x.ToTimelineOccurrence()), today)
                         .TakeWhile(occurrence => occurrence.DueDate <= request.To)
                         .Where(occurrence => occurrence.DueDate >= today || occurrence.Status == OccurrenceStatus.Pending)
                         .Select(occurrence => OccurrenceRows.ToItem(

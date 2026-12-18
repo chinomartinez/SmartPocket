@@ -30,6 +30,7 @@ namespace SmartPocket.Features.RecurringTransactions.Get
                 EndDate = pattern.EndDate,
                 OccurrenceCount = pattern.OccurrenceCount,
                 Status = summary.Status,
+                CancelledOn = rule.CancelledOn,
                 NextOccurrenceDate = summary.NextOccurrenceDate,
                 OverdueCount = summary.OverdueCount,
                 Currency = CurrencyItemDTOMapper.GetByCode(template.CurrencyCode),

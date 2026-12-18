@@ -38,6 +38,7 @@ const recurringTransaction: RecurringTransactionGetDTO = {
   endDate: null,
   occurrenceCount: null,
   status: "Active",
+  cancelledOn: null,
   nextOccurrenceDate: "2026-12-16",
   overdueCount: 0,
   currency: { code: "ARS", name: "Peso argentino", symbol: "$" },
@@ -398,5 +399,22 @@ describe("recurringTransactionService", () => {
     expect(spApiClient.post).toHaveBeenCalledWith(
       "/recurringtransactions/1/occurrences/skip-overdue",
     );
+  });
+
+  it("cancel cancela la regla, sin body", async () => {
+    // Arrange
+    const response: ApiResponse<void> = {
+      data: undefined,
+      status: 200,
+      statusText: "OK",
+      headers: {},
+    };
+    vi.mocked(spApiClient.post).mockResolvedValue(response);
+
+    // Act
+    await recurringTransactionService.cancel(7);
+
+    // Assert
+    expect(spApiClient.post).toHaveBeenCalledWith("/recurringtransactions/7/cancel");
   });
 });

@@ -15,6 +15,7 @@ const rule: RecurringTransactionDetailDTO = {
   endDate: null,
   occurrenceCount: 12,
   status: "Active",
+  cancelledOn: null,
   nextOccurrenceDate: "2027-01-10",
   overdueCount: 0,
   currency: { code: "ARS", name: "Peso argentino", symbol: "$" },

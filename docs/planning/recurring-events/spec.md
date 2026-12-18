@@ -248,6 +248,8 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 
 ### Cuentas y categorías eliminadas
 
+> Postergado (ticket 14, 18/12/2026): se hace después de unir a `main`, junto con el patrón común de eliminación de H8. Ver la "Deuda conocida" de `docs/planning/roadmap.md`.
+
 - Eliminar una cuenta o una categoría cancela las reglas activas que la usan, con fecha de cancelación hoy (H7).
 - Antes de eliminar, el diálogo informa cuántas reglas activas se van a cancelar. Para eso, la información de la cuenta y de la categoría, o una consulta propia, incluye la cantidad de reglas activas que la usan.
 - Confirmar o editar con una cuenta o categoría eliminada en la copia exige elegir otra (C14).

@@ -1,7 +1,9 @@
 # 14: Cuenta o categoría eliminada
 
 Type: enhancement
-Status: ready-for-agent
+Status: needs-triage
+
+**Postergado (18/12/2026, decisión del usuario):** se hace después de unir recurrentes a `main`, como parte del patrón común para eliminar cuentas y categorías (H8), porque también afecta a tarjetas, transacciones y otras partes. Está en la "Deuda conocida" de `docs/planning/roadmap.md`. Cuando se diseñe ese patrón, se revisa este ticket antes de pasarlo de nuevo a `ready-for-agent`.
 
 **What to build:** Al eliminar una cuenta o una categoría que usa una regla activa, se avisa cuántas reglas se van a cancelar y se cancelan. Lo vencido se sigue pudiendo confirmar eligiendo otra cuenta o categoría (H7, C14).
 

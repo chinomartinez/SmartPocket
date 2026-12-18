@@ -69,11 +69,16 @@ namespace SmartPocket.Tests.Domain.RecurringTransactions
             Assert.Equal(stored, result);
         }
 
-        [Fact]
-        public void Build_WithCountAndStoredOutOfTheCalendar_TheyTakeTheFirstPlaces()
+        [Theory]
+        [InlineData("2026-03-16", "2026-04-15", "2026-12-15")] // Editada después del 15/03: el 15/03 no se genera
+        [InlineData("2026-03-13", "2026-03-15", "2026-11-15")] // Editada antes del 15/03
+        public void Build_WithCountAndStoredOutOfTheCalendar_LeavesNMinusTheStored(
+            string today,
+            string expectedFirst,
+            string expectedLast)
         {
-            // Arrange: día 10, 12 veces desde el 09/01; con 3 guardadas se cambia al día 15 sin tocar
-            // "Comienza el" (ticket 11). Hoy es 13/03.
+            // Arrange: día 10, 12 veces desde el 09/01, con 3 guardadas; se cambia al día 15 sin tocar
+            // "Comienza el" (ticket 11)
             var pattern = new RecurrencePattern(
                 RecurrenceFrequency.Monthly,
                 new DateOnly(2026, 1, 9),
@@ -87,14 +92,70 @@ namespace SmartPocket.Tests.Domain.RecurringTransactions
             ];
 
             // Act
-            var result = RecurrenceTimeline.Build(pattern, stored, new DateOnly(2026, 3, 13)).ToList();
+            var result = RecurrenceTimeline.Build(pattern, stored, DateOnly.Parse(today)).ToList();
 
-            // Assert: 3 guardadas + 9 Programadas, del 15/04 al 15/12
+            // Assert: 3 guardadas + 9 Programadas, las próximas fechas desde hoy
             Assert.Equal(stored, result.Take(3));
+            var scheduled = result.Skip(3).ToList();
+            Assert.Equal(9, scheduled.Count);
+            Assert.All(scheduled, x => Assert.Equal(OccurrenceStatus.Scheduled, x.Status));
+            Assert.Equal(DateOnly.Parse(expectedFirst), scheduled[0].DueDate);
+            Assert.Equal(DateOnly.Parse(expectedLast), scheduled[^1].DueDate);
+        }
+
+        [Fact]
+        public void Build_WithCountAndStoredInAndOutOfTheCalendar_LeavesNoGap()
+        {
+            // Arrange: día 15, 12 veces desde el 09/01; guardadas del día 10 (enero a marzo) y del 15
+            // (marzo a mayo); hoy es 20/05
+            var pattern = new RecurrencePattern(
+                RecurrenceFrequency.Monthly,
+                new DateOnly(2026, 1, 9),
+                DaysOfMonth: [15],
+                OccurrenceCount: 12);
+            TimelineOccurrence[] stored =
+            [
+                new(new DateOnly(2026, 1, 10), OccurrenceStatus.Confirmed),
+                new(new DateOnly(2026, 2, 10), OccurrenceStatus.Confirmed),
+                new(new DateOnly(2026, 3, 10), OccurrenceStatus.Confirmed),
+                new(new DateOnly(2026, 3, 15), OccurrenceStatus.Confirmed),
+                new(new DateOnly(2026, 4, 15), OccurrenceStatus.Confirmed),
+                new(new DateOnly(2026, 5, 15), OccurrenceStatus.Confirmed),
+            ];
+
+            // Act
+            var result = RecurrenceTimeline.Build(pattern, stored, new DateOnly(2026, 5, 20)).ToList();
+
+            // Assert: 6 guardadas + 6 Programadas, del 15/06 al 15/11, sin hueco
             Assert.Equal(
-                Enumerable.Range(4, 9).Select(month => new DateOnly(2026, month, 15)),
+                Enumerable.Range(6, 6).Select(month => new DateOnly(2026, month, 15)),
+                result.Skip(6).Select(x => x.DueDate));
+        }
+
+        [Fact]
+        public void Build_WithCountAndDatesWithoutStoredInThePast_DoesNotStretch()
+        {
+            // Arrange: día 5, 12 veces desde el 01/01; se pagaron enero a marzo y la regla no generó
+            // abril a junio (por ejemplo, estuvo cancelada); hoy es 20/06
+            var pattern = new RecurrencePattern(
+                RecurrenceFrequency.Monthly,
+                new DateOnly(2026, 1, 1),
+                DaysOfMonth: [5],
+                OccurrenceCount: 12);
+            TimelineOccurrence[] stored =
+            [
+                new(new DateOnly(2026, 1, 5), OccurrenceStatus.Confirmed),
+                new(new DateOnly(2026, 2, 5), OccurrenceStatus.Confirmed),
+                new(new DateOnly(2026, 3, 5), OccurrenceStatus.Confirmed),
+            ];
+
+            // Act
+            var result = RecurrenceTimeline.Build(pattern, stored, new DateOnly(2026, 6, 20)).ToList();
+
+            // Assert: sigue su curso, del 05/07 al 05/12 (la fecha 12 del patrón)
+            Assert.Equal(
+                Enumerable.Range(7, 6).Select(month => new DateOnly(2026, month, 5)),
                 result.Skip(3).Select(x => x.DueDate));
-            Assert.All(result.Skip(3), x => Assert.Equal(OccurrenceStatus.Scheduled, x.Status));
         }
 
         [Fact]

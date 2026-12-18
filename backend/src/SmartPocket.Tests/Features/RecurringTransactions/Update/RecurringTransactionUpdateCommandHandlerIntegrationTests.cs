@@ -145,7 +145,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Update
             // Act
             var result = await _handler.Update(command, cancellationToken);
 
-            // Assert: 4 guardadas + 8 Programadas, del 15/01 al 15/08/2027: doce en total
+            // Assert: 4 guardadas + 8 Programadas (12 − 4), las próximas desde hoy: del 15/12 al 15/07/2027
             Assert.True(result.IsEmpty);
 
             var upcoming = await GetUpcoming(rule.Id, new DateOnly(2028, 12, 31), cancellationToken);
@@ -154,7 +154,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Update
                 [new DateOnly(2026, 9, 10), new DateOnly(2026, 10, 10), new DateOnly(2026, 11, 10), Today],
                 upcoming.Take(4).Select(x => x.DueDate));
             Assert.Equal(
-                Enumerable.Range(1, 8).Select(month => new DateOnly(2027, month, 15)),
+                [new DateOnly(2026, 12, 15), .. Enumerable.Range(1, 7).Select(month => new DateOnly(2027, month, 15))],
                 upcoming.Skip(4).Select(x => x.DueDate));
         }
 
@@ -272,7 +272,8 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Update
             var cancellationToken = TestContext.Current.CancellationToken;
 
             // Arrange: día 10, 12 veces desde el 09/09, cambiada al día 15 sin tocar "Comienza el":
-            // las 4 guardadas ocupan los lugares del 15/09 al 15/12, así que el 15/12 ya no es Programada
+            // con 4 guardadas quedan 8 Programadas, del 15/12 al 15/07/2027, así que el 15/08/2027 (la
+            // fecha 12 del patrón) ya no es Programada
             var rule = await OccurrenceTestData.AddRule(
                 _fixture,
                 "Cuotas por adelantado",
@@ -297,7 +298,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Update
             var result = await confirmHandler.Confirm(new OccurrenceConfirmCommand
             {
                 RecurringTransactionId = rule.Id,
-                DueDate = new DateOnly(2026, 12, 15),
+                DueDate = new DateOnly(2027, 8, 15),
                 Amount = 25000,
                 PaymentDate = Today,
                 AccountId = rule.AccountId,

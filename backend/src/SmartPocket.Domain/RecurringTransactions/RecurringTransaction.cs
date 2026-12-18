@@ -129,7 +129,7 @@ namespace SmartPocket.Domain.RecurringTransactions
         {
             ArgumentNullException.ThrowIfNull(storedDueDates);
 
-            return RecurrenceTimeline.DueDates(GetPattern(), storedDueDates.ToHashSet())
+            return RecurrenceTimeline.DueDates(GetPattern(), storedDueDates.ToHashSet(), GeneratesFrom)
                 .TakeWhile(date => date <= today)
                 .Where(date => date >= GeneratesFrom && !storedDueDates.Contains(date))
                 .Select(date => CreateDueOccurrence(date, today, isIncome))

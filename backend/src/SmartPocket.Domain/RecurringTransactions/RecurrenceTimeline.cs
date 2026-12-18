@@ -50,7 +50,7 @@ namespace SmartPocket.Domain.RecurringTransactions
             ArgumentNullException.ThrowIfNull(stored);
 
             var storedByDate = stored.OrderBy(x => x.DueDate).ToList();
-            var calendar = DueDates(pattern, storedByDate.Select(x => x.DueDate).ToHashSet());
+            var calendar = DueDates(pattern, storedByDate.Select(x => x.DueDate).ToHashSet(), today);
 
             return Merge(calendar, storedByDate, today);
         }
@@ -58,44 +58,51 @@ namespace SmartPocket.Domain.RecurringTransactions
         /// <summary>
         /// Las fechas del calendario que la regla todavía tiene, dadas sus ocurrencias guardadas.
         /// <para>
-        /// Con "Después de N veces", las guardadas desde "Comienza el" cuentan para las N (C9, H35),
-        /// también las que no caen en el calendario actual (por ejemplo, del patrón anterior a una
-        /// edición): cada una ocupa uno de los primeros lugares del calendario que no tienen ocurrencia
-        /// guardada (ticket 11). Las anteriores a "Comienza el" no cuentan.
+        /// Con "Después de N veces" (ticket 11): las fechas con ocurrencia guardada quedan siempre; de las
+        /// demás, solo las que son iguales o posteriores a <paramref name="availableFrom"/>, como mucho
+        /// N − S, donde S son las guardadas desde "Comienza el" (también las que no caen en el
+        /// calendario actual; las anteriores no cuentan). Nunca pasan de la fecha N del calendario: los
+        /// meses sin nada guardado (el hueco) no estiran la regla, y lo guardado no deja huecos.
         /// </para>
         /// Sin fin por cantidad, es el calendario tal cual.
         /// </summary>
-        public static IEnumerable<DateOnly> DueDates(RecurrencePattern pattern, IReadOnlySet<DateOnly> storedDueDates)
+        /// <param name="availableFrom">Desde qué fecha puede tener fechas sin guardar: hoy en la línea de
+        /// tiempo y la fecha desde la que genera en el job.</param>
+        public static IEnumerable<DateOnly> DueDates(
+            RecurrencePattern pattern,
+            IReadOnlySet<DateOnly> storedDueDates,
+            DateOnly availableFrom)
         {
             ArgumentNullException.ThrowIfNull(storedDueDates);
 
             var calendar = RecurrenceCalendar.Occurrences(pattern);
 
-            if (pattern.OccurrenceCount is null)
+            if (pattern.OccurrenceCount is not { } occurrenceCount)
                 return calendar;
 
-            // Con fin por cantidad el calendario tiene a lo sumo N fechas: se puede recorrer entero.
-            var calendarDates = calendar.ToList();
-            var calendarSet = calendarDates.ToHashSet();
+            var storedCount = storedDueDates.Count(date => date >= pattern.StartDate);
 
-            var placesTaken = storedDueDates.Count(date => date >= pattern.StartDate && !calendarSet.Contains(date));
-
-            return WithoutTakenPlaces(calendarDates, storedDueDates, placesTaken);
+            return WithinTheCount(calendar, storedDueDates, availableFrom, occurrenceCount - storedCount);
         }
 
-        private static IEnumerable<DateOnly> WithoutTakenPlaces(
-            List<DateOnly> calendarDates,
+        private static IEnumerable<DateOnly> WithinTheCount(
+            IEnumerable<DateOnly> calendar,
             IReadOnlySet<DateOnly> storedDueDates,
-            int placesTaken)
+            DateOnly availableFrom,
+            int remaining)
         {
-            foreach (var date in calendarDates)
+            foreach (var date in calendar)
             {
-                if (!storedDueDates.Contains(date) && placesTaken > 0)
+                if (storedDueDates.Contains(date))
                 {
-                    placesTaken--;
+                    yield return date;
                     continue;
                 }
 
+                if (date < availableFrom || remaining <= 0)
+                    continue;
+
+                remaining--;
                 yield return date;
             }
         }

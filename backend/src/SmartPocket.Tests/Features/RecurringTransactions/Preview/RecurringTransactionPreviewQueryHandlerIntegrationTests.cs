@@ -50,12 +50,12 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
             // Act
             var result = await _handler.Preview(request, cancellationToken);
 
-            // Assert: las 4 guardadas cuentan; quedan 8, del 15/01 al 15/08/2027
+            // Assert: las 4 guardadas cuentan; quedan 8, del 15/12 al 15/07/2027
             Assert.True(result.IsSuccess);
             Assert.Equal(
-                [new DateOnly(2027, 1, 15), new DateOnly(2027, 2, 15), new DateOnly(2027, 3, 15)],
+                [new DateOnly(2026, 12, 15), new DateOnly(2027, 1, 15), new DateOnly(2027, 2, 15)],
                 result.Value.DueDates);
-            Assert.Equal(new DateOnly(2027, 8, 15), result.Value.LastDueDate);
+            Assert.Equal(new DateOnly(2027, 7, 15), result.Value.LastDueDate);
             Assert.Equal(8, result.Value.RemainingCount);
         }
 

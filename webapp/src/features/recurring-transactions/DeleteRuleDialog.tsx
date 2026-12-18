@@ -20,6 +20,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/utils/utils";
 import { getDeleteRuleConfirmLabel, getDeleteRuleText, type RuleDeleteChoice } from "./ruleDelete";
 
@@ -69,35 +70,41 @@ export function DeleteRuleDialog({ rule, onClose, onDeleted }: DeleteRuleDialogP
         </AlertDialogHeader>
 
         {text.options.length > 0 && (
-          <fieldset className="space-y-2" disabled={isPending}>
-            <legend className="sr-only">Qué hacer con la regla</legend>
-            {text.options.map((option) => (
-              <label
-                key={option.value}
-                className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm transition-colors",
-                  choice === option.value
-                    ? "border-primary bg-primary/5"
-                    : "border-border-subtle hover:bg-muted/40",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="rule-delete-choice"
-                  value={option.value}
-                  checked={choice === option.value}
-                  onChange={() => setChoice(option.value)}
-                  className="mt-0.5 accent-primary"
-                />
-                <span>
-                  <span className="block font-medium text-foreground">{option.label}</span>
-                  {option.description && (
-                    <span className="block text-xs text-text-quaternary">{option.description}</span>
+          <RadioGroup
+            value={choice}
+            onValueChange={(value) => {
+              const option = text.options.find((x) => x.value === value);
+              if (option) setChoice(option.value);
+            }}
+            disabled={isPending}
+            aria-label="Qué hacer con la regla"
+            className="gap-2"
+          >
+            {text.options.map((option) => {
+              const id = `rule-delete-${option.value}`;
+
+              return (
+                <label
+                  key={option.value}
+                  htmlFor={id}
+                  className={cn(
+                    "flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm transition-colors",
+                    choice === option.value
+                      ? "border-primary bg-primary/5"
+                      : "border-border-subtle hover:bg-muted/40",
                   )}
-                </span>
-              </label>
-            ))}
-          </fieldset>
+                >
+                  <RadioGroupItem id={id} value={option.value} className="mt-0.5" />
+                  <span>
+                    <span className="block font-medium text-foreground">{option.label}</span>
+                    {option.description && (
+                      <span className="block text-xs text-text-quaternary">{option.description}</span>
+                    )}
+                  </span>
+                </label>
+              );
+            })}
+          </RadioGroup>
         )}
 
         <AlertDialogFooter>

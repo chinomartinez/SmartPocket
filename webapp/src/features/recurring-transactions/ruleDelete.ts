@@ -39,20 +39,20 @@ export function getDeleteRuleText(rule: DeletableRule): RuleDeleteText {
     };
   }
 
-  const payment = rule.isIncome ? "cobro" : "pago";
-  const payments = `${payment}s`;
-  const registered = count === 1 ? `1 ${payment} registrado` : `${count} ${payments} registrados`;
+  const paymentWord = rule.isIncome ? "cobro" : "pago";
+  const paymentsWord = `${paymentWord}s`;
+  const registered = count === 1 ? `1 ${paymentWord} registrado` : `${count} ${paymentsWord} registrados`;
   const canCancel = canCancelRule(rule);
 
   const options: RuleDeleteOption[] = [
     {
       value: "keep",
-      label: `Conservar los ${payments}`,
+      label: `Conservar los ${paymentsWord}`,
       description: "Quedan como transacciones normales y se editan desde Transacciones.",
     },
     {
       value: "delete",
-      label: `Eliminar también los ${payments}`,
+      label: `Eliminar también los ${paymentsWord}`,
       description: "Los saldos de las cuentas cambian.",
     },
   ];

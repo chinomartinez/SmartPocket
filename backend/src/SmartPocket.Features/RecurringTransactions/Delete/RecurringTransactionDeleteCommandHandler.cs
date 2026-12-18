@@ -35,8 +35,6 @@ namespace SmartPocket.Features.RecurringTransactions.Delete
             var validation = await _validator.ValidateCommand(command, cancellationToken);
             if (validation.IsNotValid) return validation.Errors;
 
-            await using var dbTransaction = await _smartPocketContext.BeginTransactionAsync(cancellationToken);
-
             // Los pagos de la regla. Las ocurrencias no se cargan: quedan como están, ocultas con la regla.
             var payments = await _smartPocketContext.Query<Transaction>()
                 .Where(transaction => _smartPocketContext.Query<RecurringTransactionOccurrence>()
@@ -57,8 +55,8 @@ namespace SmartPocket.Features.RecurringTransactions.Delete
 
             _smartPocketContext.DeleteEntity(rule);
 
+            // Un solo guardado: la regla y sus pagos cambian juntos.
             await _smartPocketContext.SaveChangesAsync(cancellationToken);
-            await dbTransaction.CommitAsync(cancellationToken);
 
             return ErrorDetailList.Empty;
         }

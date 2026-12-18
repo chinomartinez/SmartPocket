@@ -8,7 +8,6 @@ import { useState } from "react";
 import {
   useCancelRecurringTransaction,
   useDeleteRecurringTransaction,
-  useRecurringTransaction,
 } from "@/api/services/recurring-transactions/useRecurringTransactions";
 import type { RecurringTransactionDetailDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import {
@@ -120,21 +119,4 @@ export function DeleteRuleDialog({ rule, onClose, onDeleted }: DeleteRuleDialogP
       </AlertDialogContent>
     </AlertDialog>
   );
-}
-
-interface RuleDeleteModalProps {
-  ruleId: number;
-  onClose: () => void;
-}
-
-/**
- * Desde la pestaña Reglas: carga el detalle de la regla, que trae la cantidad de pagos registrados.
- */
-export function RuleDeleteModal({ ruleId, onClose }: RuleDeleteModalProps) {
-  // Si falla, el interceptor de errores ya lo avisa
-  const { data: rule } = useRecurringTransaction(ruleId);
-
-  if (!rule) return null;
-
-  return <DeleteRuleDialog rule={rule} onClose={onClose} />;
 }

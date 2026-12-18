@@ -175,8 +175,12 @@ export function useDeleteRecurringTransaction() {
     mutationFn: ({ id, deleteTransactions }: { id: number; deleteTransactions: boolean }) =>
       recurringTransactionService.remove(id, deleteTransactions),
     onSuccess: (_, { id }) => {
+      const deletedRuleKeys = [
+        recurringTransactionKeys.detail(id),
+        [...recurringTransactionKeys.histories(), id],
+      ];
       const isDeletedRuleQuery = (queryKey: readonly unknown[]) =>
-        (queryKey[1] === "detail" || queryKey[1] === "history") && queryKey[2] === id;
+        deletedRuleKeys.some((prefix) => prefix.every((part, index) => queryKey[index] === part));
 
       queryClient.invalidateQueries({
         queryKey: recurringTransactionKeys.all,

@@ -89,6 +89,10 @@ describe("getDeleteRuleConfirmLabel", () => {
     ["delete", "Eliminar"],
     ["cancel", "Cancelar regla"],
   ] as const)("con %s dice %s", (choice, expected) => {
-    expect(getDeleteRuleConfirmLabel(choice)).toBe(expected);
+    // Act
+    const result = getDeleteRuleConfirmLabel(choice);
+
+    // Assert
+    expect(result).toBe(expected);
   });
 });

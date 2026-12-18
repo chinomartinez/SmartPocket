@@ -130,7 +130,11 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Delete
             var transaction = await OccurrenceTestData.FindTransactionIncludingDeleted(_fixture, transactionId, cancellationToken);
             Assert.True(transaction!.IsDeleted);
             Assert.Equal(balanceBefore + 26000, await GetBalance(rule.AccountId, cancellationToken));
+
+            // Las ocurrencias se ocultan con la regla; la del pago sigue apuntando al pago eliminado
             Assert.Empty(await OccurrenceTestData.GetOccurrences(_fixture, rule.Id, cancellationToken));
+            var hidden = await GetOccurrencesIncludingHidden(rule.Id, cancellationToken);
+            Assert.Equal(transactionId, hidden.Single(x => x.DueDate == new DateOnly(2026, 11, 5)).TransactionId);
         }
 
         private async Task<decimal> GetBalance(int accountId, CancellationToken cancellationToken)

@@ -11,7 +11,7 @@ import { useRecurringTransactions } from "@/api/services/recurring-transactions/
 import { useToday } from "@/hooks/useToday";
 import { filterRules } from "./ruleFilters";
 import { RuleFilterPanel } from "./RuleFilterPanel";
-import { RuleDeleteModal } from "./DeleteRuleDialog";
+import { RuleDeleteModal } from "./RuleDeleteModal";
 import { RuleEditModal } from "./RuleEditModal";
 import { RuleList } from "./RuleList";
 import { useCancelRule } from "./useCancelRule";

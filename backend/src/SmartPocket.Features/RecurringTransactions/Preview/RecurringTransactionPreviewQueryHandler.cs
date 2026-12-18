@@ -60,13 +60,18 @@ namespace SmartPocket.Features.RecurringTransactions.Preview
             if (!pattern.HasEnd)
                 return new RecurringTransactionPreviewResponse(dueDates);
 
-            // Con fin, la línea de tiempo termina: se recorre entera.
-            var all = timeline.ToList();
+            // Con fin, las fechas terminan: se recorren enteras. El último vencimiento es el último del
+            // patrón dentro del fin; una guardada fuera del patrón (por ejemplo, pagada por adelantado
+            // después del fin) queda guardada pero no es donde termina la regla (H28).
+            var lastDueDate = RecurrenceTimeline
+                .DueDates(pattern, stored.Select(x => x.DueDate).ToHashSet(), today)
+                .Select(date => (DateOnly?)date)
+                .LastOrDefault();
 
             return new RecurringTransactionPreviewResponse(
                 dueDates,
-                LastDueDate: all.Count == 0 ? null : all[^1].DueDate,
-                RemainingCount: all.Count(x => x.Status == OccurrenceStatus.Scheduled));
+                LastDueDate: lastDueDate,
+                RemainingCount: timeline.Count(x => x.Status == OccurrenceStatus.Scheduled));
         }
     }
 }

@@ -91,6 +91,40 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Preview
         }
 
         [Fact]
+        public async Task Preview_WhenEditingWithAPaymentInAdvanceAfterTheNewEnd_EndsOnTheLastDueDateWithinTheEnd()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: mensual día 20 desde el 20/06; hoy (10/12) se paga por adelantado el 20/01 y se
+            // pone "Termina el 31/12"
+            var rule = await OccurrenceTestData.AddRule(
+                _fixture,
+                "Alquiler adelantado",
+                new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 6, 20), DaysOfMonth: [20]),
+                cancellationToken);
+
+            await OccurrenceTestData.Confirm(_fixture, rule, new DateOnly(2027, 1, 20), cancellationToken);
+
+            var request = new RecurringTransactionPreviewRequest
+            {
+                RecurringTransactionId = rule.Id,
+                Frequency = RecurrenceFrequency.Monthly,
+                DaysOfMonth = [20],
+                StartDate = new DateOnly(2026, 6, 20),
+                EndDate = new DateOnly(2026, 12, 31),
+            };
+
+            // Act
+            var result = await _handler.Preview(request, cancellationToken);
+
+            // Assert: termina el 20/12; el pago del 20/01 queda guardado, pero está después del fin (H28)
+            Assert.True(result.IsSuccess);
+            Assert.Equal([new DateOnly(2026, 12, 20)], result.Value.DueDates);
+            Assert.Equal(new DateOnly(2026, 12, 20), result.Value.LastDueDate);
+            Assert.Equal(1, result.Value.RemainingCount);
+        }
+
+        [Fact]
         public async Task Preview_WithAnUnknownRule_ReturnsTheError()
         {
             var cancellationToken = TestContext.Current.CancellationToken;

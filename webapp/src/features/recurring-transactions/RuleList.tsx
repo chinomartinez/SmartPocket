@@ -1,10 +1,10 @@
 /**
  * Lista de la pestaña Reglas: grilla en desktop y tarjetas en mobile, con el estado de cada regla,
- * su próxima ocurrencia, su cantidad de Vencidas y las acciones Editar y Cancelar.
+ * su próxima ocurrencia, su cantidad de Vencidas y las acciones Editar, Cancelar y Eliminar.
  */
 
 import { Link } from "react-router-dom";
-import { NoSymbolIcon, PencilIcon } from "@heroicons/react/24/outline";
+import { NoSymbolIcon, PencilIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { IconBox } from "@/components/iconBoxes/IconBox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ interface RuleListProps {
   onClearFilters: () => void;
   onEdit: (rule: RecurringTransactionGetDTO) => void;
   onCancel: (rule: RecurringTransactionGetDTO) => void;
+  onDelete: (rule: RecurringTransactionGetDTO) => void;
 }
 
 export function RuleList({
@@ -40,6 +41,7 @@ export function RuleList({
   onClearFilters,
   onEdit,
   onCancel,
+  onDelete,
 }: RuleListProps) {
   if (isLoading) {
     return (
@@ -133,7 +135,7 @@ export function RuleList({
                   <RuleStatusBadge rule={rule} />
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <RuleActions rule={rule} onEdit={onEdit} onCancel={onCancel} />
+                  <RuleActions rule={rule} onEdit={onEdit} onCancel={onCancel} onDelete={onDelete} />
                 </td>
               </tr>
             ))}
@@ -165,7 +167,7 @@ export function RuleList({
                 <NextOccurrence rule={rule} today={today} />
               </div>
               <div className="mt-2">
-                <RuleActions rule={rule} onEdit={onEdit} onCancel={onCancel} />
+                <RuleActions rule={rule} onEdit={onEdit} onCancel={onCancel} onDelete={onDelete} />
               </div>
             </div>
           </li>
@@ -190,17 +192,19 @@ function RuleLink({ rule, className }: { rule: RecurringTransactionGetDTO; class
 }
 
 /**
- * Editar y, si la regla está Activa, Cancelar. Una Cancelada o Finalizada se vuelve a activar
- * editándola.
+ * Editar, Eliminar y, si la regla está Activa, Cancelar. Una Cancelada o Finalizada se vuelve a
+ * activar editándola.
  */
 function RuleActions({
   rule,
   onEdit,
   onCancel,
+  onDelete,
 }: {
   rule: RecurringTransactionGetDTO;
   onEdit: (rule: RecurringTransactionGetDTO) => void;
   onCancel: (rule: RecurringTransactionGetDTO) => void;
+  onDelete: (rule: RecurringTransactionGetDTO) => void;
 }) {
   return (
     <div className="flex justify-end gap-2">
@@ -228,6 +232,17 @@ function RuleActions({
           <NoSymbolIcon className="h-4 w-4" />
         </Button>
       )}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => onDelete(rule)}
+        aria-label={`Eliminar ${rule.description}`}
+        title="Eliminar"
+        className="h-8 w-8 p-0 text-red-400 hover:text-red-500"
+      >
+        <TrashIcon className="h-4 w-4" />
+      </Button>
     </div>
   );
 }

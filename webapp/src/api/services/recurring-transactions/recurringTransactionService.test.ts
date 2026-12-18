@@ -401,6 +401,28 @@ describe("recurringTransactionService", () => {
     );
   });
 
+  it.each([false, true])(
+    "remove elimina la regla con deleteTransactions=%s",
+    async (deleteTransactions) => {
+      // Arrange
+      const response: ApiResponse<void> = {
+        data: undefined,
+        status: 200,
+        statusText: "OK",
+        headers: {},
+      };
+      vi.mocked(spApiClient.delete).mockResolvedValue(response);
+
+      // Act
+      await recurringTransactionService.remove(7, deleteTransactions);
+
+      // Assert
+      expect(spApiClient.delete).toHaveBeenCalledWith("/recurringtransactions/7", {
+        params: { deleteTransactions },
+      });
+    },
+  );
+
   it("cancel cancela la regla, sin body", async () => {
     // Arrange
     const response: ApiResponse<void> = {

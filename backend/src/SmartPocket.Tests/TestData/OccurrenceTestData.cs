@@ -3,6 +3,7 @@ using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Domain.Transactions;
 using SmartPocket.Features.RecurringTransactions.Cancel;
 using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
+using SmartPocket.Features.RecurringTransactions.Delete;
 using SmartPocket.Features.RecurringTransactions.Shared;
 using SmartPocket.Features.RecurringTransactions.SkipOccurrence;
 using SmartPocket.Features.RecurringTransactions.UndoOccurrence;
@@ -188,6 +189,31 @@ namespace SmartPocket.Tests.TestData
                 cancellationToken);
 
             ThrowIfFailed("cancelar", errors);
+        }
+
+        /// <summary>
+        /// Elimina la regla; por defecto conserva sus pagos como transacciones manuales.
+        /// </summary>
+        public static async Task DeleteRule(
+            IntegrationTestFixture fixture,
+            RecurringTransaction rule,
+            CancellationToken cancellationToken,
+            bool deleteTransactions = false)
+        {
+            var context = fixture.SmartPocketContext;
+            context.DiscardAllChanges();
+
+            var handler = new RecurringTransactionDeleteCommandHandler(
+                context,
+                new RecurringTransactionDeleteCommandValidator(context));
+
+            var errors = await handler.Delete(new RecurringTransactionDeleteCommand
+            {
+                RecurringTransactionId = rule.Id,
+                DeleteTransactions = deleteTransactions,
+            }, cancellationToken);
+
+            ThrowIfFailed("eliminar la regla", errors);
         }
 
         /// <summary>

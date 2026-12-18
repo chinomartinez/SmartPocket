@@ -106,6 +106,18 @@ namespace SmartPocket.Domain.Transactions
             CategoryId = categoryId;
         }
 
+        /// <summary>
+        /// Convierte el pago de una regla recurrente que se elimina en una transacción manual: se edita
+        /// y se elimina desde Transacciones (H27). Los datos y el saldo no cambian.
+        /// </summary>
+        public void ConvertToManualEntry()
+        {
+            if (TransactionSourceId != TransactionSourceType.RecurringTransaction)
+                throw new InvalidOperationException("Solo el pago de una regla recurrente pasa a ser una transacción manual.");
+
+            TransactionSourceId = TransactionSourceType.ManualEntry;
+        }
+
         public static Transaction CreateAsSystemAdjustment(
             int accountId,
             decimal amount,

@@ -222,7 +222,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
   - **Conservar las transacciones:** pasan a origen manual y se editan y eliminan desde Transacciones. La ocurrencia eliminada conserva su relación con la transacción (`TransactionId`) como registro de dónde vino el pago.
   - **Eliminarlas también:** soft delete de las transacciones.
 
-  En los dos casos se eliminan las ocurrencias de la regla, también las Pendientes y Vencidas.
+  En los dos casos se eliminan las ocurrencias de la regla, también las Pendientes y Vencidas. La ocurrencia no tiene soft delete propio (deshacer borra la fila): queda guardada y se oculta siempre con su regla eliminada (filtro de la ocurrencia, ticket 13).
 - **Omitir todas las vencidas:** pasa a Omitida todas las Pendientes de la regla con fecha anterior a hoy.
 
 ### Acciones sobre una ocurrencia

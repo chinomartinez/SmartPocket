@@ -1,7 +1,7 @@
 /**
  * Pestaña Reglas: todas las reglas con su estado, con filtros de estado, tipo, cuenta, categoría y
  * búsqueda. La descripción lleva al detalle de la regla; cada regla se puede editar y, si está
- * Activa, cancelar. Eliminar llega con su ticket.
+ * Activa, cancelar, y eliminar.
  */
 
 import { useMemo, useState } from "react";
@@ -11,6 +11,7 @@ import { useRecurringTransactions } from "@/api/services/recurring-transactions/
 import { useToday } from "@/hooks/useToday";
 import { filterRules } from "./ruleFilters";
 import { RuleFilterPanel } from "./RuleFilterPanel";
+import { RuleDeleteModal } from "./DeleteRuleDialog";
 import { RuleEditModal } from "./RuleEditModal";
 import { RuleList } from "./RuleList";
 import { useCancelRule } from "./useCancelRule";
@@ -28,6 +29,7 @@ export function RulesTab() {
   const visibleRules = useMemo(() => filterRules(rules, filters), [rules, filters]);
 
   const [editingRuleId, setEditingRuleId] = useState<number>();
+  const [deletingRuleId, setDeletingRuleId] = useState<number>();
   const { requestCancel, dialog: cancelDialog } = useCancelRule();
 
   return (
@@ -47,8 +49,12 @@ export function RulesTab() {
         onClearFilters={handlers.clear}
         onEdit={(rule) => setEditingRuleId(rule.id)}
         onCancel={requestCancel}
+        onDelete={(rule) => setDeletingRuleId(rule.id)}
       />
       {cancelDialog}
+      {deletingRuleId !== undefined && (
+        <RuleDeleteModal ruleId={deletingRuleId} onClose={() => setDeletingRuleId(undefined)} />
+      )}
       {editingRuleId !== undefined && (
         <RuleEditModal ruleId={editingRuleId} onClose={() => setEditingRuleId(undefined)} />
       )}

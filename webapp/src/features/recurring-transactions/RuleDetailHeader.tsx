@@ -1,9 +1,9 @@
 /**
  * Encabezado del detalle de la regla: sus datos, su patrón, "Comienza el", el fin, el estado y el
- * sello "Autoconfirmación" (H30), con las acciones Editar y, si está Activa, Cancelar.
+ * sello "Autoconfirmación" (H30), con las acciones Editar, Eliminar y, si está Activa, Cancelar.
  */
 
-import { NoSymbolIcon, PencilIcon } from "@heroicons/react/24/outline";
+import { NoSymbolIcon, PencilIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { IconBox } from "@/components/iconBoxes/IconBox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,9 +18,10 @@ interface RuleDetailHeaderProps {
   rule: RecurringTransactionDetailDTO;
   onEdit: () => void;
   onCancel: () => void;
+  onDelete: () => void;
 }
 
-export function RuleDetailHeader({ rule, onEdit, onCancel }: RuleDetailHeaderProps) {
+export function RuleDetailHeader({ rule, onEdit, onCancel, onDelete }: RuleDetailHeaderProps) {
   const status = RULE_STATUS_BADGES[rule.status];
   const end = describeEnd(rule);
 
@@ -68,6 +69,16 @@ export function RuleDetailHeader({ rule, onEdit, onCancel }: RuleDetailHeaderPro
               Cancelar
             </Button>
           )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onDelete}
+            className="text-red-400 hover:text-red-500"
+          >
+            <TrashIcon className="h-4 w-4" />
+            Eliminar
+          </Button>
         </div>
       </div>
 

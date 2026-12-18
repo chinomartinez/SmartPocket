@@ -1,11 +1,11 @@
 /**
  * Detalle de una regla en su propia página, "Recurrentes › Netflix" (H30): sus datos, sus Vencidas
- * con "Omitir todas las vencidas", sus próximas fechas y su historial, y las acciones Editar y
- * Cancelar. Eliminar llega con su ticket.
+ * con "Omitir todas las vencidas", sus próximas fechas y su historial, y las acciones Editar,
+ * Cancelar y Eliminar.
  */
 
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import {
   useRecurringTransaction,
@@ -18,6 +18,7 @@ import { useToday } from "@/hooks/useToday";
 import { ROUTES } from "@/router/routes";
 import { getSkipOverdueConfirmationText } from "./occurrenceStatus";
 import { OccurrenceRows } from "./OccurrenceRows";
+import { DeleteRuleDialog } from "./DeleteRuleDialog";
 import { RecurringTransactionFormModal } from "./RecurringTransactionFormModal";
 import { RuleDetailHeader } from "./RuleDetailHeader";
 import { RuleHistory } from "./RuleHistory";
@@ -42,6 +43,8 @@ function RuleDetail({ id }: { id: number }) {
 
   const [isSkippingOverdue, setIsSkippingOverdue] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const navigate = useNavigate();
   const skipOverdueMutation = useSkipOverdueOccurrences();
   const { requestCancel, dialog: cancelDialog } = useCancelRule();
 
@@ -90,6 +93,7 @@ function RuleDetail({ id }: { id: number }) {
           rule={rule}
           onEdit={() => setIsEditing(true)}
           onCancel={() => requestCancel(rule)}
+          onDelete={() => setIsDeleting(true)}
         />
 
         {rule.overdue.length > 0 && (
@@ -129,6 +133,14 @@ function RuleDetail({ id }: { id: number }) {
 
       {dialogs}
       {cancelDialog}
+      {isDeleting && (
+        <DeleteRuleDialog
+          rule={rule}
+          onClose={() => setIsDeleting(false)}
+          // La regla ya no existe: se vuelve a la pestaña Reglas
+          onDeleted={() => navigate(`${ROUTES.RECURRING}?tab=reglas`)}
+        />
+      )}
       {isEditing && (
         <RecurringTransactionFormModal open onOpenChange={setIsEditing} rule={rule} />
       )}

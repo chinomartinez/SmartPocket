@@ -80,6 +80,14 @@ export const recurringTransactionService = {
   },
 
   /**
+   * Eliminar una regla. Sus pagos se conservan como transacciones manuales o, con
+   * deleteTransactions, se eliminan también
+   */
+  remove: async (id: number, deleteTransactions: boolean) => {
+    await spApiClient.delete(`${BASE_PATH}/${id}`, { params: { deleteTransactions } });
+  },
+
+  /**
    * Cancelar una regla activa: deja de generar fechas posteriores a hoy. Lo guardado se conserva
    */
   cancel: async (id: number) => {

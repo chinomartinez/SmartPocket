@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using SmartPocket.Features.RecurringTransactions.Cancel;
 using SmartPocket.Features.RecurringTransactions.ConfirmOccurrence;
 using SmartPocket.Features.RecurringTransactions.Create;
+using SmartPocket.Features.RecurringTransactions.Delete;
 using SmartPocket.Features.RecurringTransactions.Detail;
 using SmartPocket.Features.RecurringTransactions.Get;
 using SmartPocket.Features.RecurringTransactions.History;
@@ -124,6 +125,28 @@ namespace SmartPocket.WebApi.Controllers
             var command = new RecurringTransactionCancelCommand { RecurringTransactionId = id };
 
             var result = await handler.Cancel(command, cancellation);
+
+            return result.ToActionResult();
+        }
+
+        /// <summary>
+        /// Elimina la regla y oculta sus ocurrencias. Sus pagos se conservan como transacciones
+        /// manuales o, con deleteTransactions=true, se eliminan también.
+        /// </summary>
+        [HttpDelete("{id}")]
+        public async Task<ActionResult> Delete(
+            [FromServices] RecurringTransactionDeleteCommandHandler handler,
+            [FromRoute] int id,
+            [FromQuery] bool deleteTransactions,
+            CancellationToken cancellation)
+        {
+            var command = new RecurringTransactionDeleteCommand
+            {
+                RecurringTransactionId = id,
+                DeleteTransactions = deleteTransactions,
+            };
+
+            var result = await handler.Delete(command, cancellation);
 
             return result.ToActionResult();
         }

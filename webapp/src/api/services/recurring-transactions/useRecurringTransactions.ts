@@ -163,6 +163,38 @@ export function useUpdateRecurringTransaction() {
 }
 
 /**
+ * Hook para eliminar una regla. Invalida siempre las cuatro cachés: sus pagos pasan a ser
+ * transacciones manuales o se eliminan, y en los dos casos cambian Transacciones y el dashboard.
+ * El detalle y el historial de la regla eliminada se marcan viejos sin pedirse de nuevo: la regla
+ * ya no existe y el pedido avisaría "Recurso no encontrado" mientras se cierra la pantalla.
+ */
+export function useDeleteRecurringTransaction() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, deleteTransactions }: { id: number; deleteTransactions: boolean }) =>
+      recurringTransactionService.remove(id, deleteTransactions),
+    onSuccess: (_, { id }) => {
+      const isDeletedRuleQuery = (queryKey: readonly unknown[]) =>
+        (queryKey[1] === "detail" || queryKey[1] === "history") && queryKey[2] === id;
+
+      queryClient.invalidateQueries({
+        queryKey: recurringTransactionKeys.all,
+        predicate: (query) => isDeletedRuleQuery(query.queryKey),
+        refetchType: "none",
+      });
+      queryClient.invalidateQueries({
+        queryKey: recurringTransactionKeys.all,
+        predicate: (query) => !isDeletedRuleQuery(query.queryKey),
+      });
+      queryClient.invalidateQueries({ queryKey: transactionKeys.all });
+      queryClient.invalidateQueries({ queryKey: accountKeys.all });
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+    },
+  });
+}
+
+/**
  * Hook para cancelar una regla. Invalida siempre las cuatro cachés: antes de cancelar se guarda el
  * vencimiento de hoy si faltaba, y con confirmación automática crea su transacción.
  */

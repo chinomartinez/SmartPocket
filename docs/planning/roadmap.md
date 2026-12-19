@@ -144,19 +144,24 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 
 #### 3.5: Recurring Financial Events
 
-**Estado:** ⏳ Pendiente
+**Estado:** ✅ Implementado (unido a main el 19/12/2026)
+
+**Pendiente:**
+
+- El ticket 14 (cuenta o categoría eliminada) quedó postergado: ver "Cuenta o categoría eliminada" en la Deuda conocida.
+- La columna "Próxima" de Reglas (ticket 09) y la de una regla Cancelada (ticket 12) muestran la Vencida más antigua en vez de lo de hoy sin resolver o lo próximo Programado, como ya hace el widget del dashboard. Se revisan junto con la definición de "Próxima ocurrencia" del glosario.
 
 **Resultado de Usuario:** El usuario puede planificar pagos e ingresos recurrentes (facturas, salarios, suscripciones), marcarlos como pagados para convertirlos en transacciones, y gestionar patrones de recurrencia automática (diario, semanal, mensual, anual).
 
 **FRs:**
 
-- [] FR24: Crear próximos pagos con recurrencia
-- [] FR25: Crear próximos ingresos con recurrencia
-- [] FR26: Marcar próximos pagos/ingresos como pagado
-- [] FR27: Generación automática de entradas recurrentes
-- [] FR28: Editar detalles de próximo pago/ingreso
-- [] FR29: Eliminar entradas de próximos pagos/ingresos
-- [] FR30: Ver lista de próximos eventos financieros
+- [x] FR24: Crear próximos pagos con recurrencia
+- [x] FR25: Crear próximos ingresos con recurrencia
+- [x] FR26: Marcar próximos pagos/ingresos como pagado
+- [x] FR27: Generación automática de entradas recurrentes
+- [x] FR28: Editar detalles de próximo pago/ingreso
+- [x] FR29: Eliminar entradas de próximos pagos/ingresos
+- [x] FR30: Ver lista de próximos eventos financieros
 
 ---
 
@@ -170,7 +175,7 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 
 - [x] FR31: Ver tarjetas de resumen financiero consolidado
 - [x] FR32: Ver transacciones recientes de todas las cuentas
-- [] FR33: Ver próximos pagos/ingresos en dashboard
+- [x] FR33: Ver próximos pagos/ingresos en dashboard
 - [x] FR34: Filtrar datos de dashboard por rangos de fecha
 
 ---

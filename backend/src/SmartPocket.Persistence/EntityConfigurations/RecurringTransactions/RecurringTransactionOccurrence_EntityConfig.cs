@@ -10,6 +10,10 @@ namespace SmartPocket.Persistence.EntityConfigurations.RecurringTransactions
         {
             builder.ToTable("RecurringTransactionOccurrences");
 
+            // No tiene soft delete propio: se oculta con su regla eliminada, y conserva su
+            // TransactionId como registro de dónde vino el pago (H27).
+            builder.HasQueryFilter(x => !x.RecurringTransaction.IsDeleted);
+
             // Una ocurrencia por regla y día: hace idempotente el procesamiento de vencimientos.
             builder.HasIndex(x => new { x.RecurringTransactionId, x.DueDate })
                 .IsUnique();

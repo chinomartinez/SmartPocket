@@ -6,6 +6,8 @@ export const dashboardKeys = {
   all: ["dashboard"] as const,
   balances: (accountId?: number) => [...dashboardKeys.all, "balances", accountId] as const,
   metrics: (accountId?: number) => [...dashboardKeys.all, "metrics", accountId] as const,
+  upcomingRules: (accountId?: number) =>
+    [...dashboardKeys.all, "upcoming-rules", accountId] as const,
 };
 
 export function useDashboardBalances(accountId?: number) {
@@ -23,5 +25,16 @@ export function useDashboardMetrics(accountId?: number) {
     queryFn: () => dashboardService.getMonthlyMetrics(accountId!),
     enabled: !!accountId,
     staleTime: 30000, // 30s
+  });
+}
+
+/**
+ * Hook para el widget de próximos: hasta 5 reglas Activas de la cuenta con lo de hoy o lo próximo
+ */
+export function useDashboardUpcomingRules(accountId?: number) {
+  return useQuery({
+    queryKey: dashboardKeys.upcomingRules(accountId),
+    queryFn: () => dashboardService.getUpcomingRules(accountId!),
+    enabled: !!accountId,
   });
 }

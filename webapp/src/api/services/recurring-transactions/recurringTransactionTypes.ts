@@ -44,6 +44,12 @@ export interface RecurringTransactionCategoryDTO {
   icon: IconDTO;
 }
 
+/**
+ * Estado de una regla. Solo se guarda la cancelación: Activa y Finalizada se calculan con la línea
+ * de tiempo (C7).
+ */
+export type RecurringTransactionStatus = "Active" | "Finished" | "Cancelled";
+
 export interface RecurringTransactionGetDTO {
   id: number;
   description: string;
@@ -57,7 +63,14 @@ export interface RecurringTransactionGetDTO {
   startDate: string; // YYYY-MM-DD (DateOnly)
   endDate: string | null; // YYYY-MM-DD (DateOnly)
   occurrenceCount: number | null;
-  nextDueDate: string | null; // YYYY-MM-DD (DateOnly); null si ya no tiene ocurrencias
+  /** Cancelada si tiene fecha de cancelación; si no, Activa si le queda alguna Programada o Pendiente, o Finalizada */
+  status: RecurringTransactionStatus;
+  /** Fecha de cancelación; null si no está cancelada */
+  cancelledOn: string | null; // YYYY-MM-DD (DateOnly)
+  /** La Programada o Pendiente más antigua (puede ser una Vencida); null si no le queda ninguna */
+  nextOccurrenceDate: string | null; // YYYY-MM-DD (DateOnly)
+  /** Cantidad de Vencidas */
+  overdueCount: number;
   currency: CurrencyItemDTO;
   account: RecurringTransactionAccountDTO;
   category: RecurringTransactionCategoryDTO;
@@ -72,6 +85,11 @@ export interface RecurringTransactionGetDTO {
  */
 export type OccurrenceStatus = "Scheduled" | "Pending" | "Confirmed" | "Skipped";
 
+/**
+ * Quién confirmó una ocurrencia: el usuario o la confirmación automática.
+ */
+export type OccurrenceConfirmedBy = "Manual" | "Automatic";
+
 export interface UpcomingOccurrencesRequest {
   /** Último día del período (incluido); siempre empieza hoy */
   to: string; // YYYY-MM-DD (DateOnly)
@@ -83,12 +101,18 @@ export interface UpcomingOccurrencesRequest {
 }
 
 /**
- * Ocurrencia de Próximos. Se identifica por regla + vencimiento.
+ * Ocurrencia de Próximos y del detalle de la regla. Se identifica por regla + vencimiento.
  */
-export interface UpcomingOccurrenceDTO {
+export interface OccurrenceItemDTO {
   recurringTransactionId: number;
   dueDate: string; // YYYY-MM-DD (DateOnly)
   status: OccurrenceStatus;
+  /** Solo en una Confirmada */
+  confirmedBy: OccurrenceConfirmedBy | null;
+  /** Marca "No se pudo confirmar automáticamente": solo en una Pendiente o Vencida */
+  autoConfirmFailed: boolean;
+  /** Fecha de pago de la transacción: solo en una Confirmada */
+  paymentDate: string | null; // YYYY-MM-DD (DateOnly)
   description: string;
   /** Sale de la categoría */
   isIncome: boolean;
@@ -102,6 +126,29 @@ export interface UpcomingOccurrenceDTO {
 }
 
 // ============================================================================
+// Detalle de la regla
+// ============================================================================
+
+export interface RecurringTransactionDetailDTO extends RecurringTransactionGetDTO {
+  /** Sello "Autoconfirmación" */
+  autoConfirm: boolean;
+  /** Pendientes con fecha anterior a hoy, de la más antigua a la más nueva */
+  overdue: OccurrenceItemDTO[];
+  /** Las primeras 5 desde hoy, más lo resuelto por adelantado que quede más lejos */
+  nextOccurrences: OccurrenceItemDTO[];
+  /** Cantidad de Confirmadas: la advertencia de eliminar la regla */
+  registeredPaymentCount: number;
+}
+
+/**
+ * Período del historial (desde y hasta incluidos), con el mismo filtro que Transacciones.
+ */
+export interface RecurringTransactionHistoryRequest {
+  from: string; // YYYY-MM-DD (DateOnly)
+  to: string; // YYYY-MM-DD (DateOnly)
+}
+
+// ============================================================================
 // DTOs para Commands
 // ============================================================================
 
@@ -110,12 +157,20 @@ export interface RecurringTransactionCreateCommand extends RecurrencePatternRequ
   categoryId: number;
   description: string;
   plannedAmount: number;
+  /** Se confirma sola el día del vencimiento */
+  autoConfirm: boolean;
 }
 
 /**
- * Datos del pago real al confirmar una ocurrencia. La ocurrencia va en la URL (regla + vencimiento).
+ * Editar la regla: los mismos datos que al crearla. Lo ya guardado no cambia.
  */
-export interface OccurrenceConfirmCommand {
+export type RecurringTransactionUpdateCommand = RecurringTransactionCreateCommand;
+
+/**
+ * Datos del pago real al confirmar una ocurrencia o al editar su transacción. La ocurrencia va en
+ * la URL (regla + vencimiento).
+ */
+export interface OccurrencePaymentCommand {
   amount: number;
   /** No puede ser posterior a hoy */
   paymentDate: string; // YYYY-MM-DD (DateOnly)
@@ -129,7 +184,19 @@ export interface RecurringTransactionCreateResponse {
   id: number;
 }
 
+/**
+ * El patrón para el preview. Al editar lleva la regla: sus ocurrencias guardadas ocupan su fecha y
+ * cuentan para el fin.
+ */
+export interface RecurrencePreviewRequest extends RecurrencePatternRequest {
+  recurringTransactionId?: number;
+}
+
 export interface RecurrencePreviewResponse {
-  /** El primero es el primer vencimiento */
+  /** Las próximas Programadas desde hoy; la primera es el primer vencimiento */
   dueDates: string[]; // YYYY-MM-DD (DateOnly)
+  /** Dónde termina la regla: su última fecha, guardada o Programada. Null sin fin */
+  lastDueDate?: string | null; // YYYY-MM-DD (DateOnly)
+  /** Cuántas Programadas quedan desde hoy. Null sin fin */
+  remainingCount?: number | null;
 }

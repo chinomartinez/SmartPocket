@@ -2,28 +2,36 @@ import { describe, expect, it } from "vitest";
 import type { OccurrenceStatus } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import {
   canConfirm,
+  canEditTransaction,
   canSkip,
   canUndo,
-  getConfirmButtonLabel,
-  getOccurrenceBadge,
+  getAutoConfirmSeal,
   getSkipConfirmationText,
+  getSkipOverdueConfirmationText,
   getUndoConfirmationText,
   splitOverdue,
 } from "./occurrenceStatus";
 
-describe("getOccurrenceBadge", () => {
-  it.each<[OccurrenceStatus, string, string]>([
-    ["Pending", "2026-12-12", "Vencida"],
-    ["Pending", "2026-12-13", "Pendiente"],
-    ["Scheduled", "2026-12-13", "Programada"],
-    ["Confirmed", "2026-12-01", "Confirmada"],
-    ["Skipped", "2026-12-01", "Omitida"],
-  ])("%s del %s se muestra como %s", (status, dueDate, expected) => {
-    expect(getOccurrenceBadge(status, dueDate, "2026-12-13").label).toBe(expected);
+describe("getAutoConfirmSeal", () => {
+  it("una Confirmada automáticamente lleva el sello", () => {
+    expect(
+      getAutoConfirmSeal({ status: "Confirmed", confirmedBy: "Automatic", autoConfirmFailed: false })?.label,
+    ).toBe("Confirmada automáticamente");
   });
 
-  it("la Vencida usa el rojo", () => {
-    expect(getOccurrenceBadge("Pending", "2026-12-12", "2026-12-13").className).toContain("text-red-");
+  it("una Pendiente que no se pudo confirmar automáticamente lleva el sello", () => {
+    expect(
+      getAutoConfirmSeal({ status: "Pending", confirmedBy: null, autoConfirmFailed: true })?.label,
+    ).toBe("No se pudo confirmar automáticamente");
+  });
+
+  it.each([
+    { status: "Confirmed" as const, confirmedBy: "Manual" as const, autoConfirmFailed: false },
+    { status: "Pending" as const, confirmedBy: null, autoConfirmFailed: false },
+    { status: "Scheduled" as const, confirmedBy: null, autoConfirmFailed: false },
+    { status: "Skipped" as const, confirmedBy: null, autoConfirmFailed: false },
+  ])("$status confirmada por $confirmedBy no lleva sello", (occurrence) => {
+    expect(getAutoConfirmSeal(occurrence)).toBeNull();
   });
 });
 
@@ -87,16 +95,6 @@ describe("getSkipConfirmationText", () => {
   });
 });
 
-describe("getConfirmButtonLabel", () => {
-  it("un gasto se registra como pago", () => {
-    expect(getConfirmButtonLabel(false)).toBe("Registrar pago");
-  });
-
-  it("un ingreso se registra como cobro", () => {
-    expect(getConfirmButtonLabel(true)).toBe("Registrar cobro");
-  });
-});
-
 describe("canUndo", () => {
   it.each<[OccurrenceStatus, boolean]>([
     ["Scheduled", false],
@@ -145,5 +143,42 @@ describe("getUndoConfirmationText", () => {
     const occurrence = { status: "Skipped" as const, dueDate: "2026-10-17", isIncome: false, disappearsOnUndo: false };
 
     expect(getUndoConfirmationText(occurrence, today).title).toBe("¿Deshacer el vencimiento del 17/10?");
+  });
+});
+
+describe("canEditTransaction", () => {
+  it.each<[OccurrenceStatus, boolean]>([
+    ["Scheduled", false],
+    ["Pending", false],
+    ["Confirmed", true],
+    ["Skipped", false],
+  ])("%s: %s", (status, expected) => {
+    expect(canEditTransaction(status)).toBe(expected);
+  });
+});
+
+describe("getSkipOverdueConfirmationText", () => {
+  it("con una sola vencida, nombra su fecha", () => {
+    expect(getSkipOverdueConfirmationText(["2026-12-05"])).toEqual({
+      title: "¿Omitir la vencida?",
+      description: "El vencimiento del 05/12 queda omitido. No se creará ninguna transacción.",
+    });
+  });
+
+  it("con varias vencidas, nombra la cantidad y sus fechas", () => {
+    expect(getSkipOverdueConfirmationText(["2026-10-05", "2026-11-05", "2026-12-05"])).toEqual({
+      title: "¿Omitir las 3 vencidas?",
+      description:
+        "Los vencimientos del 05/10, 05/11 y 05/12 quedan omitidos. No se creará ninguna transacción.",
+    });
+  });
+
+  it("con más de 5 vencidas, nombra solo la cantidad", () => {
+    const dueDates = ["2026-07-05", "2026-08-05", "2026-09-05", "2026-10-05", "2026-11-05", "2026-12-05"];
+
+    expect(getSkipOverdueConfirmationText(dueDates)).toEqual({
+      title: "¿Omitir las 6 vencidas?",
+      description: "Los 6 vencimientos quedan omitidos. No se creará ninguna transacción.",
+    });
   });
 });

@@ -2,7 +2,7 @@
  * Período de Próximos: siempre empieza hoy; cada opción dice hasta cuándo llega.
  */
 
-import { addDaysToDateOnly, daysBetweenDateOnly, isValidDateOnly } from "@/utils/dateHelpers";
+import { addDaysToDateOnly, isValidDateOnly } from "@/utils/dateHelpers";
 
 export type UpcomingPeriod =
   | "today"
@@ -49,19 +49,4 @@ export function getUpcomingUntil(
   }
 
   return addDaysToDateOnly(today, PERIOD_DAYS[period] - 1);
-}
-
-/**
- * Días que faltan para el vencimiento: "Hoy", "Mañana" o "En N días".
- * Si ya pasó (una Vencida): "Ayer" o "Hace N días".
- */
-export function formatDaysUntil(dueDate: string, today: string): string {
-  const days = daysBetweenDateOnly(today, dueDate);
-
-  if (Number.isNaN(days)) return "";
-  if (days === 0) return "Hoy";
-  if (days === 1) return "Mañana";
-  if (days === -1) return "Ayer";
-  if (days < 0) return `Hace ${-days} días`;
-  return `En ${days} días`;
 }

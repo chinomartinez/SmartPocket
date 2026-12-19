@@ -1,13 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using SmartPocket.Domain.RecurringTransactions;
+using SmartPocket.Domain.Transactions;
 using SmartPocket.Features.Abstractions.Handlers;
 using SmartPocket.Persistence;
 
 namespace SmartPocket.Features.RecurringTransactions.Shared
 {
     /// <summary>
-    /// Procesar vencimientos (ADR-0004, ADR-0005): guarda como Pendientes los vencimientos que ya
-    /// llegaron y todavía no están guardados. Nunca modifica una ocurrencia guardada; es idempotente.
+    /// Procesar vencimientos (ADR-0004, ADR-0005): guarda los vencimientos que ya llegaron y todavía
+    /// no están guardados, como Pendientes o, con confirmación automática, Confirmada la de hoy y
+    /// Pendientes con la marca las procesadas tarde. Nunca modifica una ocurrencia guardada; es idempotente.
     /// Lo usan el job, la puesta al día al arrancar y los handlers de la regla.
     /// </summary>
     public class DueOccurrenceProcessor : IHandler
@@ -29,14 +31,26 @@ namespace SmartPocket.Features.RecurringTransactions.Shared
         {
             ArgumentNullException.ThrowIfNull(rule);
 
+            // Todas las fechas guardadas: con "Después de N veces" también cuentan las anteriores a
+            // la fecha desde la que genera, para el fin (ticket 11).
             var storedDueDates = rule.Id == 0
                 ? []
                 : await _smartPocketContext.Query<RecurringTransactionOccurrence>()
-                    .Where(x => x.RecurringTransactionId == rule.Id && x.DueDate >= rule.GeneratesFrom)
+                    .Where(x => x.RecurringTransactionId == rule.Id)
                     .Select(x => x.DueDate)
                     .ToHashSetAsync(cancellationToken);
 
-            _smartPocketContext.AddRange(rule.CreateDueOccurrences(storedDueDates, today));
+            // La transacción de la confirmación automática lleva el tipo de la categoría; sin
+            // confirmación automática no hace falta. Se lee aunque la categoría esté eliminada, para
+            // no registrar un ingreso como gasto.
+            var isIncome = rule.AutoConfirm
+                && await _smartPocketContext.Query<Category>()
+                    .IgnoreQueryFilters()
+                    .Where(x => x.Id == rule.CategoryId)
+                    .Select(x => x.IsIncome)
+                    .FirstAsync(cancellationToken);
+
+            _smartPocketContext.AddRange(rule.CreateDueOccurrences(storedDueDates, today, isIncome));
         }
 
         /// <summary>

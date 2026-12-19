@@ -41,8 +41,29 @@ const recurrencePatternShape = {
 
 type RecurrencePatternShapeValues = z.infer<z.ZodObject<typeof recurrencePatternShape>>;
 
-function refineRecurrencePattern(values: RecurrencePatternShapeValues, ctx: z.RefinementCtx) {
+/**
+ * "Comienza el" y "Termina el" actuales de la regla que se edita.
+ */
+export interface OriginalRuleDates {
+  startDate: string;
+  endDate: string | null;
+}
+
+const EDIT_DATE_MESSAGE = "solo puede quedar como estaba o ser hoy o una fecha posterior";
+
+/**
+ * Reglas del patrón. Al editar recibe las fechas actuales de la regla (C8): "Comienza el" y
+ * "Termina el" pueden quedar como estaban aunque sean pasadas; si cambian, solo pueden ser hoy o
+ * una fecha posterior.
+ */
+function refineRecurrencePattern(
+  values: RecurrencePatternShapeValues,
+  ctx: z.RefinementCtx,
+  original?: OriginalRuleDates,
+) {
   const isOnce = values.frequency === "Once";
+  const isEditing = original !== undefined;
+  const today = todayDateOnly();
 
   if (
     !isOnce &&
@@ -74,12 +95,20 @@ function refineRecurrencePattern(values: RecurrencePatternShapeValues, ctx: z.Re
     });
   }
 
-  // Nunca se generan vencimientos pasados (H6)
-  if (isValidDateOnly(values.startDate) && values.startDate < todayDateOnly()) {
+  // Nunca se generan vencimientos pasados (H6). Al editar, una fecha pasada solo vale si ya era la
+  // de la regla.
+  if (
+    isValidDateOnly(values.startDate) &&
+    values.startDate < today &&
+    values.startDate !== original?.startDate
+  ) {
+    const label = isOnce ? "La fecha" : '"Comienza el"';
     ctx.addIssue({
       code: "custom",
       path: ["startDate"],
-      message: `${isOnce ? "La fecha" : '"Comienza el"'} no puede ser anterior a hoy`,
+      message: isEditing
+        ? `${label} ${EDIT_DATE_MESSAGE}`
+        : `${label} no puede ser anterior a hoy`,
     });
   }
 
@@ -107,6 +136,13 @@ function refineRecurrencePattern(values: RecurrencePatternShapeValues, ctx: z.Re
         path: ["endDate"],
         message: '"Termina el" no puede ser anterior a "Comienza el"',
       });
+    } else if (isEditing && values.endDate < today && values.endDate !== original.endDate) {
+      // Un fin que deja todo en el pasado no es un error: la regla queda Finalizada (H28)
+      ctx.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: `"Termina el" ${EDIT_DATE_MESSAGE}`,
+      });
     }
   }
 
@@ -126,40 +162,57 @@ function refineRecurrencePattern(values: RecurrencePatternShapeValues, ctx: z.Re
 }
 
 /**
- * Solo el patrón: se usa para decidir si se pide el preview.
+ * Solo el patrón: se usa para decidir si se pide el preview. Al editar recibe las fechas actuales
+ * de la regla.
  */
-export const recurrencePatternSchema = z
-  .object(recurrencePatternShape)
-  .superRefine(refineRecurrencePattern);
+export function createRecurrencePatternSchema(original?: OriginalRuleDates) {
+  return z
+    .object(recurrencePatternShape)
+    .superRefine((values, ctx) => refineRecurrencePattern(values, ctx, original));
+}
 
-export const recurringTransactionSchema = z
-  .object({
-    // Solo filtra las categorías: no se envía, el tipo sale de la categoría (H32)
-    isIncome: z.boolean(),
+export const recurrencePatternSchema = createRecurrencePatternSchema();
 
-    description: z
-      .string()
-      .trim()
-      .min(1, "La descripción es requerida")
-      .max(300, "La descripción no puede superar 300 caracteres"),
+const recurringTransactionShape = z.object({
+  // Solo filtra las categorías: no se envía, el tipo sale de la categoría (H32)
+  isIncome: z.boolean(),
 
-    accountId: z
-      .number("Debe seleccionar una cuenta válida")
-      .int("Debe ser un número entero")
-      .positive("Debe seleccionar una cuenta válida"),
+  description: z
+    .string()
+    .trim()
+    .min(1, "La descripción es requerida")
+    .max(300, "La descripción no puede superar 300 caracteres"),
 
-    categoryId: z
-      .number("Debe seleccionar una categoría válida")
-      .int("Debe ser un número entero")
-      .positive("Debe seleccionar una categoría válida"),
+  accountId: z
+    .number("Debe seleccionar una cuenta válida")
+    .int("Debe ser un número entero")
+    .positive("Debe seleccionar una cuenta válida"),
 
-    plannedAmount: z
-      .number("El monto debe ser un número válido")
-      .positive("El monto debe ser mayor a 0"),
+  categoryId: z
+    .number("Debe seleccionar una categoría válida")
+    .int("Debe ser un número entero")
+    .positive("Debe seleccionar una categoría válida"),
 
-    ...recurrencePatternShape,
-  })
-  .superRefine(refineRecurrencePattern);
+  plannedAmount: z
+    .number("El monto debe ser un número válido")
+    .positive("El monto debe ser mayor a 0"),
+
+  // Se confirma sola el día del vencimiento (H19)
+  autoConfirm: z.boolean(),
+
+  ...recurrencePatternShape,
+});
+
+/**
+ * El formulario de la regla. Al editar recibe las fechas actuales de la regla.
+ */
+export function createRecurringTransactionSchema(original?: OriginalRuleDates) {
+  return recurringTransactionShape.superRefine((values, ctx) =>
+    refineRecurrencePattern(values, ctx, original),
+  );
+}
+
+export const recurringTransactionSchema = createRecurringTransactionSchema();
 
 export type RecurrencePatternFormValues = z.infer<typeof recurrencePatternSchema>;
 export type RecurringTransactionFormValues = z.infer<typeof recurringTransactionSchema>;

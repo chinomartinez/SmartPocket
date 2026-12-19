@@ -6,6 +6,12 @@ namespace SmartPocket.Features.RecurringTransactions.Preview
 {
     public class RecurringTransactionPreviewRequest : IRecurrencePatternFields
     {
+        /// <summary>
+        /// La regla que se está editando: sus ocurrencias guardadas ocupan su fecha y cuentan para el
+        /// fin. Null al crear.
+        /// </summary>
+        public int? RecurringTransactionId { get; set; }
+
         [JsonConverter(typeof(JsonStringEnumConverter<RecurrenceFrequency>))]
         public RecurrenceFrequency Frequency { get; set; }
         public int Interval { get; set; } = 1;

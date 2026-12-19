@@ -31,8 +31,8 @@ import {
   type RecurringTransactionFormValues,
 } from "./recurringTransactionSchema";
 import { FREQUENCY_LABELS, WEEK_DAYS, getIntervalUnit } from "./recurrencePattern";
+import { LABEL_CLASS } from "./formStyles";
 
-const LABEL_CLASS = "text-[11px] font-semibold uppercase tracking-wider text-muted-foreground";
 const MONTH_DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
 
 const END_TYPE_OPTIONS: { value: RecurringTransactionFormValues["endType"]; label: string }[] = [

@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using SmartPocket.Domain.RecurringTransactions;
 using SmartPocket.Domain.Transactions;
 using SmartPocket.Features.Transactions.Update;
 using SmartPocket.Tests.Infrastructures;
+using SmartPocket.Tests.TestData;
 
 namespace SmartPocket.Tests.Features.Transactions.Update
 {
@@ -36,6 +38,31 @@ namespace SmartPocket.Tests.Features.Transactions.Update
             // Assert
             Assert.Single(result);
             Assert.Equal(25000, (await GetTransaction(transaction.Id, cancellationToken)).Amount);
+        }
+
+        [Fact]
+        public async Task Update_APaymentKeptWhenItsRuleWasDeleted_UpdatesIt()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: se pagó el 05/11 y se eliminó la regla conservando el pago
+            var rule = await OccurrenceTestData.AddRule(
+                _fixture,
+                "Netflix editar conservado",
+                new RecurrencePattern(RecurrenceFrequency.Monthly, new DateOnly(2026, 11, 1), DaysOfMonth: [5]),
+                cancellationToken);
+
+            var transactionId = await OccurrenceTestData.Confirm(_fixture, rule, new DateOnly(2026, 11, 5), cancellationToken);
+            await OccurrenceTestData.DeleteRule(_fixture, rule, cancellationToken);
+
+            var command = UpdateCommand(transactionId, rule.AccountId, rule.CategoryId);
+
+            // Act
+            var result = await _handler.Update(command, cancellationToken);
+
+            // Assert: ya es una transacción manual y se edita desde Transacciones
+            Assert.True(result.IsEmpty);
+            Assert.Equal(30000, (await GetTransaction(transactionId, cancellationToken)).Amount);
         }
 
         private static TransactionUpdateCommand UpdateCommand(int id, int accountId, int categoryId)

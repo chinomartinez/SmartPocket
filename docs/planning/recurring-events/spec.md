@@ -125,8 +125,8 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 
 ### Dashboard
 
-78. Como usuario, quiero ver en el dashboard hasta cinco reglas con su próxima ocurrencia, con el ícono, la descripción, la fecha relativa, el monto y el estado, para tener el panorama al abrir la app.
-79. Como usuario, quiero ver la cantidad de vencidas de una regla cuando tiene más de una, para no olvidarme de ninguna.
+78. Como usuario, quiero ver en el dashboard hasta cinco reglas activas con lo de hoy o lo próximo, con el ícono, la descripción, la fecha relativa, el monto y el estado, para tener el panorama al abrir la app.
+79. Como usuario, quiero ver la cantidad de vencidas de una regla cuando tiene una o más, para no olvidarme de ninguna.
 80. Como usuario, quiero confirmar rápido desde el dashboard con el mismo diálogo, para no navegar a otra pantalla.
 81. Como usuario, quiero ir del dashboard al detalle de la regla o a la página completa con "Ver todo", para ver más.
 
@@ -162,7 +162,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 
 - Función pura que combina el calendario con las ocurrencias guardadas. Recibe la regla, sus ocurrencias guardadas y la fecha de hoy, y devuelve cada ocurrencia con su estado.
 - **Programada:** una fecha del calendario mayor o igual a hoy, que no supera la fecha de cancelación y que no tiene ocurrencia guardada.
-- **Guardada** (Pendiente, Confirmada u Omitida): siempre aparece en su fecha, esté o no en el calendario actual (C10). Una fecha guardada ocupa su lugar y cuenta para el fin (C9). Para "Después de N veces" cuentan las guardadas desde "Comienza el", también las que caen fuera del calendario actual. Las anteriores a "Comienza el" no cuentan.
+- **Guardada** (Pendiente, Confirmada u Omitida): siempre aparece en su fecha, esté o no en el calendario actual (C10). Una fecha guardada ocupa su lugar y cuenta para el fin (C9). Para "Después de N veces" cuentan las guardadas desde "Comienza el", también las que caen fuera del calendario actual. Las Programadas son las próximas fechas del calendario desde hoy sin ocurrencia guardada, como mucho N menos las guardadas, y nunca después de la fecha N del calendario: lo guardado no deja huecos y las fechas sin nada guardado (el hueco) no estiran la regla. Ejemplo: 3 guardadas del día 10 y el patrón cambiado al día 15 el 16/03 → 9 Programadas, del 15/04 al 15/12. Las anteriores a "Comienza el" no cuentan.
 - **Vencida:** una Pendiente con fecha anterior a hoy. Es una etiqueta, no un estado.
 - La misma función alimenta Próximos, el detalle, el dashboard y el estado de la regla.
 
@@ -172,7 +172,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 - **Estados guardados:** Pendiente, Confirmada u Omitida. Programada no se guarda.
 - **Copia de la plantilla:** cuenta, categoría, descripción y monto planificado en el momento de guardarse. No cambia nunca: ni al editar la regla ni al resolverla (H24, H25).
 - Si está Confirmada: la transacción asociada y **"Confirmada por"** (manual o automática).
-- **Marca "No se pudo confirmar automáticamente":** la pone el sistema al crearla como Pendiente porque la regla tiene confirmación automática y el vencimiento se procesó tarde. Deshacer no la agrega ni la quita (C13).
+- **Marca "No se pudo confirmar automáticamente":** la pone el sistema al crearla como Pendiente porque la regla tiene confirmación automática y el vencimiento se procesó tarde. Confirmarla u omitirla a mano la quita. Deshacer no la agrega ni la quita (C13): si se deshace después de resolverla, vuelve a Pendiente sin la marca.
 - **No hay motivo de omisión** (C6).
 - Se guarda por cuatro caminos:
   - el job o la puesta al día, cuando llega su fecha;
@@ -207,7 +207,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 - **Crear:** valida la plantilla y el patrón, con "Comienza el" igual o posterior a hoy. Fija la fecha desde la que genera en hoy y procesa hoy (H18).
 - **Editar:** valida igual que crear, salvo dos cosas:
   - "Comienza el" puede quedar como estaba (aunque sea pasada) o cambiarse a hoy o una fecha posterior (C8);
-  - "Termina el" (fecha) debe ser igual o posterior a hoy y a "Comienza el".
+  - "Termina el" (fecha) puede quedar como estaba (aunque sea pasada) o cambiarse a hoy o una fecha posterior, y no puede ser anterior a "Comienza el" (C8, corregida en el ticket 11).
 
   Pasos:
   1. procesa hoy con los datos viejos;
@@ -222,7 +222,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
   - **Conservar las transacciones:** pasan a origen manual y se editan y eliminan desde Transacciones. La ocurrencia eliminada conserva su relación con la transacción (`TransactionId`) como registro de dónde vino el pago.
   - **Eliminarlas también:** soft delete de las transacciones.
 
-  En los dos casos se eliminan las ocurrencias de la regla, también las Pendientes y Vencidas.
+  En los dos casos se eliminan las ocurrencias de la regla, también las Pendientes y Vencidas. La ocurrencia no tiene soft delete propio (deshacer borra la fila): queda guardada y se oculta siempre con su regla eliminada (filtro de la ocurrencia, ticket 13).
 - **Omitir todas las vencidas:** pasa a Omitida todas las Pendientes de la regla con fecha anterior a hoy.
 
 ### Acciones sobre una ocurrencia
@@ -235,7 +235,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 | Omitir | Programada, Pendiente | Omitida. Si era Programada, se guarda con la copia. |
 | Omitir | Confirmada | Soft delete de la transacción; queda Omitida (C5). |
 | Deshacer | Confirmada, Omitida | Si es Confirmada, soft delete de la transacción. Si el vencimiento ya llegó, vuelve a Pendiente (la fila se conserva). Si no llegó, se borra la fila: vuelve a ser Programada o desaparece si la regla ya no genera esa fecha (H36, C10). |
-| Editar la transacción | Confirmada | Actualiza la transacción asociada. |
+| Editar la transacción | Confirmada | Actualiza la transacción asociada. La copia y el vencimiento no cambian. Pasa a "Confirmada por" manual, aunque se haya confirmado sola. |
 
 - **Datos de confirmar y editar la transacción** (H22, H25, H31):
   - monto mayor a cero;
@@ -247,6 +247,8 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 - **Las transacciones generales no se pueden editar ni eliminar** si la transacción pertenece a una ocurrencia de una regla no eliminada. El backend lo rechaza con el error habitual y la pantalla de Transacciones oculta esas acciones (H25, RN-12).
 
 ### Cuentas y categorías eliminadas
+
+> Postergado (ticket 14, 18/12/2026): se hace después de unir a `main`, junto con el patrón común de eliminación de H8. Ver la "Deuda conocida" de `docs/planning/roadmap.md`.
 
 - Eliminar una cuenta o una categoría cancela las reglas activas que la usan, con fecha de cancelación hoy (H7).
 - Antes de eliminar, el diálogo informa cuántas reglas activas se van a cancelar. Para eso, la información de la cuenta y de la categoría, o una consulta propia, incluye la cantidad de reglas activas que la usan.
@@ -267,7 +269,7 @@ Todas las rutas son relativas a `/api`. Los errores usan el pipeline existente d
   - historial de una regla con filtro de período (desde/hasta).
 - **Detalle de la regla:** los datos de la regla, sus Vencidas, sus próximas fechas y la cantidad de pagos registrados (para la advertencia de eliminar). Las próximas fechas son las primeras 5 desde hoy, más cualquier ocurrencia resuelta por adelantado que quede más lejos.
 - **Próximos:** recibe la fecha "hasta" del período y los filtros (tipo, cuenta, categoría, texto). Devuelve todas las Vencidas y las ocurrencias desde hoy hasta esa fecha, de todas las reglas no eliminadas. Las Programadas no tienen id de ocurrencia; todas se identifican por regla + vencimiento.
-- **Dashboard:** hasta 5 reglas, cada una con su próxima ocurrencia (la Programada o Pendiente más antigua) y su cantidad de vencidas, ordenadas por fecha.
+- **Dashboard:** hasta 5 reglas Activas de la cuenta elegida en el dashboard, cada una con lo de hoy sin resolver (la Pendiente de hoy) o lo próximo Programado, y su cantidad de vencidas. Ordenadas por fecha. Una regla Activa que solo tiene vencidas va sin ocurrencia y al final, para no tapar lo que viene.
 - **Ocurrencia:** confirmar, omitir, deshacer y editar la transacción, identificadas por regla + vencimiento.
 - **Preview:** se mantiene el endpoint actual, adaptado: recibe el patrón con "Comienza el" y devuelve el primer vencimiento y los siguientes, sin guardar nada. Es la única fuente del cálculo para el formulario.
 
@@ -307,7 +309,7 @@ Todas las rutas son relativas a `/api`. Los errores usan el pipeline existente d
   - botón "Registrar pago" o "Registrar cobro" al confirmar, y "Guardar cambios" al editar.
 - **Confirmaciones explícitas** para omitir, deshacer (con el aviso de C10 si corresponde), omitir una confirmada y eliminar la regla.
 - **Etiquetas de estado** con la paleta semántica existente: Programada (slate), Pendiente (ámbar), Vencida (rojo), Confirmada (verde) y Omitida (gris). Además, los sellos "Confirmada automáticamente" y "No se pudo confirmar automáticamente".
-- **Dashboard:** el widget reemplaza los datos de ejemplo. Muestra hasta 5 filas, el contador de vencidas, "Confirmar" con el mismo diálogo, link al detalle de la regla, "Ver todo", y estados de carga, vacío y error.
+- **Dashboard:** el widget reemplaza los datos de ejemplo. Muestra hasta 5 filas de reglas Activas de la cuenta elegida en el selector del dashboard, el contador de vencidas desde 1, "Sin próximas fechas" (sin "Confirmar") en una regla que solo tiene vencidas, "Confirmar" con el mismo diálogo, link al detalle de la regla, "Ver todo", y estados de carga, vacío y error.
 - **Datos del servidor** con TanStack Query, con una factory de query keys propia.
   - Toda mutación que crea, cambia o borra transacciones invalida `recurring`, `transactions`, `accounts` y `dashboard`: confirmar, omitir una confirmada, deshacer, editar la transacción, eliminar con transacciones, y crear o editar si se autoconfirmó hoy.
   - Las demás invalidan `recurring` y `dashboard`.

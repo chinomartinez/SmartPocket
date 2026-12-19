@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  createRecurringTransactionSchema,
   recurringTransactionSchema,
   type RecurringTransactionFormValues,
 } from "./recurringTransactionSchema";
@@ -10,6 +11,7 @@ const validValues: RecurringTransactionFormValues = {
   accountId: 1,
   categoryId: 2,
   plannedAmount: 150000,
+  autoConfirm: false,
   frequency: "Monthly",
   interval: 1,
   daysOfWeek: [],
@@ -233,5 +235,76 @@ describe("recurringTransactionSchema", () => {
 
     // Assert
     expect(paths).toEqual([]);
+  });
+});
+
+describe("createRecurringTransactionSchema al editar", () => {
+  // Hoy es 2026-12-13; la regla comienza el 2026-09-09 y termina el 2026-11-30
+  const editSchema = createRecurringTransactionSchema({
+    startDate: "2026-09-09",
+    endDate: "2026-11-30",
+  });
+
+  function editIssues(values: Partial<RecurringTransactionFormValues>) {
+    const result = editSchema.safeParse({ ...validValues, ...values });
+    return result.error?.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`) ?? [];
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // eslint-disable-next-line no-restricted-syntax -- fija el reloj local del test
+    vi.setSystemTime(new Date(2026, 11, 13, 12, 0, 0));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["la de la regla, aunque sea pasada", "2026-09-09"],
+    ["hoy", "2026-12-13"],
+    ["una fecha posterior", "2027-01-10"],
+  ])("acepta \"Comienza el\" %s", (_label, startDate) => {
+    // Act
+    const issues = editIssues({ startDate });
+
+    // Assert
+    expect(issues).toEqual([]);
+  });
+
+  it("rechaza \"Comienza el\" pasado distinto del de la regla", () => {
+    // Act
+    const issues = editIssues({ startDate: "2026-10-01" });
+
+    // Assert
+    expect(issues).toEqual([
+      'startDate: "Comienza el" solo puede quedar como estaba o ser hoy o una fecha posterior',
+    ]);
+  });
+
+  it("rechaza \"Termina el\" pasado distinto del de la regla", () => {
+    // Act
+    const issues = editIssues({ startDate: "2026-09-09", endType: "date", endDate: "2026-12-12" });
+
+    // Assert
+    expect(issues).toEqual([
+      'endDate: "Termina el" solo puede quedar como estaba o ser hoy o una fecha posterior',
+    ]);
+  });
+
+  it("acepta \"Termina el\" de la regla, aunque sea pasado", () => {
+    // Act
+    const issues = editIssues({ startDate: "2026-09-09", endType: "date", endDate: "2026-11-30" });
+
+    // Assert
+    expect(issues).toEqual([]);
+  });
+
+  it("acepta \"Termina el\" hoy, aunque deje todo en el pasado", () => {
+    // Act
+    const issues = editIssues({ startDate: "2026-09-09", endType: "date", endDate: "2026-12-13" });
+
+    // Assert
+    expect(issues).toEqual([]);
   });
 });

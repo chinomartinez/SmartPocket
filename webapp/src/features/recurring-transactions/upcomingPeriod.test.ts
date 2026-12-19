@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDaysUntil, getUpcomingUntil, type UpcomingPeriod } from "./upcomingPeriod";
+import { getUpcomingUntil, type UpcomingPeriod } from "./upcomingPeriod";
 
 describe("getUpcomingUntil", () => {
   it.each<[UpcomingPeriod, string]>([
@@ -23,17 +23,4 @@ describe("getUpcomingUntil", () => {
       expect(getUpcomingUntil("custom", "2026-12-13", customTo)).toBe("2026-12-13");
     },
   );
-});
-
-describe("formatDaysUntil", () => {
-  it.each([
-    ["2026-12-13", "Hoy"],
-    ["2026-12-14", "Mañana"],
-    ["2026-12-20", "En 7 días"],
-    ["2027-01-12", "En 30 días"],
-    ["2026-12-12", "Ayer"],
-    ["2026-12-10", "Hace 3 días"],
-  ])("el vencimiento %s se muestra como %s", (dueDate, expected) => {
-    expect(formatDaysUntil(dueDate, "2026-12-13")).toBe(expected);
-  });
 });

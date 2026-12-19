@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { RecurrencePatternRequest } from "@/api/services/recurring-transactions/recurringTransactionTypes";
-import { describeRecurrence, toRecurrencePatternRequest } from "./recurrencePattern";
+import {
+  describeEnd,
+  describePreviewEnd,
+  describeRecurrence,
+  toRecurrencePatternRequest,
+} from "./recurrencePattern";
 import type { RecurrencePatternFormValues } from "./recurringTransactionSchema";
 
 const monthlyValues: RecurrencePatternFormValues = {
@@ -105,6 +110,44 @@ describe("describeRecurrence", () => {
   ])("describe %o como %s", (pattern, expected) => {
     // Act
     const result = describeRecurrence({ ...base, ...pattern });
+
+    // Assert
+    expect(result).toBe(expected);
+  });
+});
+
+describe("describeEnd", () => {
+  const base: RecurrencePatternRequest = {
+    frequency: "Monthly",
+    interval: 1,
+    daysOfWeek: [],
+    daysOfMonth: [16],
+    startDate: "2026-12-16",
+    endDate: null,
+    occurrenceCount: null,
+  };
+
+  it.each<[Partial<RecurrencePatternRequest>, string | null]>([
+    [{}, "Nunca"],
+    [{ endDate: "2027-06-16" }, "Hasta el 16/06/2027"],
+    [{ occurrenceCount: 12 }, "Después de 12 veces"],
+    [{ occurrenceCount: 1 }, "Después de 1 vez"],
+    [{ frequency: "Once", daysOfMonth: [] }, null],
+  ])("%o termina: %s", (pattern, expected) => {
+    expect(describeEnd({ ...base, ...pattern })).toBe(expected);
+  });
+});
+
+describe("describePreviewEnd", () => {
+  it.each<[string | null | undefined, number | null | undefined, string | null]>([
+    ["2027-08-15", 8, "Termina el 15/08/2027 · quedan 8 vencimientos"],
+    ["2027-01-15", 1, "Termina el 15/01/2027 · queda 1 vencimiento"],
+    ["2026-12-05", 0, "No quedan vencimientos por venir"],
+    [null, null, null],
+    [undefined, undefined, null],
+  ])("con última fecha %s y %s por venir", (lastDueDate, remainingCount, expected) => {
+    // Act
+    const result = describePreviewEnd({ dueDates: [], lastDueDate, remainingCount });
 
     // Assert
     expect(result).toBe(expected);

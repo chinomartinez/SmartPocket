@@ -252,7 +252,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
                 RecurringTransactionId = rule.Id,
                 DueDate = new DateOnly(2026, 11, 25),
                 Amount = 10,
-                PaymentDate = Today,
+                PaymentDate = new DateOnly(2026, 11, 20),
                 AccountId = dollars.Id,
                 CategoryId = outings.Id,
                 Description = "Cine con amigos",
@@ -263,14 +263,15 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
             // Act
             var result = await _handler.GetUpcoming(request, cancellationToken);
 
-            // Assert: la Confirmada muestra lo pagado; la Programada siguiente, la regla
+            // Assert: la Confirmada muestra lo pagado, con su fecha de pago (para editarlo); la
+            // Programada siguiente, la regla
             Assert.True(result.IsSuccess);
             Assert.Equal(
                 [
-                    (new DateOnly(2026, 11, 25), OccurrenceStatus.Confirmed, "Cine con amigos", 10m, "USD", dollars.Id, outings.Id),
-                    (new DateOnly(2026, 12, 25), OccurrenceStatus.Scheduled, "Cine", 12000m, "ARS", pesos.Id, leisure.Id),
+                    (new DateOnly(2026, 11, 25), OccurrenceStatus.Confirmed, "Cine con amigos", 10m, "USD", dollars.Id, outings.Id, (DateOnly?)new DateOnly(2026, 11, 20)),
+                    (new DateOnly(2026, 12, 25), OccurrenceStatus.Scheduled, "Cine", 12000m, "ARS", pesos.Id, leisure.Id, null),
                 ],
-                result.Value.Select(x => (x.DueDate, x.Status, x.Description, x.Amount, x.Currency.Code, x.Account.Id, x.Category.Id)));
+                result.Value.Select(x => (x.DueDate, x.Status, x.Description, x.Amount, x.Currency.Code, x.Account.Id, x.Category.Id, x.PaymentDate)));
         }
 
         [Fact]
@@ -314,6 +315,45 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Upcoming
                     (new DateOnly(2026, 12, 25), OccurrenceStatus.Skipped, true),
                 ],
                 result.Value.Select(x => (x.DueDate, x.Status, x.DisappearsOnUndo)));
+        }
+
+        [Fact]
+        public async Task GetUpcoming_WithAutoConfirm_ReturnsWhoConfirmedAndTheAutoConfirmFailedMark()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: diaria desde el 19/11 con confirmación automática, procesada recién hoy (21/11):
+            // el 19 y el 20 quedan Vencidas con la marca y hoy se confirma sola
+            var account = await AddAccount("Cuenta automática", cancellationToken);
+            var services = await AddCategory("Servicios automáticos", isIncome: false, cancellationToken);
+
+            var rule = new RecurringTransaction(account.Id, services.Id, "Diario", 1000,
+                new RecurrencePattern(RecurrenceFrequency.Daily, new DateOnly(2026, 11, 19)),
+                new DateOnly(2026, 11, 19),
+                autoConfirm: true);
+
+            await AddRules(cancellationToken, rule);
+            await StoreDueOccurrences(cancellationToken, rule);
+
+            var request = new RecurringTransactionUpcomingRequest
+            {
+                To = Today.AddDays(1),
+                AccountId = account.Id,
+            };
+
+            // Act
+            var result = await _handler.GetUpcoming(request, cancellationToken);
+
+            // Assert
+            Assert.True(result.IsSuccess);
+            Assert.Equal(
+                [
+                    (new DateOnly(2026, 11, 19), OccurrenceStatus.Pending, (OccurrenceConfirmedBy?)null, true),
+                    (new DateOnly(2026, 11, 20), OccurrenceStatus.Pending, null, true),
+                    (Today, OccurrenceStatus.Confirmed, OccurrenceConfirmedBy.Automatic, false),
+                    (Today.AddDays(1), OccurrenceStatus.Scheduled, null, false),
+                ],
+                result.Value.Select(x => (x.DueDate, x.Status, x.ConfirmedBy, x.AutoConfirmFailed)));
         }
 
         [Fact]

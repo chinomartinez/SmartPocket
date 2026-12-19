@@ -26,5 +26,9 @@ namespace SmartPocket.Features.RecurringTransactions.Create
         public DateOnly StartDate { get; set; }
         public DateOnly? EndDate { get; set; }
         public int? OccurrenceCount { get; set; }
+        /// <summary>
+        /// Confirmación automática: el vencimiento se confirma solo ese día (H19).
+        /// </summary>
+        public bool AutoConfirm { get; set; }
     }
 }

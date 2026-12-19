@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import FinancialCards from "@/features/dashboard/financialCards/FinancialCards";
 import RecentTransactions from "@/features/dashboard/recentTransactions/RecentTransactions";
-import UpcomingPayments from "@/features/dashboard/upcomingPayments/UpcomingPayments";
+import { UpcomingRules } from "@/features/dashboard/upcomingRules/UpcomingRules";
 import { HeroBalanceCard } from "@/features/dashboard/heroBalance/HeroBalanceCard";
 import { HeroBalanceCardSkeleton } from "@/features/dashboard/heroBalance/HeroBalanceCardSkeleton";
 import { FinancialCardsSkeleton } from "@/features/dashboard/financialCards/FinancialCardsSkeleton";
@@ -110,7 +110,7 @@ export default function DashboardPage() {
           <RecentTransactions accountId={selectedAccountId} />
         </div>
         <div className="lg:col-span-2">
-          <UpcomingPayments />
+          <UpcomingRules accountId={selectedAccountId} />
         </div>
       </div>
     </>

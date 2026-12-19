@@ -138,6 +138,53 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Create
         }
 
         [Fact]
+        public async Task Create_WithAutoConfirmAndRuleDueToday_StoresTodayConfirmedAutomatically()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            // Arrange: hoy es miércoles 2026-12-16 en Buenos Aires
+            var today = new DateOnly(2026, 12, 16);
+            var handler = CreateHandlerAt(new DateTimeOffset(2026, 12, 16, 12, 0, 0, TimeSpan.Zero));
+            var (account, category) = await AddAccountAndCategory("Automática hoy", cancellationToken);
+
+            var command = new RecurringTransactionCreateCommand
+            {
+                AccountId = account.Id,
+                CategoryId = category.Id,
+                Description = "Música",
+                PlannedAmount = 8000,
+                StartDate = today,
+                Frequency = RecurrenceFrequency.Monthly,
+                DaysOfMonth = [16],
+                AutoConfirm = true,
+            };
+
+            // Act
+            var result = await handler.Create(command, cancellationToken);
+
+            // Assert
+            Assert.True(result.IsSuccess);
+
+            _fixture.SmartPocketContext.DiscardAllChanges();
+
+            var rule = await _fixture.SmartPocketContext.Query<RecurringTransaction>()
+                .FirstAsync(x => x.Id == result.Value.Id, cancellationToken);
+            Assert.True(rule.AutoConfirm);
+
+            var occurrence = await _fixture.SmartPocketContext.Query<RecurringTransactionOccurrence>()
+                .Include(x => x.Transaction)
+                .SingleAsync(x => x.RecurringTransactionId == result.Value.Id, cancellationToken);
+            Assert.Equal(OccurrenceStatus.Confirmed, occurrence.Status);
+            Assert.Equal(OccurrenceConfirmedBy.Automatic, occurrence.ConfirmedBy);
+            Assert.NotNull(occurrence.Transaction);
+            Assert.Equal(8000, occurrence.Transaction.Amount);
+            Assert.Equal(today, occurrence.Transaction.EffectiveDate);
+            Assert.Equal(account.Id, occurrence.Transaction.AccountId);
+            Assert.Equal(category.Id, occurrence.Transaction.CategoryId);
+            Assert.Equal("Música", occurrence.Transaction.Description);
+        }
+
+        [Fact]
         public async Task Create_WithFirstDueDateAfterToday_StoresNoOccurrence()
         {
             var cancellationToken = TestContext.Current.CancellationToken;

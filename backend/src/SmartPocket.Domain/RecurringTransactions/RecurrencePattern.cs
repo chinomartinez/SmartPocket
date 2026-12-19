@@ -21,5 +21,11 @@ namespace SmartPocket.Domain.RecurringTransactions
         IReadOnlyCollection<DayOfWeek>? DaysOfWeek = null,
         IReadOnlyCollection<int>? DaysOfMonth = null,
         DateOnly? EndDate = null,
-        int? OccurrenceCount = null);
+        int? OccurrenceCount = null)
+    {
+        /// <summary>
+        /// Si el calendario termina: la única, o con fin por fecha o por cantidad.
+        /// </summary>
+        public bool HasEnd => Frequency == RecurrenceFrequency.Once || EndDate is not null || OccurrenceCount is not null;
+    }
 }

@@ -95,6 +95,8 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Estado.** Decidido: se resuelve en el ticket 11. Con "Después de N veces", las guardadas desde "Comienza el" cuentan para las N, también fuera del calendario nuevo; las anteriores a "Comienza el" no. `IsScheduled` tiene que mirar las guardadas, y la vista previa al editar muestra dónde termina la regla. El caso que falla hoy: día 10, 12 veces desde el 09/01, hoy 13/03 con 3 guardadas; se cambia al día 15 sin tocar "Comienza el" y la línea de tiempo da 13 en lugar de 12. Si se mueve "Comienza el" a hoy, son 12 desde hoy (3 + 12 = 15), y eso es correcto.
 
+Hecho en el ticket 11 (17/12/2026): quedan como mucho N − S Programadas, desde hoy y sin pasar de la fecha N del calendario (`RecurrenceTimeline.DueDates`), `IsScheduled` y el job miran todas las guardadas de la regla, y Próximos, Reglas y el detalle las traen cuando la regla tiene fin por cantidad.
+
 ## 7. Categoría planificada eliminada: no se controla el tipo
 
 **Qué pasa.** Al confirmar, se controla que la categoría elegida sea del mismo tipo que la de la copia (H26). Si la categoría de la copia fue eliminada, el sistema no puede saber de qué tipo era y deja pasar cualquiera.
@@ -119,7 +121,7 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Toca.** La feature de recurrentes del frontend. No cambia el comportamiento.
 
-**Estado.** Decidido: es la primera tarea del ticket 08.
+**Estado.** Hecho en el ticket 08 (16/12/2026): `AccountSelect`, `CategorySelect`, `CurrencyChangeWarning` y `formStyles.ts` (`LABEL_CLASS`), usados por los dos diálogos y los campos del patrón.
 
 ## 9. El aviso de omitir puede no coincidir con lo que pasa
 
@@ -129,7 +131,7 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Dónde.** `SmartPocket.Features/RecurringTransactions/SkipOccurrence/OccurrenceSkipCommandHandler.cs` y `webapp/src/features/recurring-transactions/UpcomingTab.tsx`.
 
-**De dónde salió.** La revisión del ticket 05, contra "Nada se omite ni se confirma tarde sin que el usuario lo vea." de la spec. Hoy no puede pasar: la confirmación automática llega en el ticket 07. La pantalla ya actualiza siempre los saldos y Transacciones después de omitir.
+**De dónde salió.** La revisión del ticket 05, contra "Nada se omite ni se confirma tarde sin que el usuario lo vea." de la spec. Desde el ticket 07 (16/12/2026), que agregó la confirmación automática, ya puede pasar. La pantalla ya actualiza siempre los saldos y Transacciones después de omitir.
 
 **Opciones.** Que la pantalla mande el estado que vio y el servidor rechace la omisión si cambió; o dejarlo así, porque es un caso muy raro y el resultado es el esperado.
 

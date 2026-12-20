@@ -259,7 +259,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 Todas las rutas son relativas a `/api`. Los errores usan el pipeline existente de `ToActionResult()` y `ProblemDetails`. Los errores de validación del patrón llevan el nombre del campo, para mostrarlos debajo de ese campo.
 
 - **Reglas:**
-  - listar (con estado, tipo, próximo vencimiento y cantidad de vencidas);
+  - listar (con estado, tipo, próxima ocurrencia y cantidad de vencidas; la próxima ocurrencia nunca es una Vencida, y las reglas sin próxima ocurrencia van al final);
   - detalle;
   - crear;
   - editar;

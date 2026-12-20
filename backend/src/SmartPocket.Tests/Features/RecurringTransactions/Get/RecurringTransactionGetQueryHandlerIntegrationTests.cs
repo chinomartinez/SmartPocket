@@ -187,7 +187,8 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Get
 
             Assert.Equal(
                 [
-                    ("Internet", RecurringTransactionStatus.Active, (DateOnly?)new DateOnly(2026, 9, 16), 3),
+                    // La próxima es el 16/12, no la Vencida más antigua (16/09)
+                    ("Internet", RecurringTransactionStatus.Active, (DateOnly?)new DateOnly(2026, 12, 16), 3),
                     ("Patente", RecurringTransactionStatus.Finished, null, 0),
                 ],
                 rules.Select(x => (x.Description, x.Status, x.NextOccurrenceDate, x.OverdueCount)));

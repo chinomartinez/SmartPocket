@@ -8,7 +8,6 @@ import { useMemo, useState } from "react";
 import { useAccounts } from "@/api/services/accounts/useAccounts";
 import { useCategories } from "@/api/services/categories/useCategories";
 import { useRecurringTransactions } from "@/api/services/recurring-transactions/useRecurringTransactions";
-import { useToday } from "@/hooks/useToday";
 import { filterRules } from "./ruleFilters";
 import { RuleFilterPanel } from "./RuleFilterPanel";
 import { RuleDeleteModal } from "./RuleDeleteModal";
@@ -19,7 +18,6 @@ import { useRuleFilters } from "./useRuleFilters";
 
 export function RulesTab() {
   const { filters, handlers } = useRuleFilters();
-  const today = useToday();
 
   const { data: accounts = [] } = useAccounts();
   const { data: expenseCategories = [] } = useCategories(false);
@@ -43,7 +41,6 @@ export function RulesTab() {
       <RuleList
         rules={visibleRules}
         hasRules={rules.length > 0}
-        today={today}
         isLoading={isLoading}
         error={error}
         onClearFilters={handlers.clear}

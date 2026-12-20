@@ -56,7 +56,8 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Detail
             Assert.Null(result.EndDate);
             Assert.False(result.AutoConfirm);
             Assert.Equal(RecurringTransactionStatus.Active, result.Status);
-            Assert.Equal(new DateOnly(2026, 8, 16), result.NextOccurrenceDate);
+            // La próxima no es la Vencida más antigua: el 16/12 se omitió, queda el 16/01
+            Assert.Equal(new DateOnly(2027, 1, 16), result.NextOccurrenceDate);
             Assert.Equal(3, result.OverdueCount);
             Assert.Equal("Cuenta detalle", result.Account.Name);
             Assert.Equal("Servicios detalle", result.Category.Name);

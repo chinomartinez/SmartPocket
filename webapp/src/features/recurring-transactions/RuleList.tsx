@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { getRecurringDetailPath } from "@/router/routes";
-import { compareDateOnly, formatDateOnlyLabel } from "@/utils/dateHelpers";
+import { formatDateOnlyLabel } from "@/utils/dateHelpers";
 import { formatSignedCurrency } from "@/utils/formatters";
 import { formatOverdueCount } from "@/utils/occurrenceBadges";
 import { cn } from "@/utils/utils";
@@ -24,7 +24,6 @@ interface RuleListProps {
   rules: RecurringTransactionGetDTO[];
   /** Si hay alguna regla, antes de filtrar: decide qué estado vacío se muestra */
   hasRules: boolean;
-  today: string;
   isLoading: boolean;
   error: ApiError | null;
   onClearFilters: () => void;
@@ -36,7 +35,6 @@ interface RuleListProps {
 export function RuleList({
   rules,
   hasRules,
-  today,
   isLoading,
   error,
   onClearFilters,
@@ -130,7 +128,7 @@ export function RuleList({
                 </td>
                 <td className="px-4 py-3 text-xs text-muted-foreground">{describeRecurrence(rule)}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-xs">
-                  <NextOccurrence rule={rule} today={today} />
+                  <NextOccurrence rule={rule} />
                 </td>
                 <td className="px-4 py-3">
                   <RuleStatusBadge rule={rule} />
@@ -165,7 +163,7 @@ export function RuleList({
             <div className="shrink-0 text-right text-xs">
               <RuleAmount rule={rule} />
               <div className="mt-1">
-                <NextOccurrence rule={rule} today={today} />
+                <NextOccurrence rule={rule} />
               </div>
               <div className="mt-2">
                 <RuleActions rule={rule} onEdit={onEdit} onCancel={onCancel} onDelete={onDelete} />
@@ -272,18 +270,17 @@ function RuleStatusBadge({ rule }: { rule: RecurringTransactionGetDTO }) {
 }
 
 /**
- * Próxima ocurrencia y cantidad de Vencidas. La próxima puede ser una Vencida: se ve en rojo.
+ * Próxima ocurrencia (lo de hoy sin resolver o lo próximo Programado; nunca una Vencida) y cantidad
+ * de Vencidas.
  */
-function NextOccurrence({ rule, today }: { rule: RecurringTransactionGetDTO; today: string }) {
+function NextOccurrence({ rule }: { rule: RecurringTransactionGetDTO }) {
   if (!rule.nextOccurrenceDate) {
     return <p className="whitespace-nowrap text-muted-foreground">Sin próximas fechas</p>;
   }
 
-  const isOverdue = compareDateOnly(rule.nextOccurrenceDate, today) < 0;
-
   return (
     <>
-      <p className={cn("whitespace-nowrap", isOverdue ? "text-red-500" : "text-muted-foreground")}>
+      <p className="whitespace-nowrap text-muted-foreground">
         {formatDateOnlyLabel(rule.nextOccurrenceDate)}
       </p>
       {rule.overdueCount > 0 && (

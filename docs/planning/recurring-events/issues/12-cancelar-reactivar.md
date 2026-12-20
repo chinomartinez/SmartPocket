@@ -11,7 +11,7 @@ Status: ready-for-agent
 - [x] Lo vencido de una regla cancelada se sigue mostrando en Vencidas y se puede resolver. Lo resuelto por adelantado se conserva.
 - [x] El job no genera fechas posteriores a la fecha de cancelación.
 - [x] Editar una regla Cancelada le quita la cancelación y fija en hoy la fecha desde la que genera: el hueco no se genera, pero cuenta para "después de N veces".
-- [x] La pestaña Reglas muestra el estado Cancelada y el filtro lo incluye.
+- [x] La pestaña Reglas muestra el estado Cancelada y el filtro lo incluye. Una Cancelada no tiene próxima ocurrencia: muestra "Sin próximas fechas" y sus vencidas (corregido el 19/12/2026).
 - [x] Tests de integración: cancelar con Vencidas y con pagos por adelantado, job después de cancelar, volver a activar con el inicio conservado y con el inicio movido.
 
 Spec: `../spec.md`.

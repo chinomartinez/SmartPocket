@@ -216,7 +216,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Cancel
         }
 
         [Fact]
-        public async Task GetAll_ACancelledRuleWithOverdue_IsCancelledWithTheOldestOverdue()
+        public async Task GetAll_ACancelledRuleWithOverdue_IsCancelledWithoutNextOccurrence()
         {
             var cancellationToken = TestContext.Current.CancellationToken;
 
@@ -240,7 +240,7 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Cancel
             var dto = Assert.Single(rules, x => x.Id == rule.Id);
             Assert.Equal(RecurringTransactionStatus.Cancelled, dto.Status);
             Assert.Equal(Today, dto.CancelledOn);
-            Assert.Equal(new DateOnly(2026, 11, 5), dto.NextOccurrenceDate);
+            Assert.Null(dto.NextOccurrenceDate);
             Assert.Equal(2, dto.OverdueCount);
         }
 

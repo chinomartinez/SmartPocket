@@ -67,7 +67,7 @@ export interface RecurringTransactionGetDTO {
   status: RecurringTransactionStatus;
   /** Fecha de cancelación; null si no está cancelada */
   cancelledOn: string | null; // YYYY-MM-DD (DateOnly)
-  /** La Programada o Pendiente más antigua (puede ser una Vencida); null si no le queda ninguna */
+  /** Lo de hoy sin resolver o la Programada más cercana desde hoy (nunca una Vencida); null si no le queda ninguna */
   nextOccurrenceDate: string | null; // YYYY-MM-DD (DateOnly)
   /** Cantidad de Vencidas */
   overdueCount: number;

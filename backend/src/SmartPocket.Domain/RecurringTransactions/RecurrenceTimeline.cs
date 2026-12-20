@@ -16,7 +16,10 @@ namespace SmartPocket.Domain.RecurringTransactions
     /// <summary>
     /// Resumen de la línea de tiempo de una regla, para el listado de reglas.
     /// </summary>
-    /// <param name="NextOccurrenceDate">La Programada o Pendiente más antigua; null si no le queda ninguna.</param>
+    /// <param name="NextOccurrenceDate">
+    /// Próxima ocurrencia: la Pendiente de hoy o la Programada más cercana desde hoy. Las Vencidas no
+    /// cuentan (se cuentan en <paramref name="OverdueCount"/>). null si no le queda ninguna desde hoy.
+    /// </param>
     /// <param name="OverdueCount">Cantidad de Pendientes con fecha anterior a hoy.</param>
     public sealed record RuleTimelineSummary(
         RecurringTransactionStatus Status,
@@ -117,10 +120,11 @@ namespace SmartPocket.Domain.RecurringTransactions
         }
 
         /// <summary>
-        /// Resume la línea de tiempo de una regla: su estado, su próxima ocurrencia (la Programada o
-        /// Pendiente más antigua, que puede ser una Vencida) y su cantidad de Vencidas. La regla está
-        /// Cancelada si tiene fecha de cancelación; si no, Activa si le queda alguna Programada o
-        /// Pendiente, y si tampoco, Finalizada (C7).
+        /// Resume la línea de tiempo de una regla: su estado, su próxima ocurrencia (la Pendiente de
+        /// hoy o la Programada más cercana desde hoy; nunca una Vencida) y su cantidad de Vencidas. La
+        /// regla está Cancelada si tiene fecha de cancelación; si no, Activa si le queda alguna
+        /// Programada o Pendiente, también una Vencida, y si tampoco, Finalizada (C7). Una Activa que
+        /// solo tiene Vencidas no tiene próxima ocurrencia.
         /// </summary>
         public static RuleTimelineSummary Summarize(
             RecurrencePattern pattern,
@@ -130,14 +134,17 @@ namespace SmartPocket.Domain.RecurringTransactions
         {
             var storedList = stored.ToList();
 
+            // Lo de hoy sin resolver o lo próximo Programado: las Vencidas solo se cuentan.
             var next = Build(pattern, storedList, today, cancelledOn)
-                .FirstOrDefault(x => x.Status is OccurrenceStatus.Scheduled or OccurrenceStatus.Pending);
+                .FirstOrDefault(x => x.DueDate >= today
+                    && x.Status is OccurrenceStatus.Scheduled or OccurrenceStatus.Pending);
 
             var overdueCount = storedList.Count(x => x.Status == OccurrenceStatus.Pending && x.DueDate < today);
 
+            // Una Vencida también deja la regla Activa.
             var status = cancelledOn is not null ? RecurringTransactionStatus.Cancelled
-                : next is null ? RecurringTransactionStatus.Finished
-                : RecurringTransactionStatus.Active;
+                : next is not null || overdueCount > 0 ? RecurringTransactionStatus.Active
+                : RecurringTransactionStatus.Finished;
 
             return new RuleTimelineSummary(status, next?.DueDate, overdueCount);
         }

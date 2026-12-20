@@ -149,7 +149,6 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 **Pendiente:**
 
 - El ticket 14 (cuenta o categoría eliminada) quedó postergado: ver "Cuenta o categoría eliminada" en la Deuda conocida.
-- La columna "Próxima" de Reglas (ticket 09) y la de una regla Cancelada (ticket 12) muestran la Vencida más antigua en vez de lo de hoy sin resolver o lo próximo Programado, como ya hace el widget del dashboard. Se revisan junto con la definición de "Próxima ocurrencia" del glosario.
 
 **Resultado de Usuario:** El usuario puede planificar pagos e ingresos recurrentes (facturas, salarios, suscripciones), marcarlos como pagados para convertirlos en transacciones, y gestionar patrones de recurrencia automática (diario, semanal, mensual, anual).
 

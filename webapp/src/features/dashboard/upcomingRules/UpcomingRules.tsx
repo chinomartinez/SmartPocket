@@ -19,7 +19,11 @@ import { OccurrencePaymentModal } from "@/features/recurring-transactions/Occurr
 import { getRecurringDetailPath, ROUTES } from "@/router/routes";
 import { formatDaysUntil, todayDateOnly } from "@/utils/dateHelpers";
 import { formatSignedCurrency } from "@/utils/formatters";
-import { formatOverdueCount, getOccurrenceBadge } from "@/utils/occurrenceBadges";
+import {
+  formatOverdueCount,
+  getOccurrenceBadge,
+  OVERDUE_COUNT_BADGE_CLASS_NAME,
+} from "@/utils/occurrenceBadges";
 import { cn } from "@/utils/utils";
 import { getUpcomingRuleRow } from "./upcomingRuleRow";
 
@@ -119,7 +123,7 @@ export function UpcomingRules({ accountId }: UpcomingRulesProps) {
                           </Badge>
                         )}
                         {rule.overdueCount > 0 && (
-                          <Badge variant="outline" className="border-transparent bg-red-500/10 text-red-500">
+                          <Badge variant="outline" className={OVERDUE_COUNT_BADGE_CLASS_NAME}>
                             {formatOverdueCount(rule.overdueCount)}
                           </Badge>
                         )}

@@ -39,6 +39,11 @@ export function getOccurrenceBadge(
 }
 
 /**
+ * Estilo del badge con la cantidad de Vencidas de una regla.
+ */
+export const OVERDUE_COUNT_BADGE_CLASS_NAME = "border-transparent bg-red-500/10 text-red-500";
+
+/**
  * Cantidad de Vencidas de una regla: "1 vencida" o "3 vencidas".
  */
 export function formatOverdueCount(count: number): string {

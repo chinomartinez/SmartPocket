@@ -12,7 +12,7 @@ import { ErrorAlert } from "@/components/ErrorAlert";
 import { getRecurringDetailPath } from "@/router/routes";
 import { formatDateOnlyLabel } from "@/utils/dateHelpers";
 import { formatSignedCurrency } from "@/utils/formatters";
-import { formatOverdueCount } from "@/utils/occurrenceBadges";
+import { formatOverdueCount, OVERDUE_COUNT_BADGE_CLASS_NAME } from "@/utils/occurrenceBadges";
 import { cn } from "@/utils/utils";
 import type { RecurringTransactionGetDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { ApiError } from "@/api/types";
@@ -106,6 +106,7 @@ export function RuleList({
               <th className="px-4 py-3 text-right font-medium">Monto</th>
               <th className="px-4 py-3 font-medium">Patrón</th>
               <th className="px-4 py-3 font-medium">Próxima</th>
+              <th className="px-4 py-3 font-medium">Vencidas</th>
               <th className="px-4 py-3 font-medium">Estado</th>
               <th className="px-4 py-3">
                 <span className="sr-only">Acciones</span>
@@ -131,6 +132,9 @@ export function RuleList({
                   <NextOccurrence rule={rule} />
                 </td>
                 <td className="px-4 py-3">
+                  <OverdueCountBadge rule={rule} />
+                </td>
+                <td className="px-4 py-3">
                   <RuleStatusBadge rule={rule} />
                 </td>
                 <td className="px-4 py-3 text-right">
@@ -152,6 +156,7 @@ export function RuleList({
                 <div className="flex flex-wrap items-center gap-2">
                   <RuleLink rule={rule} className="truncate text-sm" />
                   <RuleStatusBadge rule={rule} />
+                  <OverdueCountBadge rule={rule} />
                 </div>
                 <p className="mt-1 truncate text-xs text-text-quaternary">
                   {rule.account.name} · {rule.category.name}
@@ -270,24 +275,27 @@ function RuleStatusBadge({ rule }: { rule: RecurringTransactionGetDTO }) {
 }
 
 /**
- * Próxima ocurrencia (lo de hoy sin resolver o lo próximo Programado; nunca una Vencida) y cantidad
- * de Vencidas.
+ * Próxima ocurrencia: lo de hoy sin resolver o lo próximo Programado; nunca una Vencida.
  */
 function NextOccurrence({ rule }: { rule: RecurringTransactionGetDTO }) {
-  if (!rule.nextOccurrenceDate) {
-    return <p className="whitespace-nowrap text-muted-foreground">Sin próximas fechas</p>;
+  return (
+    <p className="whitespace-nowrap text-muted-foreground">
+      {rule.nextOccurrenceDate ? formatDateOnlyLabel(rule.nextOccurrenceDate) : "Sin próximas fechas"}
+    </p>
+  );
+}
+
+/**
+ * Cantidad de Vencidas, aparte de la próxima ocurrencia. Sin Vencidas no muestra nada.
+ */
+function OverdueCountBadge({ rule }: { rule: RecurringTransactionGetDTO }) {
+  if (rule.overdueCount === 0) {
+    return null;
   }
 
   return (
-    <>
-      <p className="whitespace-nowrap text-muted-foreground">
-        {formatDateOnlyLabel(rule.nextOccurrenceDate)}
-      </p>
-      {rule.overdueCount > 0 && (
-        <p className="whitespace-nowrap font-medium text-red-500">
-          {formatOverdueCount(rule.overdueCount)}
-        </p>
-      )}
-    </>
+    <Badge variant="outline" className={cn("whitespace-nowrap", OVERDUE_COUNT_BADGE_CLASS_NAME)}>
+      {formatOverdueCount(rule.overdueCount)}
+    </Badge>
   );
 }

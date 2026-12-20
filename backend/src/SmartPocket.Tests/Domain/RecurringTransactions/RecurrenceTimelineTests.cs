@@ -334,5 +334,19 @@ namespace SmartPocket.Tests.Domain.RecurringTransactions
             // Assert
             Assert.Equal(new RuleTimelineSummary(RecurringTransactionStatus.Cancelled, null, 1), result);
         }
+
+        [Fact]
+        public void Summarize_CancelledOnADueDate_TheNextOccurrenceIsTheTodayPending()
+        {
+            // Arrange: mensual día 16, cancelada hoy (16/12) con la Pendiente de hoy guardada al procesar
+            TimelineOccurrence[] stored = [new(new DateOnly(2026, 12, 16), OccurrenceStatus.Pending)];
+            var today = new DateOnly(2026, 12, 16);
+
+            // Act
+            var result = RecurrenceTimeline.Summarize(MonthlyOn16, stored, today, cancelledOn: today);
+
+            // Assert: hasta mañana, cuando pasa a ser una Vencida
+            Assert.Equal(new RuleTimelineSummary(RecurringTransactionStatus.Cancelled, today, 0), result);
+        }
     }
 }

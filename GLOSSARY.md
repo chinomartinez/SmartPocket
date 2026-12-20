@@ -120,7 +120,7 @@ confirmación automática es el vencimiento.
 _Avoid_: fecha de confirmación
 
 **Próxima ocurrencia**:
-Lo de hoy sin resolver (la Pendiente de hoy) o, si no hay, la Programada más cercana desde hoy. Una Vencida nunca es la próxima ocurrencia: se cuenta aparte. Una regla que solo tiene Vencidas, o una Cancelada, no tiene próxima ocurrencia.
+Lo de hoy sin resolver (la Pendiente de hoy) o, si no hay, la Programada más cercana desde hoy. Una Vencida nunca es la próxima ocurrencia: se cuenta aparte. Una regla que solo tiene Vencidas no tiene próxima ocurrencia. Una Cancelada tampoco, salvo la Pendiente de hoy si se canceló el día de un vencimiento: mañana pasa a ser una Vencida.
 _Avoid_: próximo vencimiento
 
 **Calendario**:

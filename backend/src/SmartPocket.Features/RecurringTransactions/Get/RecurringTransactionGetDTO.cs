@@ -41,7 +41,8 @@ namespace SmartPocket.Features.RecurringTransactions.Get
 
         /// <summary>
         /// Próxima ocurrencia: la Pendiente de hoy o la Programada más cercana desde hoy; nunca una
-        /// Vencida. null si no le queda ninguna desde hoy (Finalizada, Cancelada o con solo Vencidas).
+        /// Vencida. null si no le queda ninguna desde hoy: Finalizada, con solo Vencidas o Cancelada
+        /// (salvo la Pendiente de hoy si se canceló el día de un vencimiento).
         /// </summary>
         public DateOnly? NextOccurrenceDate { get; set; }
 

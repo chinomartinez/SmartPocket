@@ -166,7 +166,11 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 
 #### 3.6: Financial Overview Dashboard
 
-**Estado:** ⏳ **Implementado 80%**
+**Estado:** ✅ Implementado 100%
+
+**Pendiente:**
+
+- Los recientes y la tarjeta de ingresos y gastos del mes muestran solo las transacciones manuales: ver "Transacciones de todos los orígenes" en la Deuda conocida.
 
 **Resultado de Usuario:** El usuario puede ver su estado financiero consolidado de un vistazo (balance total, ingresos, gastos, ahorros), revisar transacciones recientes, ver próximos pagos pendientes, y filtrar datos por rangos de fecha para análisis operacional rápido.
 

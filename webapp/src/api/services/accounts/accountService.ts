@@ -26,7 +26,7 @@ export const accountService = {
    * Obtener cuenta por ID
    */
   getById: async (id: number) => {
-    var response = await spApiClient.get<AccountGetByIdDTO>(`${BASE_PATH}/${id}`);
+    const response = await spApiClient.get<AccountGetByIdDTO>(`${BASE_PATH}/${id}`);
     return response.data;
   },
 
@@ -34,7 +34,7 @@ export const accountService = {
    * Crear nueva cuenta
    */
   create: async (data: AccountCreateCommand) => {
-    var response = await spApiClient.post<AccountCreateResponse>(BASE_PATH, data);
+    const response = await spApiClient.post<AccountCreateResponse>(BASE_PATH, data);
     return response.data;
   },
 

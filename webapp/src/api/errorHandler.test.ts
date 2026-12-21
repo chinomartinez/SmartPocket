@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { handleApiError } from "./errorHandler";
-import { AxiosError } from "axios";
+import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 
 describe("handleApiError", () => {
   it("maneja errores de validación (400)", () => {
@@ -19,7 +19,7 @@ describe("handleApiError", () => {
           },
         },
         headers: {},
-        config: {} as any,
+        config: {} as InternalAxiosRequestConfig,
       },
     );
 
@@ -46,7 +46,7 @@ describe("handleApiError", () => {
         statusText: "Unauthorized",
         data: {},
         headers: {},
-        config: {} as any,
+        config: {} as InternalAxiosRequestConfig,
       },
     );
 
@@ -67,7 +67,7 @@ describe("handleApiError", () => {
         statusText: "Internal Server Error",
         data: {},
         headers: {},
-        config: {} as any,
+        config: {} as InternalAxiosRequestConfig,
       },
     );
 

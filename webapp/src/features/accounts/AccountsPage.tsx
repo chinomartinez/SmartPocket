@@ -35,7 +35,7 @@ export function AccountsPage() {
     try {
       await deleteMutation.mutateAsync(accountId);
       // Toast de éxito se muestra automáticamente
-    } catch (error) {
+    } catch {
       // Toast de error se muestra automáticamente
     }
   };

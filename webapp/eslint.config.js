@@ -21,6 +21,14 @@ export default tseslint.config([
     },
   },
   {
+    // Componentes de shadcn/ui: exportan sus variantes y hooks junto al componente, como los genera
+    // la CLI. Separarlos complicaría actualizarlos.
+    files: ['src/components/ui/**/*.{ts,tsx}'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
+  {
     files: ['src/features/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': [

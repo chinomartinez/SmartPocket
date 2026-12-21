@@ -26,7 +26,7 @@ export function handleApiError(error: unknown): ApiError {
   // Error de Axios (respuesta HTTP con error)
   if (error instanceof AxiosError) {
     const statusCode = error.response?.status;
-    const problemDetails = error.response?.data as ProblemDetails | any;
+    const problemDetails = error.response?.data as ProblemDetails | undefined;
 
     const message =
       getMessageFromStatusCode(statusCode) ||

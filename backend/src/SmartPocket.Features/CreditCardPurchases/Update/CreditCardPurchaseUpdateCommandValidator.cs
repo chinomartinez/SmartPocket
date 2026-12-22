@@ -17,9 +17,12 @@ namespace SmartPocket.Features.CreditCardPurchases.Update
                 .GreaterThan(0)
                 .ExistById(smartPocketContext.Query<CreditCard>());
 
+            // Una compra con tarjeta es un gasto.
             RuleFor(x => x.CategoryId)
+                .CascadeStop()
                 .GreaterThan(0)
-                .ExistById(smartPocketContext.Query<Category>());
+                .ExistById(smartPocketContext.Query<Category>())
+                .CategoryOfType(smartPocketContext.Query<Category>(), _ => false);
 
             RuleFor(x => x.Description)
                 .NotEmpty()

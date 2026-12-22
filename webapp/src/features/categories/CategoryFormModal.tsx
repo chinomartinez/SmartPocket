@@ -13,7 +13,7 @@ import {
   useDeleteCategory,
   useCategoryUsage,
 } from "@/api/services/categories/useCategories";
-import { formatCategoryUsage } from "./categoryUsage";
+import { formatCategoryUsage, getTypeChangeState } from "./categoryUsage";
 import { useFormErrorHandler } from "@/hooks/useFormErrorHandler";
 import { categorySchema, type CategoryFormValues } from "./categorySchema";
 import type { CategoryGetDTO } from "@/api/services/categories/categoryTypes";
@@ -54,14 +54,18 @@ interface CategoryFormModalProps {
 // Constants
 // ============================================================================
 
+// Sin ícono ni color: el usuario los elige siempre (el schema rechaza los vacíos)
 const DEFAULT_FORM_VALUES: CategoryFormValues = {
   name: "",
   icon: {
-    code: "other",
-    colorHex: "#3B82F6",
+    code: "",
+    colorHex: "",
   },
   isIncome: false,
 };
+
+// Lo que muestra el selector nativo mientras no hay color elegido; no se guarda
+const NO_COLOR_PREVIEW = "#808080";
 
 // ============================================================================
 // Component
@@ -111,6 +115,14 @@ export function CategoryFormModal({
     ? `"${category?.name ?? ""}" tiene ${formatCategoryUsage(usageQuery.data)}. Una categoría en uso no se puede eliminar.`
     : undefined;
 
+  // El tipo de una categoría en uso no se cambia: se revisa al abrir la edición, con la respuesta
+  // nueva. Al crear, el tipo siempre se elige
+  const typeUsageQuery = useCategoryUsage(category?.id ?? 0, open && mode === "edit");
+  const typeChange =
+    mode === "create"
+      ? { canChange: true }
+      : getTypeChangeState(typeUsageQuery.data, typeUsageQuery.isFetching);
+
   // Estado derivado: tipo de categoría determina iconos disponibles
   const selectedType = form.watch("isIncome");
   const availableIcons = useMemo(() => getCategoryIcons(selectedType), [selectedType]);
@@ -118,6 +130,16 @@ export function CategoryFormModal({
   // ============================================================================
   // Handlers
   // ============================================================================
+
+  // Los íconos son distintos para ingreso y para gasto: al cambiar de tipo se eligen de nuevo el
+  // ícono y el color
+  const handleTypeChange = (nextIsIncome: boolean) => {
+    if (nextIsIncome === selectedType) return;
+
+    form.setValue("isIncome", nextIsIncome);
+    form.setValue("icon.code", "");
+    form.setValue("icon.colorHex", "");
+  };
 
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
@@ -198,39 +220,42 @@ export function CategoryFormModal({
               )}
             />
 
-            {/* Campo: Tipo (Ingreso/Gasto) - Solo en modo create */}
-            {mode === "create" && (
-              <FormField
-                control={form.control}
-                name="isIncome"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Tipo de Categoría</FormLabel>
-                    <FormControl>
-                      <div className="flex gap-3">
-                        <Button
-                          type="button"
-                          variant={field.value === false ? "destructive" : "outline"}
-                          onClick={() => field.onChange(false)}
-                          className="flex-1"
-                        >
-                          💸 Gasto
-                        </Button>
-                        <Button
-                          type="button"
-                          variant={field.value === true ? "success" : "outline"}
-                          onClick={() => field.onChange(true)}
-                          className="flex-1"
-                        >
-                          💰 Ingreso
-                        </Button>
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
+            {/* Campo: Tipo (Ingreso/Gasto) - Al editar, solo si la categoría no está en uso */}
+            <FormField
+              control={form.control}
+              name="isIncome"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Tipo de Categoría</FormLabel>
+                  <FormControl>
+                    <div className="flex gap-3">
+                      <Button
+                        type="button"
+                        variant={field.value === false ? "destructive" : "outline"}
+                        onClick={() => handleTypeChange(false)}
+                        disabled={!typeChange.canChange}
+                        className="flex-1"
+                      >
+                        💸 Gasto
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={field.value === true ? "success" : "outline"}
+                        onClick={() => handleTypeChange(true)}
+                        disabled={!typeChange.canChange}
+                        className="flex-1"
+                      >
+                        💰 Ingreso
+                      </Button>
+                    </div>
+                  </FormControl>
+                  {typeChange.reason && (
+                    <p className="text-xs text-muted-foreground">{typeChange.reason}</p>
+                  )}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             {/* Campo: Icono */}
             <FormField
@@ -278,7 +303,7 @@ export function CategoryFormModal({
                       {/* Native color input */}
                       <input
                         type="color"
-                        value={field.value}
+                        value={field.value || NO_COLOR_PREVIEW}
                         onChange={field.onChange}
                         className="h-10 w-16 rounded-lg border-2 border-border bg-transparent cursor-pointer"
                       />
@@ -287,7 +312,7 @@ export function CategoryFormModal({
                         type="text"
                         value={field.value}
                         onChange={field.onChange}
-                        placeholder="#3B82F6"
+                        placeholder="Elegí un color"
                         className="flex-1 uppercase"
                       />
                       {/* Preview visual */}

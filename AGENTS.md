@@ -81,7 +81,7 @@ powershell -ExecutionPolicy Bypass -File scripts/setup-worktree.ps1 [-Force] [-S
 
 ## Deuda conocida
 
-Los problemas ya identificados y postergados hasta unir `recurringTransactions` a `main` (transacciones de todos los orígenes en Transacciones y el dashboard, una categoría que cambia de tipo) están en `docs/planning/roadmap.md`, sección "Deuda conocida". No los presentes como hallazgos nuevos: remití a esa sección.
+Los problemas ya identificados y postergados hasta unir `recurringTransactions` a `main` (transacciones de todos los orígenes en Transacciones y el dashboard) están en `docs/planning/roadmap.md`, sección "Deuda conocida". No los presentes como hallazgos nuevos: remití a esa sección.
 
 ## Agent skills
 

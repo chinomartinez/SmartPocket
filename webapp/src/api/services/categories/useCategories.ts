@@ -48,9 +48,9 @@ export function useCategory(id: number) {
 }
 
 /**
- * Hook para obtener lo que usa una categoría, antes de eliminarla
+ * Hook para obtener lo que usa una categoría: una categoría en uso no se elimina ni cambia de tipo
  * @param id - ID de la categoría
- * @param enabled - Solo se consulta mientras el diálogo de eliminar está abierto
+ * @param enabled - Solo se consulta mientras se necesita (al editarla o en el diálogo de eliminar)
  */
 export function useCategoryUsage(id: number, enabled: boolean) {
   return useQuery({

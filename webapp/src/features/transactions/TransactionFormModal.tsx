@@ -131,6 +131,14 @@ export function TransactionFormModal({
 
   const handleFormError = useFormErrorHandler(form);
 
+  // La categoría elegida es del tipo anterior: al cambiar de tipo se vuelve a elegir
+  const handleTypeChange = (nextIsIncome: boolean) => {
+    if (nextIsIncome === isIncome) return;
+
+    form.setValue("isIncome", nextIsIncome);
+    form.setValue("categoryId", 0);
+  };
+
   const handleUseCalculatorResult = (value: number) => {
     form.setValue("amount", value);
     setShowCalculator(false);
@@ -285,7 +293,7 @@ export function TransactionFormModal({
                     <div className="flex gap-2 p-1 rounded-xl bg-muted/50">
                       <button
                         type="button"
-                        onClick={() => field.onChange(false)}
+                        onClick={() => handleTypeChange(false)}
                         className={cn(
                           "flex-1 py-2 px-3 sm:px-4 rounded-lg text-sm font-semibold transition-all duration-200 border",
                           field.value === false
@@ -297,7 +305,7 @@ export function TransactionFormModal({
                       </button>
                       <button
                         type="button"
-                        onClick={() => field.onChange(true)}
+                        onClick={() => handleTypeChange(true)}
                         className={cn(
                           "flex-1 py-2 px-3 sm:px-4 rounded-lg text-sm font-semibold transition-all duration-200 border",
                           field.value === true

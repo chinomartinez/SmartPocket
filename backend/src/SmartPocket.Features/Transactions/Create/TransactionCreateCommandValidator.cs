@@ -20,7 +20,8 @@ namespace SmartPocket.Features.Transactions.Create
                 .CascadeStop()
                 .NotEmpty()
                 .GreaterThan(0)
-                .ExistById(smartPocketContext.Query<Category>());
+                .ExistById(smartPocketContext.Query<Category>())
+                .CategoryOfType(smartPocketContext.Query<Category>(), x => x.IsIncome);
 
             RuleFor(x => x.Amount)
                 .NotEmpty()

@@ -34,8 +34,15 @@ namespace SmartPocket.Domain.Transactions
             Update(name, icon, isIncome);
         }
 
+        /// <summary>
+        /// Las categorías del sistema no se editan. El tipo de una categoría en uso no se cambia: lo
+        /// controla el caso de uso, porque hace falta consultar qué la usa.
+        /// </summary>
         public void Update(string name, Icon icon, bool isIncome)
         {
+            if (IsDefault)
+                throw new InvalidOperationException("Las categorías del sistema no se pueden editar.");
+
             Name = name.GetIfNotNullOrWhiteSpace(nameof(name));
             Icon = icon;
             IsIncome = isIncome;

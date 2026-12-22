@@ -40,6 +40,8 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Estado.** Decidido: después de unir recurrentes a `main`, en la "Deuda conocida" del roadmap. Antes hay que decidir qué pasa cuando una categoría cambia de tipo: hoy se puede cambiar sin revisar sus transacciones, y si el tipo saliera de la categoría, se daría vuelta el signo de las transacciones pasadas. Lo mismo para las transacciones de una cuenta o una categoría eliminada.
 
+Resuelto de otra forma (22/12/2026): el tipo no sale de la categoría. `IsIncome` se sigue guardando y se valida que coincida con el de la categoría, y el tipo de una categoría en uso no se cambia. Ver "Categoría que cambia de tipo" y "El tipo sale de la categoría" en la "Deuda conocida" del roadmap.
+
 ## 3. Renombrar los casos de uso de Transactions a "manual"
 
 **Qué pasa.** Editar y eliminar de Transactions son solo para las transacciones manuales: rechazan cualquier otro origen. Las recurrentes tienen sus propios casos de uso en Recurrentes (editar el pago en el ticket 08, omitir y deshacer en los tickets 05 y 06). El nombre actual no lo dice.
@@ -109,7 +111,7 @@ Hecho en el ticket 11 (17/12/2026): quedan como mucho N − S Programadas, desde
 
 **Toca.** Ticket 14 (Cuenta o categoría eliminada) y C14.
 
-**Estado.** Resuelto (21/12/2026): ya no puede pasar, porque una categoría en uso, también por la copia de una ocurrencia, no se puede eliminar. El ticket 14 se reemplazó por esa regla. La categoría que cambia de tipo sigue en la "Deuda conocida" del roadmap.
+**Estado.** Resuelto (21/12/2026): ya no puede pasar, porque una categoría en uso, también por la copia de una ocurrencia, no se puede eliminar. El ticket 14 se reemplazó por esa regla. La categoría que cambia de tipo se resolvió el 22/12/2026: el tipo de una categoría en uso no se cambia.
 
 ## 8. Partes repetidas entre el diálogo de la regla y el de confirmar
 
@@ -161,6 +163,6 @@ Hecho en el ticket 11 (17/12/2026): quedan como mucho N − S Programadas, desde
 
 - En los tickets de recurrentes: el 8 (ticket 08), el 6 (ticket 11), el 4 (ticket 13) y el 7 en lo mínimo (ticket 14).
 - En las skills del backend: el 5.
-- Después de unir recurrentes a `main`, en la "Deuda conocida" de `docs/planning/roadmap.md`: el 1 y el 3 (una feature nueva), el 2 y el resto del 7.
+- Después de unir recurrentes a `main`, en la "Deuda conocida" de `docs/planning/roadmap.md`: el 1 y el 3 (una feature nueva). El 2 y el resto del 7 ya se resolvieron (ver cada punto).
 - Para evaluar después de unir recurrentes a `main`: el 9.
 - Solo para tener en cuenta: el 10.

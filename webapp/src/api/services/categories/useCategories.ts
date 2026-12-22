@@ -17,6 +17,7 @@ export const categoryKeys = {
   all: ["categories"] as const,
   byType: (isIncome: boolean) => ["categories", { isIncome }] as const,
   detail: (id: number) => ["categories", id] as const,
+  usage: (id: number) => ["categories", id, "usage"] as const,
 };
 
 // ============================================================================
@@ -43,6 +44,19 @@ export function useCategory(id: number) {
     queryKey: categoryKeys.detail(id),
     queryFn: () => categoryService.getById(id),
     enabled: !!id,
+  });
+}
+
+/**
+ * Hook para obtener lo que usa una categoría, antes de eliminarla
+ * @param id - ID de la categoría
+ * @param enabled - Solo se consulta mientras el diálogo de eliminar está abierto
+ */
+export function useCategoryUsage(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: categoryKeys.usage(id),
+    queryFn: () => categoryService.getUsage(id),
+    enabled: enabled && !!id,
   });
 }
 

@@ -15,6 +15,7 @@ import { dashboardKeys } from "../dashboard/useDashboard";
 export const accountKeys = {
   all: ["accounts"] as const,
   detail: (id: number) => ["accounts", id] as const,
+  usage: (id: number) => ["accounts", id, "usage"] as const,
 };
 
 // ============================================================================
@@ -42,6 +43,19 @@ export function useAccount(id: number) {
     queryKey: accountKeys.detail(id),
     queryFn: () => accountService.getById(id),
     enabled: !!id, // Solo ejecutar si hay ID válido
+  });
+}
+
+/**
+ * Hook para obtener lo que usa una cuenta, antes de eliminarla
+ * @param id - ID de la cuenta
+ * @param enabled - Solo se consulta mientras el diálogo de eliminar está abierto
+ */
+export function useAccountUsage(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: accountKeys.usage(id),
+    queryFn: () => accountService.getUsage(id),
+    enabled: enabled && !!id,
   });
 }
 

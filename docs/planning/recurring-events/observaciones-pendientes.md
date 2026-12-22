@@ -109,7 +109,7 @@ Hecho en el ticket 11 (17/12/2026): quedan como mucho N − S Programadas, desde
 
 **Toca.** Ticket 14 (Cuenta o categoría eliminada) y C14.
 
-**Estado.** Decidido: en el ticket 14, lo mínimo (si la categoría de la copia fue eliminada, no se controla el tipo). La solución de fondo, junto con la categoría que cambia de tipo, está en la "Deuda conocida" del roadmap.
+**Estado.** Resuelto (21/12/2026): ya no puede pasar, porque una categoría en uso, también por la copia de una ocurrencia, no se puede eliminar. El ticket 14 se reemplazó por esa regla. La categoría que cambia de tipo sigue en la "Deuda conocida" del roadmap.
 
 ## 8. Partes repetidas entre el diálogo de la regla y el de confirmar
 

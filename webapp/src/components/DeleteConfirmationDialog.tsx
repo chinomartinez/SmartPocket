@@ -32,6 +32,10 @@ interface DeleteConfirmationDialogProps {
   title?: string;
   /** Descripción del dialog (override default) */
   description?: string;
+  /** Mientras se revisa si se puede eliminar, el botón Eliminar queda deshabilitado */
+  isChecking?: boolean;
+  /** Si viene, no se puede eliminar: se muestra este motivo y solo el botón Cerrar */
+  blockedReason?: string;
 }
 
 export function DeleteConfirmationDialog({
@@ -43,10 +47,28 @@ export function DeleteConfirmationDialog({
   isDeleting = false,
   title,
   description,
+  isChecking = false,
+  blockedReason,
 }: DeleteConfirmationDialogProps) {
   // Defaults dinámicos basados en itemType
   const defaultTitle = `¿Eliminar ${itemType}?`;
   const defaultDescription = `¿Estás seguro de que deseas eliminar ${itemType === "elemento" ? "este elemento" : `la ${itemType} "${itemName}"`}? Esta acción no se puede deshacer.`;
+
+  if (blockedReason) {
+    return (
+      <AlertDialog open={open} onOpenChange={onOpenChange}>
+        <AlertDialogContent className="glass-card border-border-subtle">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{`No se puede eliminar ${itemType === "elemento" ? "este elemento" : `la ${itemType}`}`}</AlertDialogTitle>
+            <AlertDialogDescription>{blockedReason}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cerrar</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    );
+  }
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -59,7 +81,7 @@ export function DeleteConfirmationDialog({
           <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            disabled={isDeleting}
+            disabled={isDeleting || isChecking}
             className="bg-red-600 hover:bg-red-700"
           >
             {isDeleting ? "Eliminando..." : "Eliminar"}

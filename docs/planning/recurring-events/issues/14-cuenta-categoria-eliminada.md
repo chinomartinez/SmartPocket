@@ -1,7 +1,7 @@
 # 14: Cuenta o categoría eliminada
 
 Type: enhancement
-Status: needs-triage
+Status: wontfix
 
 **Postergado (18/12/2026, decisión del usuario):** se hace después de unir recurrentes a `main`, como parte del patrón común para eliminar cuentas y categorías (H8), porque también afecta a tarjetas, transacciones y otras partes. Está en la "Deuda conocida" de `docs/planning/roadmap.md`. Cuando se diseñe ese patrón, se revisa este ticket antes de pasarlo de nuevo a `ready-for-agent`.
 
@@ -17,3 +17,7 @@ Status: needs-triage
 - [ ] Tests de integración: eliminar una cuenta y una categoría con reglas activas, confirmar una Vencida con cuenta eliminada y volver a activar una regla.
 
 Spec: `../spec.md`.
+
+## Comments
+
+**21/12/2026:** se reemplaza por la regla "una cuenta o una categoría en uso no se puede eliminar" (decisión del usuario). Una regla o la copia de una ocurrencia cuentan como uso, así que no hay reglas que cancelar ni copias con una cuenta o categoría eliminada. Ver "Cuenta o categoría eliminada" en la "Deuda conocida" de `docs/planning/roadmap.md`.

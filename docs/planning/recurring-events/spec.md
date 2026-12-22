@@ -216,7 +216,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
   4. fija la fecha desde la que genera en hoy;
   5. procesa hoy con los datos nuevos (C12).
 
-  Las ocurrencias guardadas no se tocan (H23, H24). Volver a activar una regla con una cuenta o categoría eliminada exige elegir otra que exista (C14).
+  Las ocurrencias guardadas no se tocan (H23, H24). Volver a activar una regla con una cuenta o categoría eliminada exige elegir otra que exista (C14); desde el 21/12/2026 no puede pasar, porque una cuenta o categoría en uso no se puede eliminar.
 - **Cancelar:** procesa hoy y fija la fecha de cancelación en hoy. Lo guardado, también lo resuelto por adelantado, se conserva (H9, C10).
 - **Eliminar:** es un soft delete. Si la regla tiene Confirmadas, el usuario elige entre dos opciones (H27):
   - **Conservar las transacciones:** pasan a origen manual y se editan y eliminan desde Transacciones. La ocurrencia eliminada conserva su relación con la transacción (`TransactionId`) como registro de dónde vino el pago.
@@ -248,11 +248,9 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 
 ### Cuentas y categorías eliminadas
 
-> Postergado (ticket 14, 18/12/2026): se hace después de unir a `main`, junto con el patrón común de eliminación de H8. Ver la "Deuda conocida" de `docs/planning/roadmap.md`.
+> Reemplazado (21/12/2026): una cuenta o una categoría en uso no se puede eliminar, y una regla o la copia de una ocurrencia cuentan como uso. Lo que proponía el ticket 14 (cancelar las reglas al eliminar, elegir otra cuenta o categoría al confirmar o al volver a activar) ya no hace falta. Ver "Cuenta o categoría eliminada" en la "Deuda conocida" de `docs/planning/roadmap.md`.
 
-- Eliminar una cuenta o una categoría cancela las reglas activas que la usan, con fecha de cancelación hoy (H7).
-- Antes de eliminar, el diálogo informa cuántas reglas activas se van a cancelar. Para eso, la información de la cuenta y de la categoría, o una consulta propia, incluye la cantidad de reglas activas que la usan.
-- Confirmar o editar con una cuenta o categoría eliminada en la copia exige elegir otra (C14).
+- Eliminar una cuenta o una categoría que usa una regla (de cualquier estado) o la copia de una ocurrencia guardada se rechaza. El diálogo de eliminar dice qué la usa.
 
 ### API
 

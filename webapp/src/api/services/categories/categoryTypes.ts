@@ -48,3 +48,16 @@ export interface CategoryReorderItem {
 export interface CategoryReorderCommand {
   items: CategoryReorderItem[];
 }
+
+/**
+ * Lo que usa una categoría. Una categoría en uso no se puede eliminar.
+ */
+export interface CategoryUsageDTO {
+  transactionCount: number;
+  recurringTransactionCount: number;
+  /** Ocurrencias guardadas con esta categoría, de reglas que hoy usan otra */
+  occurrenceCount: number;
+  creditCardPurchaseCount: number;
+  creditCardSubscriptionCount: number;
+  isInUse: boolean;
+}

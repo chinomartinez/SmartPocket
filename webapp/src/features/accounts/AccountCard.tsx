@@ -11,6 +11,8 @@ import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog"
 import { formatCurrency } from "@/utils/formatters";
 import { IconBox } from "@/components/iconBoxes/IconBox";
 import type { AccountGetDTO } from "@/api/services/accounts/accountTypes";
+import { useAccountUsage } from "@/api/services/accounts/useAccounts";
+import { formatAccountUsage } from "./accountUsage";
 
 interface AccountCardProps {
   account: AccountGetDTO;
@@ -22,6 +24,14 @@ interface AccountCardProps {
 export function AccountCard({ account, onEdit, onDelete, isDeleting }: AccountCardProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const { name, icon, currency, balance } = account;
+
+  // Una cuenta en uso no se puede eliminar: se revisa al abrir el diálogo y se decide solo con
+  // la respuesta nueva, no con la de la caché
+  const usageQuery = useAccountUsage(account.id, showDeleteDialog);
+  const blockedReason =
+    !usageQuery.isFetching && usageQuery.data?.isInUse
+    ? `"${name}" tiene ${formatAccountUsage(usageQuery.data)}. Una cuenta en uso no se puede eliminar.`
+    : undefined;
 
   // Formatear balance con símbolo de moneda
   const formattedBalance = formatCurrency(balance, currency.code);
@@ -104,6 +114,8 @@ export function AccountCard({ account, onEdit, onDelete, isDeleting }: AccountCa
         itemName={name}
         itemType="cuenta"
         isDeleting={isDeleting}
+        isChecking={usageQuery.isFetching}
+        blockedReason={blockedReason}
       />
     </Card>
   );

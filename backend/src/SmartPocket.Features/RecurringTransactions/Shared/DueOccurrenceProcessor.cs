@@ -41,11 +41,10 @@ namespace SmartPocket.Features.RecurringTransactions.Shared
                     .ToHashSetAsync(cancellationToken);
 
             // La transacción de la confirmación automática lleva el tipo de la categoría; sin
-            // confirmación automática no hace falta. Se lee aunque la categoría esté eliminada, para
-            // no registrar un ingreso como gasto.
+            // confirmación automática no hace falta. La categoría siempre existe: una categoría en
+            // uso no se puede eliminar.
             var isIncome = rule.AutoConfirm
                 && await _smartPocketContext.Query<Category>()
-                    .IgnoreQueryFilters()
                     .Where(x => x.Id == rule.CategoryId)
                     .Select(x => x.IsIncome)
                     .FirstAsync(cancellationToken);

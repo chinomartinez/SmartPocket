@@ -11,7 +11,9 @@ import {
   useCreateCategory,
   useUpdateCategory,
   useDeleteCategory,
+  useCategoryUsage,
 } from "@/api/services/categories/useCategories";
+import { formatCategoryUsage } from "./categoryUsage";
 import { useFormErrorHandler } from "@/hooks/useFormErrorHandler";
 import { categorySchema, type CategoryFormValues } from "./categorySchema";
 import type { CategoryGetDTO } from "@/api/services/categories/categoryTypes";
@@ -100,6 +102,14 @@ export function CategoryFormModal({
 
   // Estado local para dialog de confirmación de eliminación
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+
+  // Una categoría en uso no se puede eliminar: se revisa al abrir el diálogo y se decide solo con
+  // la respuesta nueva, no con la de la caché
+  const usageQuery = useCategoryUsage(category?.id ?? 0, showDeleteDialog);
+  const blockedReason =
+    !usageQuery.isFetching && usageQuery.data?.isInUse
+    ? `"${category?.name ?? ""}" tiene ${formatCategoryUsage(usageQuery.data)}. Una categoría en uso no se puede eliminar.`
+    : undefined;
 
   // Estado derivado: tipo de categoría determina iconos disponibles
   const selectedType = form.watch("isIncome");
@@ -340,6 +350,8 @@ export function CategoryFormModal({
         itemName={category?.name || ""}
         itemType="categoría"
         isDeleting={deleteMutation.isPending}
+        isChecking={usageQuery.isFetching}
+        blockedReason={blockedReason}
       />
     </Dialog>
   );

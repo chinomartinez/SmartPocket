@@ -365,6 +365,8 @@ interface DeleteConfirmationDialogProps {
   isDeleting?: boolean; // Loading state
   title?: string; // Override default title
   description?: string; // Override default description
+  isChecking?: boolean; // Mientras se revisa si se puede eliminar: deshabilita "Eliminar"
+  blockedReason?: string; // Si viene, no se puede eliminar: muestra el motivo y solo "Cerrar"
 }
 ```
 
@@ -418,6 +420,27 @@ const deleteMutation = useDeleteAccount();
 
 - **`isDeleting={true}`** - Deshabilita botones y muestra "Eliminando..."
 - **`isDeleting={false}`** - Estado normal, muestra "Eliminar"
+
+### Eliminación bloqueada
+
+Una cuenta o una categoría en uso no se puede eliminar. El componente que abre el diálogo consulta el uso solo mientras está abierto y decide con la respuesta nueva, nunca con la de la caché:
+
+```typescript
+const usageQuery = useAccountUsage(account.id, showDeleteDialog);
+const blockedReason =
+  !usageQuery.isFetching && usageQuery.data?.isInUse
+    ? `"${name}" tiene ${formatAccountUsage(usageQuery.data)}. Una cuenta en uso no se puede eliminar.`
+    : undefined;
+
+<DeleteConfirmationDialog
+  // ...
+  isChecking={usageQuery.isFetching}
+  blockedReason={blockedReason}
+/>
+```
+
+- **`isChecking={true}`** - "Eliminar" deshabilitado mientras llega la respuesta.
+- **`blockedReason`** - Título "No se puede eliminar la ${itemType}", el motivo como descripción y solo el botón "Cerrar". El backend rechaza la eliminación igual.
 
 ---
 

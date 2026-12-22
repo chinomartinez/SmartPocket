@@ -8,6 +8,7 @@ import type {
   CategoryCreateCommand,
   CategoryCreateResponse,
   CategoryReorderCommand,
+  CategoryUsageDTO,
 } from "./categoryTypes";
 import { spApiClient } from "@/api/spApiClient";
 
@@ -30,6 +31,14 @@ export const categoryService = {
    */
   getById: async (id: number) => {
     const response = await spApiClient.get<CategoryByIdDTO>(`${BASE_PATH}/${id}`);
+    return response.data;
+  },
+
+  /**
+   * Obtener lo que usa una categoría (si está en uso, no se puede eliminar)
+   */
+  getUsage: async (id: number) => {
+    const response = await spApiClient.get<CategoryUsageDTO>(`${BASE_PATH}/${id}/usage`);
     return response.data;
   },
 

@@ -7,6 +7,7 @@ import type {
   AccountCreateResponse,
   AccountGetByIdDTO,
   AccountGetDTO,
+  AccountUsageDTO,
 } from "./accountTypes";
 import type { PagedListResponse } from "../shared/sharedTypes";
 import { spApiClient } from "@/api/spApiClient";
@@ -27,6 +28,14 @@ export const accountService = {
    */
   getById: async (id: number) => {
     const response = await spApiClient.get<AccountGetByIdDTO>(`${BASE_PATH}/${id}`);
+    return response.data;
+  },
+
+  /**
+   * Obtener lo que usa una cuenta (si está en uso, no se puede eliminar)
+   */
+  getUsage: async (id: number) => {
+    const response = await spApiClient.get<AccountUsageDTO>(`${BASE_PATH}/${id}/usage`);
     return response.data;
   },
 

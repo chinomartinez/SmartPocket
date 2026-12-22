@@ -45,3 +45,15 @@ export interface AccountCreateCommand {
 export interface AccountCreateResponse {
   id: number;
 }
+
+/**
+ * Lo que usa una cuenta. Una cuenta en uso no se puede eliminar.
+ */
+export interface AccountUsageDTO {
+  /** Transacciones de cualquier origen, salvo los ajustes del sistema */
+  transactionCount: number;
+  recurringTransactionCount: number;
+  /** Ocurrencias guardadas con esta cuenta, de reglas que hoy usan otra */
+  occurrenceCount: number;
+  isInUse: boolean;
+}

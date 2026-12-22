@@ -179,15 +179,15 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Shared
         }
 
         [Fact]
-        public async Task ProcessAll_WithAutoConfirmAndADeletedIncomeCategory_RecordsItAsIncome()
+        public async Task ProcessAll_WithAutoConfirmAndAnIncomeCategory_RecordsItAsIncome()
         {
             var cancellationToken = TestContext.Current.CancellationToken;
 
-            // Arrange: sueldo mensual día 14 con confirmación automática; su categoría de ingreso se eliminó
+            // Arrange: sueldo mensual día 14 con confirmación automática y categoría de ingreso
             var today = new DateOnly(2026, 12, 14);
             var context = _fixture.SmartPocketContext;
             var account = await RecurringTestData.AddAccount(_fixture, "Cuenta sueldo", cancellationToken);
-            var salary = new Category("Sueldo eliminado", new Icon("home", "#FFFFFF"), isIncome: true);
+            var salary = new Category("Sueldo", new Icon("home", "#FFFFFF"), isIncome: true);
             context.AddEntity(salary);
             await context.SaveChangesAsync(cancellationToken);
 
@@ -199,9 +199,6 @@ namespace SmartPocket.Tests.Features.RecurringTransactions.Shared
             await context.SaveChangesAsync(cancellationToken);
 
             context.DiscardAllChanges();
-            await context.Query<Category>()
-                .Where(x => x.Id == salary.Id)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.IsDeleted, true), cancellationToken);
 
             // Act
             await _processor.ProcessAll(today, cancellationToken);

@@ -1,5 +1,7 @@
 ﻿using FluentValidation;
 using SmartPocket.Features.Abstractions.Handlers;
+using SmartPocket.Features.Accounts.Usage;
+using SmartPocket.Features.Categories.Usage;
 using SmartPocket.Features.CreditCardStatements.Suggestions;
 using SmartPocket.Features.Shared.Clock;
 using System.Reflection;
@@ -23,6 +25,8 @@ namespace SmartPocket.WebApi.Setup
             services.AddFeatureHandlers();
 
             services.AddScoped<ICreditCardStatementSuggestionsQueryHandler, CreditCardStatementSuggestionsQueryHandler>();
+            services.AddScoped<IAccountUsageQueryHandler, AccountUsageQueryHandler>();
+            services.AddScoped<ICategoryUsageQueryHandler, CategoryUsageQueryHandler>();
         }
 
         public static void AddFluentValidations(this IServiceCollection services)

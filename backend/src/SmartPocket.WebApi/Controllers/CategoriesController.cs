@@ -5,6 +5,7 @@ using SmartPocket.Features.Categories.GetById;
 using SmartPocket.Features.Categories.Remove;
 using SmartPocket.Features.Categories.Reorder;
 using SmartPocket.Features.Categories.Update;
+using SmartPocket.Features.Categories.Usage;
 using SmartPocket.WebApi.Extensions;
 
 namespace SmartPocket.WebApi.Controllers
@@ -33,6 +34,18 @@ namespace SmartPocket.WebApi.Controllers
             var result = await categoryGetByIdQueryHandler.TryGet(id, cancellation);
 
             if (result is null) return NotFound($"Categoria con ID {id} no encontrada.");
+
+            return result;
+        }
+
+        [HttpGet("{id}/usage")]
+        public async Task<ActionResult<CategoryUsageDTO>> GetUsage([FromServices] ICategoryUsageQueryHandler categoryUsageQueryHandler,
+            [FromRoute] int id,
+            CancellationToken cancellation)
+        {
+            var result = await categoryUsageQueryHandler.TryGet(id, cancellation);
+
+            if (result is null) return NotFound($"Categoría con ID {id} no encontrada.");
 
             return result;
         }

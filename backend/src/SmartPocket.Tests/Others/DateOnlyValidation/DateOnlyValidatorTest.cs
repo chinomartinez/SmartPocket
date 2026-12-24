@@ -21,37 +21,37 @@ namespace SmartPocket.Tests.Others.DateOnlyValidation
         [Fact]
         public async Task TransactionValidator_AcceptsToday()
         {
-            var validator = new TransactionCreateCommandValidator(_testFixture.SmartPocketContext);
+            var validator = new ManualTransactionCreateCommandValidator(_testFixture.SmartPocketContext);
             var command = CreateTransactionCommand(Today);
 
             var result = await validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
             Assert.DoesNotContain(result.Errors,
-                error => error.PropertyName == nameof(TransactionCreateCommand.EffectiveDate));
+                error => error.PropertyName == nameof(ManualTransactionCreateCommand.EffectiveDate));
         }
 
         [Fact]
         public async Task TransactionValidator_RejectsFutureDate()
         {
-            var validator = new TransactionCreateCommandValidator(_testFixture.SmartPocketContext);
+            var validator = new ManualTransactionCreateCommandValidator(_testFixture.SmartPocketContext);
             var command = CreateTransactionCommand(Today.AddDays(1));
 
             var result = await validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
             Assert.Contains(result.Errors,
-                error => error.PropertyName == nameof(TransactionCreateCommand.EffectiveDate));
+                error => error.PropertyName == nameof(ManualTransactionCreateCommand.EffectiveDate));
         }
 
         [Fact]
         public async Task TransactionValidator_RejectsDefaultDate()
         {
-            var validator = new TransactionCreateCommandValidator(_testFixture.SmartPocketContext);
+            var validator = new ManualTransactionCreateCommandValidator(_testFixture.SmartPocketContext);
             var command = CreateTransactionCommand(DateOnly.MinValue);
 
             var result = await validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
             Assert.Contains(result.Errors,
-                error => error.PropertyName == nameof(TransactionCreateCommand.EffectiveDate));
+                error => error.PropertyName == nameof(ManualTransactionCreateCommand.EffectiveDate));
         }
 
         [Fact]
@@ -139,7 +139,7 @@ namespace SmartPocket.Tests.Others.DateOnlyValidation
             Assert.Contains(result.Errors, error => error.PropertyName.EndsWith("EffectiveDate"));
         }
 
-        private static TransactionCreateCommand CreateTransactionCommand(DateOnly effectiveDate) =>
+        private static ManualTransactionCreateCommand CreateTransactionCommand(DateOnly effectiveDate) =>
             new()
             {
                 AccountId = 1,

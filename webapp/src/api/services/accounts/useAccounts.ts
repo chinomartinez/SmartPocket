@@ -6,7 +6,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { accountService } from "@/api/services/accounts/accountService";
 import type { AccountCreateCommand } from "@/api/services/accounts/accountTypes";
-import { dashboardKeys } from "../dashboard/useDashboard";
+import { dashboardKeys } from "@/api/services/dashboard/useDashboard";
+import { transactionKeys } from "@/api/services/transactions/useTransactions";
 
 // ============================================================================
 // Query Keys
@@ -98,6 +99,8 @@ export function useUpdateAccount() {
       queryClient.invalidateQueries({
         queryKey: accountKeys.detail(variables.id),
       });
+      // Las filas de Transacciones muestran la cuenta, también la otra de una transferencia
+      queryClient.invalidateQueries({ queryKey: transactionKeys.all });
       // Invalidar dashboard queries para actualizar balances
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },

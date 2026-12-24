@@ -1,17 +1,19 @@
 /**
  * Transfers Page
- * Página principal de gestión de transferencias entre cuentas
+ * Página principal de gestión de transferencias entre cuentas. Con una transferencia en la URL,
+ * abre su diálogo.
  */
 
 import { useState } from "react";
-import { TransferFormModal } from "./TransferFormModal";
-import { TransferFilters } from "./TransferFilters";
-import { TransferList } from "./TransferList";
-import { useAccounts } from "@/api/services/accounts/useAccounts";
-import { useTransferFilters } from "./useTransferFilters";
-import { useTransferList } from "@/api/services/transfers/useTransfers";
 import { PlusIcon } from "@heroicons/react/24/outline";
+import { useAccounts } from "@/api/services/accounts/useAccounts";
+import { useTransferList } from "@/api/services/transfers/useTransfers";
 import { Button } from "@/components/ui/button";
+import { TransferFilters } from "./TransferFilters";
+import { TransferFormModal } from "./TransferFormModal";
+import { TransferList } from "./TransferList";
+import { useLinkedTransfer } from "./useLinkedTransfer";
+import { useTransferFilters } from "./useTransferFilters";
 
 // ============================================================================
 // Component
@@ -24,6 +26,7 @@ export function TransfersPage() {
 
   const [selectedTransferId, setSelectedTransferId] = useState<number | undefined>();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const { linkedTransferId, clearLink } = useLinkedTransfer();
 
   // ========================================================================
   // Data Fetching
@@ -42,12 +45,16 @@ export function TransfersPage() {
   // Handlers
   // ========================================================================
 
+  // Al abrir otro diálogo se descarta el link: si su transferencia no se pudo cargar, un reintento
+  // la abriría encima de lo que se está cargando
   const handleCreateTransfer = () => {
+    clearLink();
     setSelectedTransferId(undefined);
     setIsModalOpen(true);
   };
 
   const handleEditTransfer = (id: number) => {
+    clearLink();
     setSelectedTransferId(id);
     setIsModalOpen(true);
   };
@@ -55,6 +62,7 @@ export function TransfersPage() {
   const handleCloseModal = () => {
     setSelectedTransferId(undefined);
     setIsModalOpen(false);
+    clearLink();
   };
 
   // ========================================================================
@@ -129,10 +137,10 @@ export function TransfersPage() {
       </div>
 
       {/* Modal de crear/editar transferencia */}
-      {isModalOpen && (
+      {(isModalOpen || linkedTransferId !== null) && (
         <TransferFormModal
-          transferId={selectedTransferId}
-          open={isModalOpen}
+          transferId={linkedTransferId ?? selectedTransferId}
+          open
           onOpenChange={(open) => {
             if (!open) handleCloseModal();
           }}

@@ -19,41 +19,20 @@ export interface MoneyDTO {
 }
 
 /**
- * DTO para cuenta en transacciones recientes
- * Alineado con AccountRecentTransactionItemDTO.cs del backend
+ * DTO para cuenta en la fila de transacción
+ * Alineado con TransactionRowAccountDTO.cs del backend
  */
-export interface AccountRecentTransactionItemDTO {
+export interface TransactionRowAccountDTO {
   id: number;
   name: string;
   icon: IconDTO;
 }
 
 /**
- * DTO para categoría en transacciones recientes
- * Alineado con CategoryRecentTransactionItemDTO.cs del backend
+ * DTO para categoría en la fila de transacción
+ * Alineado con TransactionRowCategoryDTO.cs del backend
  */
-export interface CategoryRecentTransactionItemDTO {
-  id: number;
-  name: string;
-  isIncome: boolean;
-  icon: IconDTO;
-}
-
-/**
- * DTO para cuenta en listado de transacciones
- * Alineado con AccountTransactionListItemDTO.cs del backend
- */
-export interface AccountTransactionListItemDTO {
-  id: number;
-  name: string;
-  icon: IconDTO;
-}
-
-/**
- * DTO para categoría en listado de transacciones
- * Alineado con CategoryTransactionListItemDTO.cs del backend
- */
-export interface CategoryTransactionListItemDTO {
+export interface TransactionRowCategoryDTO {
   id: number;
   name: string;
   isIncome: boolean;
@@ -66,9 +45,9 @@ export interface CategoryTransactionListItemDTO {
 
 /**
  * DTO para obtener una transacción por ID
- * Alineado con TransactionGetByIdDTO.cs del backend
+ * Alineado con ManualTransactionGetByIdDTO.cs del backend
  */
-export interface TransactionGetByIdDTO {
+export interface ManualTransactionGetByIdDTO {
   id: number;
   description?: string;
   accountMoney: MoneyDTO;
@@ -79,13 +58,11 @@ export interface TransactionGetByIdDTO {
 }
 
 /**
- * DTO para item de transacción reciente
- * Alineado con RecentTransactionItemDTO.cs del backend
+ * Lo que tienen todas las filas de transacción, sea cual sea su origen
  */
-export interface RecentTransactionItemDTO {
+interface TransactionRowBaseDTO {
   id: number;
-  account: AccountRecentTransactionItemDTO;
-  category: CategoryRecentTransactionItemDTO;
+  account: TransactionRowAccountDTO;
   description?: string;
   effectiveDate: string; // YYYY-MM-DD (DateOnly)
   isIncome: boolean;
@@ -93,18 +70,62 @@ export interface RecentTransactionItemDTO {
 }
 
 /**
- * DTO para item de transacción en listado
- * Alineado con TransactionListItemDTO.cs del backend
+ * Fila de una transacción manual: lleva categoría y no tiene dueño
  */
-export interface TransactionListItemDTO {
-  id: number;
-  account: AccountTransactionListItemDTO;
-  category: CategoryTransactionListItemDTO;
-  description?: string;
-  effectiveDate: string; // YYYY-MM-DD (DateOnly)
-  isIncome: boolean;
-  money: MoneyDTO;
+export interface ManualTransactionRowDTO extends TransactionRowBaseDTO {
+  origin: "ManualEntry";
+  category: TransactionRowCategoryDTO;
 }
+
+/**
+ * Fila de una transacción de una ocurrencia: lleva categoría y su dueña es la ocurrencia,
+ * identificada por regla + vencimiento
+ */
+export interface OccurrenceTransactionRowDTO extends TransactionRowBaseDTO {
+  origin: "RecurringTransaction";
+  category: TransactionRowCategoryDTO;
+  occurrence: {
+    recurringTransactionId: number;
+    dueDate: string; // YYYY-MM-DD (DateOnly)
+  };
+}
+
+/**
+ * Fila de una transacción de una transferencia: no lleva categoría y su dueña es la transferencia.
+ * `otherAccount` es la cuenta del otro lado: la de destino en el gasto y la de origen en el ingreso
+ */
+export interface TransferTransactionRowDTO extends TransactionRowBaseDTO {
+  origin: "Transfer";
+  transfer: {
+    id: number;
+    otherAccount: TransactionRowAccountDTO;
+  };
+}
+
+/**
+ * Fila de una transacción de un pago de resumen: es un gasto sin categoría ni descripción, y su
+ * dueño es el resumen de la tarjeta
+ */
+export interface StatementPaymentTransactionRowDTO extends TransactionRowBaseDTO {
+  origin: "CreditCardStatementPayment";
+  statementPayment: {
+    creditCardId: number;
+    creditCardName: string;
+    statementId: number;
+    statementDescription: string;
+  };
+}
+
+/**
+ * Fila de transacción de la lista de Transacciones y de los recientes del dashboard,
+ * discriminada por origen. Están todos los orígenes menos los ajustes de sistema.
+ * Alineado con TransactionRowDTO.cs del backend
+ */
+export type TransactionRowDTO =
+  | ManualTransactionRowDTO
+  | OccurrenceTransactionRowDTO
+  | TransferTransactionRowDTO
+  | StatementPaymentTransactionRowDTO;
 
 /**
  * Request para filtrar listado de transacciones
@@ -124,9 +145,9 @@ export interface TransactionListRequest {
 
 /**
  * Comando para crear una transacción
- * Alineado con TransactionCreateCommand.cs del backend
+ * Alineado con ManualTransactionCreateCommand.cs del backend
  */
-export interface TransactionCreateCommand {
+export interface ManualTransactionCreateCommand {
   accountId: number;
   categoryId: number;
   amount: number;
@@ -137,16 +158,16 @@ export interface TransactionCreateCommand {
 
 /**
  * Comando para actualizar una transacción
- * Extensión de TransactionCreateCommand con id
+ * Extensión de ManualTransactionCreateCommand con id
  */
-export interface TransactionUpdateCommand extends TransactionCreateCommand {
+export interface ManualTransactionUpdateCommand extends ManualTransactionCreateCommand {
   id: number;
 }
 
 /**
  * Respuesta al crear una transacción
- * Alineado con TransactionCreateResponse del backend
+ * Alineado con ManualTransactionCreateResponse del backend
  */
-export interface TransactionCreateResponse {
+export interface ManualTransactionCreateResponse {
   id: number;
 }

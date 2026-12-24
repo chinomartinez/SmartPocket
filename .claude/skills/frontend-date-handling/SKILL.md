@@ -111,6 +111,6 @@ const schema = z.object({
 
 - `webapp/src/utils/dateHelpers.ts`
 - `webapp/src/utils/dateSchema.ts`
-- `webapp/src/features/transactions/TransactionFormModal.tsx`
+- `webapp/src/features/transactions/ManualTransactionFormModal.tsx`
 - `webapp/src/features/transfers/TransferFormModal.tsx`
 - `webapp/src/features/credit-cards/statements/payments/paymentHelpers.ts`

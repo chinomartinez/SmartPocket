@@ -47,6 +47,16 @@ export const recurringTransactionService = {
   },
 
   /**
+   * Obtener una ocurrencia guardada, esté o no en el período del historial
+   */
+  getOccurrence: async (recurringTransactionId: number, dueDate: string) => {
+    const response = await spApiClient.get<OccurrenceItemDTO>(
+      `${BASE_PATH}/${recurringTransactionId}/occurrences/${dueDate}`,
+    );
+    return response.data;
+  },
+
+  /**
    * Obtener Próximos: todas las Vencidas y las ocurrencias desde hoy hasta la fecha elegida.
    * Los filtros vacíos no se envían.
    */

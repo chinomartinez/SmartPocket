@@ -6,6 +6,8 @@ export const dashboardKeys = {
   all: ["dashboard"] as const,
   balances: (accountId?: number) => [...dashboardKeys.all, "balances", accountId] as const,
   metrics: (accountId?: number) => [...dashboardKeys.all, "metrics", accountId] as const,
+  recentTransactions: (count: number, accountId?: number) =>
+    [...dashboardKeys.all, "recent-transactions", count, accountId] as const,
   upcomingRules: (accountId?: number) =>
     [...dashboardKeys.all, "upcoming-rules", accountId] as const,
 };
@@ -35,6 +37,18 @@ export function useDashboardUpcomingRules(accountId?: number) {
   return useQuery({
     queryKey: dashboardKeys.upcomingRules(accountId),
     queryFn: () => dashboardService.getUpcomingRules(accountId!),
+    enabled: !!accountId,
+  });
+}
+
+/**
+ * Hook para obtener las últimas transacciones de la cuenta
+ * @param count Cantidad de transacciones a obtener (default: 5)
+ */
+export function useDashboardRecentTransactions(count: number = 5, accountId?: number) {
+  return useQuery({
+    queryKey: dashboardKeys.recentTransactions(count, accountId),
+    queryFn: () => dashboardService.getRecentTransactions(count, accountId),
     enabled: !!accountId,
   });
 }

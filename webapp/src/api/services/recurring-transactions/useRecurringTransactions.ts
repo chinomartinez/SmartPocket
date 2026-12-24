@@ -6,15 +6,18 @@
 import {
   keepPreviousData,
   type QueryClient,
+  skipToken,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { retryUnlessNotFound } from "@/api/queryRetry";
 import { recurringTransactionService } from "@/api/services/recurring-transactions/recurringTransactionService";
 import { accountKeys } from "@/api/services/accounts/useAccounts";
 import { dashboardKeys } from "@/api/services/dashboard/useDashboard";
 import { transactionKeys } from "@/api/services/transactions/useTransactions";
 import type {
+  OccurrenceItemDTO,
   OccurrencePaymentCommand,
   RecurrencePreviewRequest,
   RecurringTransactionCreateCommand,
@@ -38,6 +41,9 @@ export const recurringTransactionKeys = {
   histories: () => [...recurringTransactionKeys.all, "history"] as const,
   history: (id: number, period: RecurringTransactionHistoryRequest) =>
     [...recurringTransactionKeys.histories(), id, period] as const,
+  occurrences: () => [...recurringTransactionKeys.all, "occurrence"] as const,
+  occurrence: (id: number, dueDate: string | null) =>
+    [...recurringTransactionKeys.occurrences(), id, dueDate] as const,
   upcomings: () => [...recurringTransactionKeys.all, "upcoming"] as const,
   upcoming: (filters: UpcomingOccurrencesRequest) =>
     [...recurringTransactionKeys.upcomings(), filters] as const,
@@ -79,8 +85,7 @@ export function useRecurringTransaction(id: number) {
   return useQuery<RecurringTransactionDetailDTO, ApiError>({
     queryKey: recurringTransactionKeys.detail(id),
     queryFn: () => recurringTransactionService.getById(id),
-    // Una regla que no existe no va a aparecer al reintentar
-    retry: (failureCount, error) => error.statusCode !== 404 && failureCount < 1,
+    retry: retryUnlessNotFound,
   });
 }
 
@@ -92,6 +97,23 @@ export function useRecurringTransactionHistory(id: number, period: RecurringTran
     queryKey: recurringTransactionKeys.history(id, period),
     queryFn: () => recurringTransactionService.getHistory(id, period),
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Hook para obtener una ocurrencia guardada por regla + vencimiento; con null no pide nada.
+ * No queda en caché al cerrar: el diálogo del pago tiene que abrir con los datos al día, no con
+ * los viejos que después se reemplazan mientras se edita.
+ */
+export function useOccurrence(recurringTransactionId: number, dueDate: string | null) {
+  return useQuery<OccurrenceItemDTO, ApiError>({
+    queryKey: recurringTransactionKeys.occurrence(recurringTransactionId, dueDate),
+    queryFn:
+      dueDate === null
+        ? skipToken
+        : () => recurringTransactionService.getOccurrence(recurringTransactionId, dueDate),
+    gcTime: 0,
+    retry: retryUnlessNotFound,
   });
 }
 

@@ -4,12 +4,13 @@
  */
 
 import { useState } from "react";
-import { TransactionFormModal } from "./TransactionFormModal";
+import { ManualTransactionFormModal } from "./ManualTransactionFormModal";
 import { TransactionFilters } from "./TransactionFilters";
 import { TransactionList } from "./TransactionList";
 import { useAccounts } from "@/api/services/accounts/useAccounts";
 import { useTransactionFilters } from "./useTransactionFilters";
 import { useTransactionList } from "@/api/services/transactions/useTransactions";
+import type { TransactionRowDTO } from "@/api/services/transactions/transactionTypes";
 
 // ============================================================================
 // Component
@@ -44,8 +45,8 @@ export function TransactionsPage() {
   // Handlers
   // ========================================================================
 
-  const handleEditTransaction = (id: number) => {
-    setSelectedTransactionId(id);
+  const handleOpenManual = (transaction: TransactionRowDTO) => {
+    setSelectedTransactionId(transaction.id);
   };
 
   const handleCloseModal = () => {
@@ -104,12 +105,13 @@ export function TransactionsPage() {
         isLoading={isLoadingTransactions}
         error={error}
         isIncome={filters.isIncome}
-        onTransactionClick={handleEditTransaction}
+        orderBy={filters.orderBy}
+        onOpenManual={handleOpenManual}
       />
 
       {/* Modal de edición de transacción */}
       {selectedTransactionId && (
-        <TransactionFormModal
+        <ManualTransactionFormModal
           transactionId={selectedTransactionId}
           open={true}
           onOpenChange={(open) => {

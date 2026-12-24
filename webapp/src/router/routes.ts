@@ -27,5 +27,42 @@ export function getRecurringDetailPath(id: number): string {
   return ROUTES.RECURRING_DETAIL.replace(":id", String(id));
 }
 
+/**
+ * Parámetro del detalle de una regla con el vencimiento de la ocurrencia cuyo pago se edita.
+ */
+export const DUE_DATE_PARAM = "vencimiento";
+
+/**
+ * Ruta del detalle de una regla con el diálogo de editar el pago de una ocurrencia abierto.
+ */
+export function getOccurrencePaymentPath(ruleId: number, dueDate: string): string {
+  return `${getRecurringDetailPath(ruleId)}?${DUE_DATE_PARAM}=${dueDate}`;
+}
+
+/**
+ * Parámetro de Transferencias con el id de la transferencia que se abre.
+ */
+export const TRANSFER_PARAM = "transferencia";
+
+/**
+ * Ruta de Transferencias con el diálogo de una transferencia abierto.
+ */
+export function getTransferPath(id: number): string {
+  return `${ROUTES.TRANSFERS}?${TRANSFER_PARAM}=${id}`;
+}
+
+/**
+ * Parámetros de Tarjetas con la tarjeta que se elige y el resumen cuyos pagos se abren.
+ */
+export const CREDIT_CARD_PARAM = "tarjeta";
+export const STATEMENT_PARAM = "resumen";
+
+/**
+ * Ruta de Tarjetas con el diálogo de los pagos de un resumen abierto.
+ */
+export function getStatementPaymentsPath(creditCardId: number, statementId: number): string {
+  return `${ROUTES.CREDIT_CARDS}?${CREDIT_CARD_PARAM}=${creditCardId}&${STATEMENT_PARAM}=${statementId}`;
+}
+
 // Type helper para rutas
 export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];

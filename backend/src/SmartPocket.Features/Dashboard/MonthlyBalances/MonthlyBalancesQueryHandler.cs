@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SmartPocket.Domain.Transactions;
 using SmartPocket.Features.Abstractions.Handlers;
+using SmartPocket.Features.Transactions.Shared;
 using SmartPocket.Persistence;
 
 namespace SmartPocket.Features.Dashboard.MonthlyBalance
@@ -59,7 +60,7 @@ namespace SmartPocket.Features.Dashboard.MonthlyBalance
         {
             var rv = await _smartPocketContext.Query<Transaction>()
                 .Where(x => x.AccountId == accountId)
-                .Where(x => x.IsManualEntry)
+                .Where(TransactionRows.IsShown)
                 .Where(x => x.EffectiveDate.Month == month && x.EffectiveDate.Year == year)
                 .GroupBy(x => 1)
                 .Select(g => new

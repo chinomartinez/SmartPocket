@@ -49,26 +49,6 @@ namespace SmartPocket.Persistence.EntityConfigurations.Transactions
             builder.Property(x => x.SignedAmount)
                 .HasComputedColumnSql(sql, stored: true)
                 .ValueGeneratedOnAddOrUpdate();
-
-            var transactionSourceIdName = nameof(Transaction.TransactionSourceId);
-            var manualEntryId = ((int)TransactionSourceType.ManualEntry);
-            var transferId = ((int)TransactionSourceType.Transfer);
-            var systemAdjustmentId = ((int)TransactionSourceType.SystemAdjustment);
-
-            string isManualEntrySql = $"CASE WHEN {transactionSourceIdName} = {manualEntryId} THEN 1 ELSE 0 END";
-            builder.Property(x => x.IsManualEntry)
-                .HasComputedColumnSql(isManualEntrySql, stored: false)
-                .ValueGeneratedOnAddOrUpdate();
-            
-            string isTransferSql = $"CASE WHEN {transactionSourceIdName} = {transferId} THEN 1 ELSE 0 END";
-            builder.Property(x => x.IsTransfer)
-                .HasComputedColumnSql(isTransferSql, stored: false)
-                .ValueGeneratedOnAddOrUpdate();
-
-            string isSystemAdjustmentSql = $"CASE WHEN {transactionSourceIdName} = {systemAdjustmentId} THEN 1 ELSE 0 END";
-            builder.Property(x => x.IsSystemAdjustment)
-                .HasComputedColumnSql(isSystemAdjustmentSql, stored: false)
-                .ValueGeneratedOnAddOrUpdate();
         }
     }
 }

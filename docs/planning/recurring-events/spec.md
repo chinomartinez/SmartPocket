@@ -91,7 +91,7 @@ En la sección **Recurrentes** hay dos pestañas. **Próximos** muestra arriba l
 55. Como usuario, quiero que la transacción de una ocurrencia no se pueda editar ni eliminar desde Transacciones, para que no se desincronice de la ocurrencia.
 56. Como usuario, quiero que una confirmación afecte los saldos, el dashboard y Transacciones en el momento, para ver los números al día.
 
-> Las historias 55 y 56 se cumplen en parte en esta feature. Los saldos se actualizan, pero Transacciones, los recientes y los ingresos y gastos del mes muestran solo transacciones manuales. Que muestren todos los orígenes es una feature aparte, posterior a esta: ver "Deuda conocida" en `docs/planning/roadmap.md`.
+> Las historias 55 y 56 se cumplen del todo desde el ticket 03 de `docs/planning/transacciones-todos-los-origenes/`: Transacciones, los recientes y los ingresos y gastos del mes incluyen las transacciones de una ocurrencia, y desde ahí se abre el detalle de la regla para editar el pago.
 
 ### Confirmación automática
 

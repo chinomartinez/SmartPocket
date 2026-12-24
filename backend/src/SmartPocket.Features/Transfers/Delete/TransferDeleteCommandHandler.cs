@@ -19,6 +19,8 @@ namespace SmartPocket.Features.Transfers.Delete
         public async Task<SimpleResult<ErrorDetail>> Delete(int id, CancellationToken cancellation)
         {
             var transfer = await _smartPocketContext.Query<Transfer>()
+                .Include(t => t.OriginTransaction)
+                .Include(t => t.DestinationTransaction)
                 .Where(t => t.Id == id)
                 .FirstOrDefaultAsync(cancellation);
 

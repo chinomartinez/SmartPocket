@@ -17,14 +17,22 @@ const PAGE_SIZE = 3;
 interface CreditCardStatementListProps {
   cardId: number;
   currencyCode: string;
+  /** Resumen de la URL: sus pagos se abren aunque no esté en la página actual */
+  linkedStatementId?: number;
+  onClearLink: () => void;
 }
 
-export function CreditCardStatementList({ cardId, currencyCode }: CreditCardStatementListProps) {
+export function CreditCardStatementList({
+  cardId,
+  currencyCode,
+  linkedStatementId,
+  onClearLink,
+}: CreditCardStatementListProps) {
   const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
   const [statementToEdit, setStatementToEdit] = useState<CreditCardStatementListItemDTO>();
-  const [statementToManagePayments, setStatementToManagePayments] =
-    useState<CreditCardStatementListItemDTO>();
+  const [managedStatementId, setManagedStatementId] = useState<number>();
+  const paymentsStatementId = linkedStatementId ?? managedStatementId;
   const [statementToDelete, setStatementToDelete] = useState<CreditCardStatementListItemDTO>();
   const statementsQuery = useCreditCardStatements({
     creditCardId: cardId,
@@ -35,23 +43,33 @@ export function CreditCardStatementList({ cardId, currencyCode }: CreditCardStat
   const statements = statementsQuery.data?.data ?? [];
   const totalPages = Math.max(1, Math.ceil((statementsQuery.data?.totalCount ?? 0) / PAGE_SIZE));
 
+  // Al abrir otro diálogo se descarta el link, igual que en la página
   const handleOpenCreate = () => {
+    onClearLink();
     setStatementToEdit(undefined);
     setFormOpen(true);
   };
 
   const handleOpenEdit = (statement: CreditCardStatementListItemDTO) => {
     if (statement.status !== "Closed") return;
+    onClearLink();
     setStatementToEdit(statement);
     setFormOpen(true);
   };
 
   const handleRequestDelete = (statement: CreditCardStatementListItemDTO) => {
+    onClearLink();
     setStatementToDelete(statement);
   };
 
   const handleManagePayments = (statement: CreditCardStatementListItemDTO) => {
-    setStatementToManagePayments(statement);
+    onClearLink();
+    setManagedStatementId(statement.id);
+  };
+
+  const handleClosePayments = () => {
+    setManagedStatementId(undefined);
+    onClearLink();
   };
 
   const handleFormOpenChange = (open: boolean) => {
@@ -157,12 +175,12 @@ export function CreditCardStatementList({ cardId, currencyCode }: CreditCardStat
         open={formOpen}
         onOpenChange={handleFormOpenChange}
       />
-      {statementToManagePayments && (
+      {paymentsStatementId !== undefined && (
         <CreditCardStatementPaymentsDialog
-          statementId={statementToManagePayments.id}
-          open={Boolean(statementToManagePayments)}
+          statementId={paymentsStatementId}
+          open
           onOpenChange={(open) => {
-            if (!open) setStatementToManagePayments(undefined);
+            if (!open) handleClosePayments();
           }}
         />
       )}

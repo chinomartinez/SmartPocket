@@ -5,6 +5,7 @@ using SmartPocket.Features.RecurringTransactions.Create;
 using SmartPocket.Features.RecurringTransactions.Delete;
 using SmartPocket.Features.RecurringTransactions.Detail;
 using SmartPocket.Features.RecurringTransactions.Get;
+using SmartPocket.Features.RecurringTransactions.GetOccurrence;
 using SmartPocket.Features.RecurringTransactions.History;
 using SmartPocket.Features.RecurringTransactions.Preview;
 using SmartPocket.Features.RecurringTransactions.Shared;
@@ -149,6 +150,24 @@ namespace SmartPocket.WebApi.Controllers
             var result = await handler.Delete(command, cancellation);
 
             return result.ToActionResult();
+        }
+
+        /// <summary>
+        /// Una ocurrencia guardada, identificada por regla + vencimiento (yyyy-MM-dd). Una Programada no
+        /// se guarda: devuelve 404.
+        /// </summary>
+        [HttpGet("{id}/occurrences/{dueDate}")]
+        public async Task<ActionResult<OccurrenceItemDTO>> GetOccurrence(
+            [FromServices] OccurrenceGetQueryHandler handler,
+            [FromRoute] int id,
+            [FromRoute] DateOnly dueDate,
+            CancellationToken cancellation)
+        {
+            var result = await handler.TryGet(id, dueDate, cancellation);
+
+            return result is null
+                ? NotFound($"La regla con ID {id} no tiene una ocurrencia guardada el {dueDate:dd/MM/yyyy}.")
+                : Ok(result);
         }
 
         /// <summary>

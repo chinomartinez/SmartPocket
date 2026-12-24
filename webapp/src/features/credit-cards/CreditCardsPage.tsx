@@ -1,3 +1,9 @@
+/**
+ * Credit Cards Page
+ * Página de tarjetas, con la actividad y los resúmenes de la elegida. Con una tarjeta y un resumen
+ * en la URL, elige esa tarjeta y abre los pagos de ese resumen.
+ */
+
 import { useEffect, useState } from "react";
 import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog";
 import { ErrorAlert } from "@/components/ErrorAlert";
@@ -14,11 +20,15 @@ import { CreditCardHeader } from "./cards/CreditCardHeader";
 import { CreditCardsEmptyState } from "./cards/CreditCardsEmptyState";
 import { CreditCardsLoadingState } from "./cards/CreditCardsLoadingState";
 import { CreditCardStatementList } from "./statements/CreditCardStatementList";
+import { useLinkedStatement } from "./statements/useLinkedStatement";
 import { SelectedCreditCardOverview } from "./cards/SelectedCreditCardOverview";
 
 export function CreditCardsPage() {
   const { data: creditCards, isLoading, error } = useCreditCards();
-  const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
+  const { linkedStatement, clearLink } = useLinkedStatement();
+  const [selectedCardId, setSelectedCardId] = useState<number | null>(
+    linkedStatement?.creditCardId ?? null,
+  );
   const [cardDialogOpen, setCardDialogOpen] = useState(false);
   const [editingCardId, setEditingCardId] = useState<number | null>(null);
   const [cardToDelete, setCardToDelete] = useState<CreditCardListItemDTO | null>(null);
@@ -34,19 +44,29 @@ export function CreditCardsPage() {
     }
   }, [creditCards, selectedCardId]);
 
+  // Al hacer otra cosa se descarta el link: si su resumen no se pudo cargar, un reintento abriría
+  // sus pagos encima de lo que se está haciendo
+  const handleSelectCard = (id: number) => {
+    clearLink();
+    setSelectedCardId(id);
+  };
+
   const openCreateCardDialog = () => {
+    clearLink();
     setEditingCardId(null);
     setCardDialogOpen(true);
   };
 
   const openEditCardDialog = () => {
     if (!selectedCard) return;
+    clearLink();
     setEditingCardId(selectedCard.id);
     setCardDialogOpen(true);
   };
 
   const openDeleteCardDialog = () => {
     if (!selectedCard) return;
+    clearLink();
     deleteCardMutation.reset();
     setCardToDelete(selectedCard);
   };
@@ -95,7 +115,7 @@ export function CreditCardsPage() {
       <CreditCardCarousel
         cards={creditCards}
         selectedCardId={selectedCard.id}
-        onSelect={setSelectedCardId}
+        onSelect={handleSelectCard}
       />
       <SelectedCreditCardOverview
         card={selectedCard}
@@ -114,6 +134,8 @@ export function CreditCardsPage() {
         <CreditCardStatementList
           cardId={selectedCard.id}
           currencyCode={selectedCard.currencyCode}
+          linkedStatementId={linkedStatement?.statementId}
+          onClearLink={clearLink}
         />
       </div>
       <CreditCardFormDialog

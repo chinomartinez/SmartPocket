@@ -35,7 +35,7 @@ namespace SmartPocket.Tests.Others.DateOnlyValidation
         [Fact]
         public void TransactionDto_SerializesEffectiveDateAsDateOnly()
         {
-            var dto = new TransactionGetByIdDTO
+            var dto = new ManualTransactionGetByIdDTO
             {
                 Id = 1,
                 AccountId = 2,

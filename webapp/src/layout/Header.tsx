@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Bars3Icon, BellIcon } from "@heroicons/react/24/outline";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { TransactionFormModal } from "@/features/transactions/TransactionFormModal";
+import { ManualTransactionFormModal } from "@/features/transactions/ManualTransactionFormModal";
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -80,7 +80,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
 
       {/* Modal de creación de transacción */}
       {transactionModalOpen && (
-        <TransactionFormModal open={transactionModalOpen} onOpenChange={setTransactionModalOpen} />
+        <ManualTransactionFormModal open={transactionModalOpen} onOpenChange={setTransactionModalOpen} />
       )}
     </header>
   );

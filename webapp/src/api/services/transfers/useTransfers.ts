@@ -3,14 +3,24 @@
  * Hooks con TanStack Query para operaciones CRUD de transferencias
  */
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { retryUnlessNotFound } from "@/api/queryRetry";
+import { accountKeys } from "@/api/services/accounts/useAccounts";
+import { dashboardKeys } from "@/api/services/dashboard/useDashboard";
+import { transactionKeys } from "@/api/services/transactions/useTransactions";
 import { transferService } from "@/api/services/transfers/transferService";
 import type {
   TransferCreateCommand,
+  TransferGetByIdDTO,
   TransferListRequest,
 } from "@/api/services/transfers/transferTypes";
-import { dashboardKeys } from "../dashboard/useDashboard";
-import { accountKeys } from "../accounts/useAccounts";
+import type { ApiError } from "@/api/types";
 
 // ============================================================================
 // Query Keys
@@ -21,7 +31,7 @@ export const transferKeys = {
   lists: () => [...transferKeys.all, "list"] as const,
   list: (filters: TransferListRequest) => [...transferKeys.lists(), filters] as const,
   details: () => [...transferKeys.all, "detail"] as const,
-  detail: (id: number) => [...transferKeys.details(), id] as const,
+  detail: (id: number | null) => [...transferKeys.details(), id] as const,
 };
 
 // ============================================================================
@@ -29,16 +39,16 @@ export const transferKeys = {
 // ============================================================================
 
 /**
- * Hook para obtener una transferencia por ID
- * @param id ID de la transferencia
- * @param options Opciones adicionales para useQuery
- * @returns Query con datos de transferencia
+ * Hook para obtener una transferencia por ID; con null no pide nada.
+ * No queda en caché al cerrar el diálogo: tiene que abrir con los datos al día, no con los de una
+ * transferencia que se cambió o se eliminó.
  */
-export function useTransfer(id: number, options?: { enabled?: boolean }) {
-  return useQuery({
+export function useTransfer(id: number | null) {
+  return useQuery<TransferGetByIdDTO, ApiError>({
     queryKey: transferKeys.detail(id),
-    queryFn: () => transferService.getById(id),
-    enabled: options?.enabled !== undefined ? options.enabled : !!id,
+    queryFn: id === null ? skipToken : () => transferService.getById(id),
+    gcTime: 0,
+    retry: retryUnlessNotFound,
   });
 }
 
@@ -59,6 +69,16 @@ export function useTransferList(filters: TransferListRequest) {
 // ============================================================================
 
 /**
+ * Lo que invalida una mutación de transferencias además de las transferencias: cada una tiene una
+ * transacción en cada cuenta, así que cambian los saldos, Transacciones y el dashboard.
+ */
+function invalidateTransactionData(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: transactionKeys.all });
+  queryClient.invalidateQueries({ queryKey: accountKeys.all });
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+}
+
+/**
  * Hook para crear una nueva transferencia
  * @returns Mutation para crear transferencia
  */
@@ -68,12 +88,8 @@ export function useCreateTransfer() {
   return useMutation({
     mutationFn: transferService.create,
     onSuccess: () => {
-      // Invalidar todas las queries de transferencias
       queryClient.invalidateQueries({ queryKey: transferKeys.all });
-      // Invalidar accountKeys para actualizar balances
-      queryClient.invalidateQueries({ queryKey: accountKeys.all });
-      // Invalidar dashboard queries para actualizar métricas
-      queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      invalidateTransactionData(queryClient);
     },
   });
 }
@@ -88,17 +104,10 @@ export function useUpdateTransfer() {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: TransferCreateCommand }) =>
       transferService.update(id, data),
-    onSuccess: (_, variables) => {
-      // Invalidar lista de transferencias
+    onSuccess: () => {
+      // Incluye el detalle de la transferencia actualizada
       queryClient.invalidateQueries({ queryKey: transferKeys.all });
-      // Invalidar detalle de la transferencia actualizada
-      queryClient.invalidateQueries({
-        queryKey: transferKeys.detail(variables.id),
-      });
-      // Invalidar accountKeys para actualizar balances
-      queryClient.invalidateQueries({ queryKey: accountKeys.all });
-      // Invalidar dashboard queries para actualizar métricas
-      queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      invalidateTransactionData(queryClient);
     },
   });
 }
@@ -112,18 +121,11 @@ export function useDeleteTransfer() {
 
   return useMutation({
     mutationFn: transferService.delete,
-    onSuccess: (_, deletedId) => {
-      // Primero remover la query del detalle eliminado para evitar refetch 404
-      queryClient.removeQueries({ queryKey: transferKeys.detail(deletedId) });
-
-      // Luego invalidar las listas para refrescarlas
+    onSuccess: () => {
+      // Solo las listas: el diálogo todavía está abierto, y volver a pedir el detalle de la
+      // transferencia eliminada daría 404. El detalle sale de la caché al cerrarlo
       queryClient.invalidateQueries({ queryKey: transferKeys.lists() });
-
-      // Invalidar accountKeys para recalcular balances
-      queryClient.invalidateQueries({ queryKey: accountKeys.all });
-
-      // Invalidar dashboard queries para actualizar métricas
-      queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      invalidateTransactionData(queryClient);
     },
   });
 }

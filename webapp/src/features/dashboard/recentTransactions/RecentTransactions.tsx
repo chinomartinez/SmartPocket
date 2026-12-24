@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { Link } from "react-router-dom";
-import { useRecentTransactions } from "@/api/services/transactions/useTransactions";
-import { TransactionFormModal } from "@/features/transactions/TransactionFormModal";
-import { formatRelativeDateOnly } from "@/utils/dateHelpers";
-import { formatCurrency } from "@/utils/formatters";
+import { useDashboardRecentTransactions } from "@/api/services/dashboard/useDashboard";
+import { ManualTransactionFormModal } from "@/features/transactions/ManualTransactionFormModal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ROUTES } from "@/router/routes";
 import { Skeleton } from "@/components/ui/skeleton";
-import { IconBox } from "@/components/iconBoxes/IconBox";
+import { TransactionRow } from "@/components/transactionRow/TransactionRow";
+import type { TransactionRowDTO } from "@/api/services/transactions/transactionTypes";
 
 interface RecentTransactionsProps {
   accountId: number;
@@ -19,10 +18,10 @@ export default function RecentTransactions({ accountId }: RecentTransactionsProp
   const [selectedTransactionId, setSelectedTransactionId] = useState<number | undefined>();
 
   // Fetch recent transactions (últimas 4)
-  const { data: transactions, isLoading, error } = useRecentTransactions(4, accountId);
+  const { data: transactions, isLoading, error } = useDashboardRecentTransactions(4, accountId);
 
-  const handleEditTransaction = (id: number) => {
-    setSelectedTransactionId(id);
+  const handleOpenManual = (transaction: TransactionRowDTO) => {
+    setSelectedTransactionId(transaction.id);
     setModalOpen(true);
   };
 
@@ -93,46 +92,12 @@ export default function RecentTransactions({ accountId }: RecentTransactionsProp
           {!isLoading && !error && transactions && transactions.length > 0 && (
             <>
               {transactions.map((transaction) => (
-                <div
+                <TransactionRow
                   key={transaction.id}
-                  onClick={() => handleEditTransaction(transaction.id)}
-                  className="group/item flex items-center justify-between py-3 sm:border-b sm:border-border-subtle sm:last:border-b-0 hover:bg-hover-muted hover:px-3 hover:rounded-xl transition-all cursor-pointer"
-                >
-                  {/* Left: Icon + Description */}
-                  <div className="flex min-w-0 flex-1 items-center space-x-3">
-                    <IconBox
-                      icon={transaction.category.icon}
-                      size="sm"
-                      shape="rounded"
-                      backgroundOpacity={20}
-                      animated
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">
-                        {transaction.category.name} · {transaction.description || ""}
-                      </p>
-                      <p className="truncate text-xs text-text-quaternary">
-                        {formatRelativeDateOnly(transaction.effectiveDate)} ·{" "}
-                        {transaction.account.name}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Right: Amount */}
-                  <div className="shrink-0 text-right">
-                    <p
-                      className={`text-sm font-semibold ${
-                        transaction.isIncome ? "text-emerald-400" : "text-red-400"
-                      }`}
-                    >
-                      {transaction.isIncome ? "+" : "-"}
-                      {formatCurrency(
-                        Math.abs(transaction.money.amount),
-                        transaction.money.currencyCode,
-                      )}
-                    </p>
-                  </div>
-                </div>
+                  transaction={transaction}
+                  variant="compact"
+                  onOpenManual={handleOpenManual}
+                />
               ))}
             </>
           )}
@@ -141,7 +106,7 @@ export default function RecentTransactions({ accountId }: RecentTransactionsProp
 
       {/* Modal de edición de transacción */}
       {modalOpen && (
-        <TransactionFormModal
+        <ManualTransactionFormModal
           transactionId={selectedTransactionId}
           open={modalOpen}
           onOpenChange={handleCloseModal}

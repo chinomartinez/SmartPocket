@@ -62,6 +62,11 @@ export const ICON_MAP: Record<string, IconOption> = {
   bonus: { code: "bonus", symbol: "🎉", label: "Bonificación" },
 
   // ============================================================================
+  // Iconos por origen de la transacción (no se eligen en cuentas ni en categorías)
+  // ============================================================================
+  transfer: { code: "transfer", symbol: "🔄", label: "Transferencia" },
+
+  // ============================================================================
   // Iconos por defecto
   // ============================================================================
   others: { code: "others", symbol: "❓", label: "Otros" },

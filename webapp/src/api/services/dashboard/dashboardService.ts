@@ -4,6 +4,7 @@ import type {
   MonthlyBalanceDTO,
   UpcomingRuleDTO,
 } from "./dashboardTypes";
+import type { TransactionRowDTO } from "@/api/services/transactions/transactionTypes";
 
 const BASE_PATH = "/dashboard";
 
@@ -19,6 +20,18 @@ export const dashboardService = {
     const response = await spApiClient.get<MonthlyBalanceDTO>(`${BASE_PATH}/monthlybalances`, {
       params: { accountId },
     });
+    return response.data;
+  },
+
+  /**
+   * Obtener las últimas transacciones de la cuenta
+   * @param count Cantidad de transacciones a obtener (default: 5)
+   */
+  getRecentTransactions: async (count: number = 5, accountId?: number) => {
+    const response = await spApiClient.get<TransactionRowDTO[]>(
+      `${BASE_PATH}/recenttransactions`,
+      { params: { count, accountId } },
+    );
     return response.data;
   },
 

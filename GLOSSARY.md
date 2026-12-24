@@ -14,6 +14,42 @@ Notificación sobre un vencimiento próximo. Es una funcionalidad aparte de las 
 recurrentes.
 _Avoid_: alerta, aviso
 
+## Transacciones
+
+**Origen**:
+De dónde viene una **Transacción**: manual, de una ocurrencia, transferencia, pago de resumen o
+ajuste de sistema. Define desde dónde se edita y se elimina.
+_Avoid_: fuente, tipo (el tipo es ingreso o gasto)
+
+**Transacción manual**:
+**Transacción** que el usuario carga en Transacciones. Lleva categoría y se edita desde ahí.
+_Avoid_: transacción normal
+
+**Transacción de una ocurrencia**:
+**Transacción** que se crea al confirmar una **Ocurrencia**. Lleva categoría y se edita desde la
+ocurrencia.
+_Avoid_: transacción recurrente
+
+**Transferencia**:
+Paso de dinero entre dos cuentas propias. Genera dos **Transacciones**: un gasto en la cuenta de
+origen y un ingreso en la de destino.
+_Avoid_: movimiento entre cuentas
+
+**Pago de resumen**:
+**Transacción** con la que una cuenta paga un resumen de tarjeta de crédito. Es un gasto sin
+categoría y se edita desde el resumen.
+_Avoid_: pago de tarjeta
+
+**Ajuste de sistema**:
+**Transacción** que crea el sistema para llevar el saldo de una cuenta al valor que cargó el
+usuario: el saldo inicial o una corrección. No se edita.
+_Avoid_: ajuste manual
+
+**Ingresos y gastos del mes**:
+Suma de las **Transacciones** de una cuenta en un mes, de todos los **Orígenes** salvo los
+**Ajustes de sistema**.
+_Avoid_: balance mensual
+
 ## Transacciones recurrentes
 
 **Regla**:
@@ -142,7 +178,7 @@ Regla a la que no le queda nada por resolver. Se deduce; no se guarda.
 _Avoid_: inactiva
 
 **Regla eliminada**:
-Regla borrada por el usuario. Sus transacciones se conservan como transacciones normales o se
+Regla borrada por el usuario. Sus transacciones se conservan como **Transacciones manuales** o se
 eliminan, según lo que elija.
 
 **Zona horaria**:

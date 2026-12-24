@@ -15,7 +15,7 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 **Ejemplo.** Confirmás Netflix por $9.000. La cuenta baja $9.000, pero en Transacciones no hay ninguna fila "Netflix" y "Gastos del mes" no cambia. Lo mismo pasa hoy con las transferencias y los pagos de resumen de tarjeta.
 
 **Dónde.**
-- Solo manuales: `SmartPocket.Features/Transactions/List/TransactaionListQueryHandler.cs`, `SmartPocket.Features/Transactions/GetRecents/TransactionGetRecentsQueryHandler.cs` y `SmartPocket.Features/Dashboard/MonthlyBalances/MonthlyBalancesQueryHandler.cs` (`.Where(x => x.IsManualEntry)`).
+- Solo manuales: `SmartPocket.Features/Transactions/List/TransactionListQueryHandler.cs`, `SmartPocket.Features/Dashboard/RecentTransactions/RecentTransactionsQueryHandler.cs` y `SmartPocket.Features/Dashboard/MonthlyBalances/MonthlyBalancesQueryHandler.cs` (`.Where(x => x.IsManualEntry)`).
 - Todas: `SmartPocket.Features/Accounts/Get/AccountGetQueryHandler.cs` y `SmartPocket.Features/Dashboard/AccountBalances/AccountBalancesQueryHandler.cs`.
 
 **De dónde salió.** El ticket 04 dice: "Se crea la transacción y los saldos, Transacciones y el dashboard se actualizan en el momento" (también la historia de usuario 56). En el ticket se resolvió primero incluyendo los pagos recurrentes en esas tres consultas, y después se volvió atrás: es un problema que viene de antes, en el código y en la spec, y no le corresponde a esta feature.
@@ -24,7 +24,9 @@ Cada punto dice qué pasa, un ejemplo, dónde está, de dónde salió, las opcio
 
 **Toca.** Transactions, Dashboard y la pantalla de Transacciones. También las historias de usuario 55 y 56 de la spec de recurrentes.
 
-**Estado.** Decidido: es una feature nueva, después de unir `recurringTransactions` a `main`. Transacciones y el dashboard muestran todas las transacciones, según los filtros, y cada origen se edita o elimina desde su propia feature. Está en la "Deuda conocida" de `docs/planning/roadmap.md`. La spec anota que las historias 55 y 56 se cumplen en parte.
+**Estado.** Decidido: es una feature nueva, después de unir `recurringTransactions` a `main`. Transacciones y el dashboard muestran todas las transacciones, según los filtros, y cada origen se edita o elimina desde su propia feature. Está en la "Deuda conocida" de `docs/planning/roadmap.md`.
+
+Hecho en `docs/planning/transacciones-todos-los-origenes/` (24/12/2026): las tres consultas usan la misma regla, todos los orígenes menos los ajustes de sistema, y las historias 55 y 56 se cumplen del todo.
 
 ## 2. Categoría y tipo (ingreso o gasto) excluyentes
 
@@ -52,7 +54,7 @@ Resuelto de otra forma (22/12/2026): el tipo no sale de la categoría. `IsIncome
 
 **Toca.** Transactions y sus tests. No cambia el comportamiento.
 
-**Estado.** Decidido: junto con la feature del punto 1, en la "Deuda conocida" del roadmap.
+**Estado.** Hecho en el ticket 01 de `docs/planning/transacciones-todos-los-origenes/` (21/12/2026). Crear, editar, eliminar y obtener por id pasan a `Manual*` en el backend y en el frontend. Listar se queda en Transactions como `TransactionListQueryHandler`. Recientes pasa a Dashboard (`RecentTransactionsQueryHandler`, `GET /dashboard/recenttransactions`), con su caché bajo la clave `dashboard`.
 
 ## 4. Pagos conservados al eliminar una regla
 
@@ -163,6 +165,6 @@ Hecho en el ticket 11 (17/12/2026): quedan como mucho N − S Programadas, desde
 
 - En los tickets de recurrentes: el 8 (ticket 08), el 6 (ticket 11), el 4 (ticket 13) y el 7 en lo mínimo (ticket 14).
 - En las skills del backend: el 5.
-- Después de unir recurrentes a `main`, en la "Deuda conocida" de `docs/planning/roadmap.md`: el 1 y el 3 (una feature nueva). El 2 y el resto del 7 ya se resolvieron (ver cada punto).
+- Después de unir recurrentes a `main`, en la "Deuda conocida" de `docs/planning/roadmap.md`: el 1 y el 3 (una feature nueva), el 2 y el resto del 7. Ya se resolvieron todos (ver cada punto).
 - Para evaluar después de unir recurrentes a `main`: el 9.
 - Solo para tener en cuenta: el 10.

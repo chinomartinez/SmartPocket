@@ -2,8 +2,8 @@
 using SmartPocket.Features.Transactions.Create;
 using SmartPocket.Features.Transactions.Delete;
 using SmartPocket.Features.Transactions.GetById;
-using SmartPocket.Features.Transactions.GetRecents;
 using SmartPocket.Features.Transactions.List;
+using SmartPocket.Features.Transactions.Shared;
 using SmartPocket.Features.Transactions.Update;
 using SmartPocket.WebApi.Extensions;
 
@@ -13,26 +13,26 @@ namespace SmartPocket.WebApi.Controllers
     [ApiController]
     public class TransactionsController : ControllerBase
     {
-        public record TransactionCreateResponse(int Id);
+        public record ManualTransactionCreateResponse(int Id);
 
         [HttpPost]
-        public async Task<ActionResult<TransactionCreateResponse>> Create(
-            [FromServices] TransactionCreateCommandHandler handler,
-            [FromBody] TransactionCreateCommand command,
+        public async Task<ActionResult<ManualTransactionCreateResponse>> Create(
+            [FromServices] ManualTransactionCreateCommandHandler handler,
+            [FromBody] ManualTransactionCreateCommand command,
             CancellationToken cancellation)
         {
             var result = await handler.Create(command, cancellation);
-            return result.ToActionResult((v) => new TransactionCreateResponse(v));
+            return result.ToActionResult((v) => new ManualTransactionCreateResponse(v));
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult> Update(
-            [FromServices] TransactionUpdateCommandHandler handler,
-            [FromBody] TransactionCreateCommand command,
+            [FromServices] ManualTransactionUpdateCommandHandler handler,
+            [FromBody] ManualTransactionCreateCommand command,
             [FromRoute] int id,
             CancellationToken cancellation)
         {
-            var updateCommand = new TransactionUpdateCommand
+            var updateCommand = new ManualTransactionUpdateCommand
             {
                 Id = id,
                 AccountId = command.AccountId,
@@ -49,8 +49,8 @@ namespace SmartPocket.WebApi.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<TransactionGetByIdDTO>> Get(
-            [FromServices] TransactionGetByIdQueryHandler handler,
+        public async Task<ActionResult<ManualTransactionGetByIdDTO>> Get(
+            [FromServices] ManualTransactionGetByIdQueryHandler handler,
             [FromRoute] int id,
             CancellationToken cancellation)
         {
@@ -61,26 +61,9 @@ namespace SmartPocket.WebApi.Controllers
                 : Ok(result);
         }
 
-        [HttpGet("recents")]
-        public async Task<List<RecentTransactionItemDTO>> GetRecents(
-            [FromServices] TransactionGetRecentsQueryHandler handler,
-            [FromQuery] int count = 5,
-            [FromQuery] int accountId = 0,
-            CancellationToken cancellation = default)
-        {
-            var request = new TransactionGeRecentsRequest
-            {
-                Count = count,
-                AccountId = accountId
-            };
-
-            var result = await handler.Get(request, cancellation);
-            return result;
-        }
-
         [HttpGet("list")]
-        public async Task<ActionResult<List<TransactionListItemDTO>>> GetList(
-            [FromServices] TransactaionListQueryHandler handler,
+        public async Task<ActionResult<List<TransactionRowDTO>>> GetList(
+            [FromServices] TransactionListQueryHandler handler,
             [FromQuery] TransactionListRequest request,
             CancellationToken cancellation)
         {
@@ -90,7 +73,7 @@ namespace SmartPocket.WebApi.Controllers
 
         [HttpDelete("{id}")]
         public async Task<ActionResult> Delete(
-            [FromServices] TransactionDeleteCommandHandler handler,
+            [FromServices] ManualTransactionDeleteCommandHandler handler,
             [FromRoute] int id,
             CancellationToken cancellation)
         {

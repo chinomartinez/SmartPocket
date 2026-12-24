@@ -1,30 +1,28 @@
 /**
  * TransactionList Component
- * Componente de listado de transacciones agrupadas por fecha + resumen total
+ * Listado de transacciones, agrupadas por día al ordenar por fecha, + resumen total
  */
 
-import { IconBox } from "@/components/iconBoxes/IconBox";
 import { ErrorAlert } from "@/components/ErrorAlert";
+import { TransactionRow } from "@/components/transactionRow/TransactionRow";
 import { formatSignedCurrency } from "@/utils/formatters";
-import { compareDateOnly, formatDateOnlyLabel } from "@/utils/dateHelpers";
-import type { TransactionListItemDTO } from "@/api/services/transactions/transactionTypes";
+import { formatDateOnlyLabel } from "@/utils/dateHelpers";
+import type { TransactionRowDTO } from "@/api/services/transactions/transactionTypes";
 import type { ApiError } from "@/api/types";
+import type { OrderBy } from "./transactionFilterParams";
+import { groupTransactions } from "./transactionOrder";
 
 // ============================================================================
 // Types
 // ============================================================================
 
 interface TransactionListProps {
-  transactions: TransactionListItemDTO[];
+  transactions: TransactionRowDTO[];
   isLoading: boolean;
   error: ApiError | null;
   isIncome: boolean; // Para mostrar el total según tipo seleccionado
-  onTransactionClick: (id: number) => void;
-}
-
-interface TransactionGroup {
-  date: string;
-  transactions: TransactionListItemDTO[];
+  orderBy: OrderBy;
+  onOpenManual: (transaction: TransactionRowDTO) => void;
 }
 
 // ============================================================================
@@ -32,36 +30,9 @@ interface TransactionGroup {
 // ============================================================================
 
 /**
- * Agrupa transacciones por fecha (effectiveDate)
- */
-function groupTransactionsByDate(transactions: TransactionListItemDTO[]): TransactionGroup[] {
-  const grouped = transactions.reduce(
-    (acc, tx) => {
-      // Formatear la fecha para usarla como clave de agrupación
-      const formattedDate = formatDateOnlyLabel(tx.effectiveDate);
-
-      if (!acc[formattedDate]) {
-        acc[formattedDate] = [];
-      }
-      acc[formattedDate].push(tx);
-      return acc;
-    },
-    {} as Record<string, TransactionListItemDTO[]>,
-  );
-
-  // Convertir a array y ordenar por fecha descendente (más recientes primero)
-  return Object.entries(grouped)
-    .map(([date, txs]) => ({ date, transactions: txs }))
-    .sort((a, b) => {
-      // Comparar las fechas del primer elemento de cada grupo
-      return compareDateOnly(b.transactions[0].effectiveDate, a.transactions[0].effectiveDate);
-    });
-}
-
-/**
  * Calcula el total de transacciones según tipo
  */
-function calculateTotal(transactions: TransactionListItemDTO[], isIncome: boolean): number {
+function calculateTotal(transactions: TransactionRowDTO[], isIncome: boolean): number {
   return transactions
     .filter((tx) => tx.isIncome === isIncome)
     .reduce((sum, tx) => sum + tx.money.amount, 0);
@@ -76,7 +47,8 @@ export function TransactionList({
   isLoading,
   error,
   isIncome,
-  onTransactionClick,
+  orderBy,
+  onOpenManual,
 }: TransactionListProps) {
   // ========================================================================
   // Loading State
@@ -139,7 +111,7 @@ export function TransactionList({
   // Data Rendering
   // ========================================================================
 
-  const groupedTransactions = groupTransactionsByDate(transactions);
+  const transactionGroups = groupTransactions(transactions, orderBy);
   const totalAmount = calculateTotal(transactions, isIncome);
 
   // Obtener símbolo de moneda de la primera transacción
@@ -163,61 +135,30 @@ export function TransactionList({
       </div>
 
       {/* ====================================================================== */}
-      {/* Transaction List - Agrupada por fecha */}
+      {/* Transaction List - Agrupada por día, salvo al ordenar por monto */}
       {/* ====================================================================== */}
       <div className="space-y-4">
-        {groupedTransactions.map((group) => (
-          <div key={group.date}>
+        {transactionGroups.map((group) => (
+          <div key={group.date ?? "all"}>
             {/* Date Header */}
-            <div className="mb-2">
-              <h3 className="text-base font-semibold text-foreground">{group.date}</h3>
-            </div>
+            {group.date !== null && (
+              <div className="mb-2">
+                <h3 className="text-base font-semibold text-foreground">
+                  {formatDateOnlyLabel(group.date)}
+                </h3>
+              </div>
+            )}
 
-            {/* Transactions del día */}
             <div className="space-y-2">
-              {group.transactions.map((transaction) => {
-                return (
-                  <div
-                    key={transaction.id}
-                    onClick={() => onTransactionClick(transaction.id)}
-                    className="glass-card group/item flex items-center justify-between p-4 rounded-xl hover:bg-hover-muted hover:scale-[1.01] transition-all cursor-pointer"
-                  >
-                    {/* Left: Icon + Description */}
-                    <div className="flex items-center space-x-3 flex-1 min-w-0">
-                      <IconBox
-                        icon={transaction.category.icon}
-                        size="sm"
-                        shape="rounded"
-                        backgroundOpacity={20}
-                        animated
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-foreground font-medium text-sm truncate">
-                          {transaction.category.name}
-                        </p>
-                        <p className="text-text-quaternary text-xs">
-                          {transaction.description ?? ""}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Right: Amount */}
-                    <div className="text-right ml-3">
-                      <p
-                        className={`text-sm font-semibold whitespace-nowrap ${
-                          transaction.isIncome ? "text-emerald-400" : "text-red-400"
-                        }`}
-                      >
-                        {formatSignedCurrency(
-                          transaction.money.amount,
-                          transaction.isIncome,
-                          transaction.money.currencyCode,
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
+              {group.transactions.map((transaction) => (
+                <TransactionRow
+                  key={transaction.id}
+                  transaction={transaction}
+                  variant="list"
+                  showDate={group.date === null}
+                  onOpenManual={onOpenManual}
+                />
+              ))}
             </div>
           </div>
         ))}

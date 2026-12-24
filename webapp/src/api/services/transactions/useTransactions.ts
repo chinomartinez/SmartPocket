@@ -6,7 +6,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { transactionService } from "@/api/services/transactions/transactionService";
 import type {
-  TransactionCreateCommand,
+  ManualTransactionCreateCommand,
   TransactionListRequest,
 } from "@/api/services/transactions/transactionTypes";
 import { dashboardKeys } from "../dashboard/useDashboard";
@@ -20,10 +20,8 @@ export const transactionKeys = {
   all: ["transactions"] as const,
   lists: () => [...transactionKeys.all, "list"] as const,
   list: (filters: TransactionListRequest) => [...transactionKeys.lists(), filters] as const,
-  recents: (count: number, accountId?: number) =>
-    [...transactionKeys.all, "recents", count, accountId] as const,
-  details: () => [...transactionKeys.all, "detail"] as const,
-  detail: (id: number) => [...transactionKeys.details(), id] as const,
+  manualDetails: () => [...transactionKeys.all, "manual-detail"] as const,
+  manualDetail: (id: number) => [...transactionKeys.manualDetails(), id] as const,
 };
 
 // ============================================================================
@@ -31,29 +29,16 @@ export const transactionKeys = {
 // ============================================================================
 
 /**
- * Hook para obtener una transacción por ID
+ * Hook para obtener una transacción manual por ID
  * @param id ID de la transacción
  * @param options Opciones adicionales para useQuery
  * @returns Query con datos de transacción
  */
-export function useTransaction(id: number, options?: { enabled?: boolean }) {
+export function useManualTransaction(id: number, options?: { enabled?: boolean }) {
   return useQuery({
-    queryKey: transactionKeys.detail(id),
-    queryFn: () => transactionService.getById(id),
+    queryKey: transactionKeys.manualDetail(id),
+    queryFn: () => transactionService.getManualById(id),
     enabled: options?.enabled !== undefined ? options.enabled : !!id,
-  });
-}
-
-/**
- * Hook para obtener transacciones recientes
- * @param count Cantidad de transacciones a obtener (default: 5)
- * @returns Query con lista de transacciones recientes
- */
-export function useRecentTransactions(count: number = 5, accountId?: number) {
-  return useQuery({
-    queryKey: transactionKeys.recents(count, accountId),
-    queryFn: () => transactionService.getRecents(count, accountId),
-    enabled: !!accountId,
   });
 }
 
@@ -74,72 +59,70 @@ export function useTransactionList(filters: TransactionListRequest) {
 // ============================================================================
 
 /**
- * Hook para crear una nueva transacción
- * @returns Mutation para crear transacción
+ * Hook para crear una transacción manual
+ * @returns Mutation para crear la transacción manual
  */
-export function useCreateTransaction() {
+export function useCreateManualTransaction() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: transactionService.create,
+    mutationFn: transactionService.createManual,
     onSuccess: () => {
-      // Invalidar todas las queries de transacciones (lista, recents, etc.)
+      // Invalidar todas las queries de transacciones (lista y detalle)
       queryClient.invalidateQueries({ queryKey: transactionKeys.all });
       // También invalidar accountKeys para actualizar balances
       queryClient.invalidateQueries({ queryKey: accountKeys.all });
-      // Invalidar dashboard queries para actualizar métricas
+      // Invalidar dashboard queries para actualizar métricas y recientes
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
 
 /**
- * Hook para actualizar una transacción existente
- * @returns Mutation para actualizar transacción
+ * Hook para actualizar una transacción manual
+ * @returns Mutation para actualizar la transacción manual
  */
-export function useUpdateTransaction() {
+export function useUpdateManualTransaction() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: TransactionCreateCommand }) =>
-      transactionService.update(id, data),
+    mutationFn: ({ id, data }: { id: number; data: ManualTransactionCreateCommand }) =>
+      transactionService.updateManual(id, data),
     onSuccess: (_, variables) => {
       // Invalidar lista de transacciones
       queryClient.invalidateQueries({ queryKey: transactionKeys.all });
       // Invalidar detalle de la transacción actualizada
       queryClient.invalidateQueries({
-        queryKey: transactionKeys.detail(variables.id),
+        queryKey: transactionKeys.manualDetail(variables.id),
       });
       // También invalidar accountKeys para actualizar balances
       queryClient.invalidateQueries({ queryKey: accountKeys.all });
-      // Invalidar dashboard queries para actualizar métricas
+      // Invalidar dashboard queries para actualizar métricas y recientes
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
 
 /**
- * Hook para eliminar una transacción
- * @returns Mutation para eliminar transacción
+ * Hook para eliminar una transacción manual
+ * @returns Mutation para eliminar la transacción manual
  */
-export function useDeleteTransaction() {
+export function useDeleteManualTransaction() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: transactionService.delete,
+    mutationFn: transactionService.deleteManual,
     onSuccess: (_, deletedId) => {
       // Primero remover la query del detalle eliminado para evitar refetch 404
-      queryClient.removeQueries({ queryKey: transactionKeys.detail(deletedId) });
+      queryClient.removeQueries({ queryKey: transactionKeys.manualDetail(deletedId) });
 
       // Luego invalidar las listas para refrescarlas
       queryClient.invalidateQueries({ queryKey: transactionKeys.lists() });
-      // Invalidar todas las queries de recents (sin importar el count)
-      queryClient.invalidateQueries({ queryKey: [...transactionKeys.all, "recents"] });
 
       // Invalidar accountKeys para recalcular balances
       queryClient.invalidateQueries({ queryKey: accountKeys.all });
 
-      // Invalidar dashboard queries para actualizar métricas
+      // Invalidar dashboard queries para actualizar métricas y recientes
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });

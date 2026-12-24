@@ -168,9 +168,7 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 
 **Estado:** ✅ Implementado 100%
 
-**Pendiente:**
-
-- Los recientes y la tarjeta de ingresos y gastos del mes muestran solo las transacciones manuales: ver "Transacciones de todos los orígenes" en la Deuda conocida.
+Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transacciones de todos los orígenes menos los ajustes de sistema.
 
 **Resultado de Usuario:** El usuario puede ver su estado financiero consolidado de un vistazo (balance total, ingresos, gastos, ahorros), revisar transacciones recientes, ver próximos pagos pendientes, y filtrar datos por rangos de fecha para análisis operacional rápido.
 
@@ -307,12 +305,12 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 
 #### Deuda conocida (después de recurrentes)
 
-**Estado:** ⏳ Pendiente. Se planifica después de unir `recurringTransactions` a `main`. En desarrollo no hay datos reales que cuidar: mientras tanto, esto no bloquea.
+**Estado:** ✅ Resuelta el 24/12/2026. Cada punto dice cómo se resolvió o por qué se descartó.
 
 **Origen:** `docs/planning/recurring-events/observaciones-pendientes.md` (puntos 1, 2, 3 y 7).
 
-- **Transacciones de todos los orígenes (feature nueva).** Transacciones, los recientes y la tarjeta de ingresos y gastos del mes muestran solo las manuales (`IsManualEntry`), pero los saldos suman todas. Se van a mostrar todas, según los filtros, y cada origen se va a editar o eliminar desde su propia feature: la manual desde Transacciones, la recurrente desde su ocurrencia, la transferencia desde Transfers, el pago de resumen desde el resumen y el ajuste de sistema solo en lectura. Queda por decidir qué orígenes cuentan como ingreso o gasto del mes. Cumple del todo las historias 55 y 56 de la spec de recurrentes.
-- **Renombrar los casos de uso de Transactions a Manual\*.** Junto con la feature anterior. No cambia el comportamiento.
+- **Transacciones de todos los orígenes (feature nueva).** ✅ Resuelto el 24/12/2026 (`docs/planning/transacciones-todos-los-origenes/`). Transacciones, los recientes y los ingresos y gastos del mes muestran y suman todos los orígenes menos los ajustes de sistema, que solo se ven en el saldo. Cada origen se edita o elimina desde su propia feature: la manual desde Transacciones, la de una ocurrencia desde la regla, la transferencia desde Transferencias y el pago de resumen desde la tarjeta. Cumple del todo las historias 55 y 56 de la spec de recurrentes.
+- **Renombrar los casos de uso de Transactions a Manual\*.** ✅ Resuelto el 21/12/2026, en el ticket 01 de la misma feature.
 - **Cuenta o categoría eliminada.** ✅ Resuelto el 21/12/2026 con una regla provisoria: **una cuenta o una categoría en uso no se puede eliminar** (H8 de la spec de recurrentes). Decisión del usuario.
   - **Qué pasaba.** Eliminar era un soft delete que no avisaba. Lo que la usaba seguía apuntando a ella y el filtro global de eliminadas lo escondía: con una clave obligatoria la fila desaparecía (transacciones de la cuenta, transferencias, reglas, ocurrencias, compras y suscripciones con tarjeta); con la categoría opcional de una transacción, Transacciones y Recientes daban error. El job seguía procesando las reglas y, con confirmación automática, registraba pagos en la cuenta eliminada.
   - **Qué es "en uso".** Cualquier cosa no eliminada que la referencia. Cuenta: transacciones de cualquier origen (manuales, transferencias, pagos de resumen y de recurrentes), reglas y ocurrencias guardadas de reglas que hoy usan otra cuenta. Categoría: lo mismo, más compras y suscripciones con tarjeta. Los ajustes del sistema (saldo inicial y cambios de saldo) no cuentan: solo afectan a su cuenta y se eliminan con ella; si contaran, ninguna cuenta con saldo inicial se podría eliminar (decisión del usuario). Las categorías del sistema tampoco se pueden eliminar.

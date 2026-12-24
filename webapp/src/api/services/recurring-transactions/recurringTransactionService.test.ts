@@ -295,6 +295,26 @@ describe("recurringTransactionService", () => {
     );
   });
 
+  it("getOccurrence pide la ocurrencia identificada por regla + vencimiento", async () => {
+    // Arrange
+    const response: ApiResponse<{ dueDate: string }> = {
+      data: { dueDate: "2026-12-16" },
+      status: 200,
+      statusText: "OK",
+      headers: {},
+    };
+    vi.mocked(spApiClient.get).mockResolvedValue(response);
+
+    // Act
+    const result = await recurringTransactionService.getOccurrence(1, "2026-12-16");
+
+    // Assert
+    expect(spApiClient.get).toHaveBeenCalledWith(
+      "/recurringtransactions/1/occurrences/2026-12-16",
+    );
+    expect(result).toEqual({ dueDate: "2026-12-16" });
+  });
+
   it("skipOccurrence omite la ocurrencia identificada por regla + vencimiento, sin body", async () => {
     // Arrange
     const response: ApiResponse<void> = {

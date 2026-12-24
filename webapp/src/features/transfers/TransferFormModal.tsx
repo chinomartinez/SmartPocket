@@ -47,6 +47,7 @@ import { ErrorAlert } from "@/components/ErrorAlert";
 import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog";
 import { todayDateOnly } from "@/utils/dateHelpers";
 import { getNumericInputChangeValue, getNumericInputValue } from "@/utils/numericInput";
+import { handleIdSelectChange } from "@/utils/selectInput";
 
 interface TransferFormModalProps {
   transferId?: number;
@@ -69,9 +70,9 @@ export function TransferFormModal({ transferId, open, onOpenChange }: TransferFo
   const mode: "create" | "edit" = transferId ? "edit" : "create";
 
   // Fetch transfer data solo en modo edición
-  const { data: transfer, isLoading: fetchingTransfer } = useTransfer(transferId!, {
-    enabled: mode === "edit" && !!transferId && open,
-  });
+  const { data: transfer, isLoading: fetchingTransfer } = useTransfer(
+    open ? (transferId ?? null) : null,
+  );
 
   const { data: accounts, isLoading: accountsLoading } = useAccounts();
   const createMutation = useCreateTransfer();
@@ -155,7 +156,7 @@ export function TransferFormModal({ transferId, open, onOpenChange }: TransferFo
 
   // Si es modo edición, esperar transferencia y cuentas.
   // Si es modo creación, solo esperar cuentas para mostrar opciones.
-  const isLoadingData = mode === "edit" ? fetchingTransfer && accountsLoading : accountsLoading;
+  const isLoadingData = mode === "edit" ? fetchingTransfer || accountsLoading : accountsLoading;
 
   const isSubmitting = activeMutation.isPending;
   const apiError = activeMutation.error as ApiError | null;
@@ -199,7 +200,7 @@ export function TransferFormModal({ transferId, open, onOpenChange }: TransferFo
                     Cuenta Origen
                   </FormLabel>
                   <Select
-                    onValueChange={(value) => field.onChange(parseInt(value))}
+                    onValueChange={(value) => handleIdSelectChange(value, field.onChange)}
                     value={
                       field.value === 0
                         ? (principalAccountId?.toString() ?? "")
@@ -256,7 +257,7 @@ export function TransferFormModal({ transferId, open, onOpenChange }: TransferFo
                     Cuenta Destino
                   </FormLabel>
                   <Select
-                    onValueChange={(value) => field.onChange(parseInt(value))}
+                    onValueChange={(value) => handleIdSelectChange(value, field.onChange)}
                     value={field.value === 0 ? "" : field.value.toString()}
                     disabled={accountsLoading}
                   >

@@ -253,10 +253,12 @@ categoryId: z.number("Must select a category").int().positive();
 
 // Component
 <Select
-  onValueChange={(value) => field.onChange(parseInt(value))}
-  {...field}
+  onValueChange={(value) => handleIdSelectChange(value, field.onChange)}
+  value={field.value.toString()}
 />
 ```
+
+`handleIdSelectChange` (`@/utils/selectInput`) ignora el cambio a `""` que dispara el `Select` cuando se monta justo al llegar los `values`. Con `field.onChange(parseInt(value))` ese cambio borra el id cargado.
 
 ---
 

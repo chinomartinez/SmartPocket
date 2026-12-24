@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using SmartPocket.Features.Dashboard.AccountBalances;
 using SmartPocket.Features.Dashboard.MonthlyBalance;
+using SmartPocket.Features.Dashboard.RecentTransactions;
 using SmartPocket.Features.Dashboard.UpcomingRules;
+using SmartPocket.Features.Transactions.Shared;
 
 namespace SmartPocket.WebApi.Controllers
 {
@@ -26,6 +28,21 @@ namespace SmartPocket.WebApi.Controllers
             CancellationToken cancellation)
         {
             var response = await queryHandler.Get(accountId, cancellation);
+            return response;
+        }
+
+        /// <summary>
+        /// Últimas transacciones que se muestran de la cuenta (0 = todas las cuentas), de la más reciente a la más vieja.
+        /// </summary>
+        [HttpGet("recenttransactions")]
+        public async Task<List<TransactionRowDTO>> GetRecentTransactions(
+            [FromServices] RecentTransactionsQueryHandler queryHandler,
+            [FromQuery] int count = 5,
+            [FromQuery] int accountId = 0,
+            CancellationToken cancellation = default)
+        {
+            var request = new RecentTransactionsRequest(count, accountId);
+            var response = await queryHandler.Get(request, cancellation);
             return response;
         }
 

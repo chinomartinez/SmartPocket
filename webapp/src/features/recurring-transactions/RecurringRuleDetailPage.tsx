@@ -1,7 +1,8 @@
 /**
  * Detalle de una regla en su propia página, "Recurrentes › Netflix" (H30): sus datos, sus Vencidas
  * con "Omitir todas las vencidas", sus próximas fechas y su historial, y las acciones Editar,
- * Cancelar y Eliminar.
+ * Cancelar y Eliminar. Con un vencimiento en la URL, abre el diálogo de editar el pago de esa
+ * ocurrencia: es a donde llevan las filas de Transacciones y de los recientes.
  */
 
 import { useState } from "react";
@@ -17,12 +18,14 @@ import { Button } from "@/components/ui/button";
 import { useToday } from "@/hooks/useToday";
 import { ROUTES } from "@/router/routes";
 import { getSkipOverdueConfirmationText } from "./occurrenceStatus";
+import { OccurrencePaymentModal } from "./OccurrencePaymentModal";
 import { OccurrenceRows } from "./OccurrenceRows";
 import { DeleteRuleDialog } from "./DeleteRuleDialog";
 import { RecurringTransactionFormModal } from "./RecurringTransactionFormModal";
 import { RuleDetailHeader } from "./RuleDetailHeader";
 import { RuleHistory } from "./RuleHistory";
 import { useCancelRule } from "./useCancelRule";
+import { useLinkedOccurrence } from "./useLinkedOccurrence";
 import { useOccurrenceActions } from "./useOccurrenceActions";
 
 export function RecurringRuleDetailPage() {
@@ -40,6 +43,7 @@ function RuleDetail({ id }: { id: number }) {
   const today = useToday();
   const { data: rule, isLoading, error } = useRecurringTransaction(id);
   const { actions, dialogs } = useOccurrenceActions(today);
+  const { linkedOccurrence, clearLink } = useLinkedOccurrence(id);
 
   const [isSkippingOverdue, setIsSkippingOverdue] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -132,6 +136,7 @@ function RuleDetail({ id }: { id: number }) {
       </div>
 
       {dialogs}
+      <OccurrencePaymentModal occurrence={linkedOccurrence} mode="edit" onClose={clearLink} />
       {cancelDialog}
       {isDeleting && (
         <DeleteRuleDialog

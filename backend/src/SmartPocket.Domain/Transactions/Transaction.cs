@@ -33,33 +33,6 @@ namespace SmartPocket.Domain.Transactions
         public TransactionSource TransactionSource { get; private set; } = default!;
         public TransactionSourceType TransactionSourceId { get; private set; }
 
-        /// <summary>
-        /// Campo calculado para facilitar las consultas
-        /// </summary>
-        public bool IsSystemAdjustment 
-        { 
-            get  => TransactionSourceId == TransactionSourceType.SystemAdjustment; 
-            private set { }
-        }
-
-        /// <summary>
-        /// Campo calculado para facilitar las consultas
-        /// </summary>
-        public bool IsTransfer 
-        { 
-            get  => TransactionSourceId == TransactionSourceType.Transfer; 
-            private set { }
-        }
-
-        /// <summary>
-        /// Campo calculado para facilitar las consultas
-        /// </summary>
-        public bool IsManualEntry 
-        { 
-            get  => TransactionSourceId == TransactionSourceType.ManualEntry; 
-            private set { }
-        }
-
         private Transaction()
         {
             // PARA EF Core

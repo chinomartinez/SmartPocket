@@ -1,23 +1,29 @@
 /**
  * Custom Hook para gestión de filtros de transacciones
- * Maneja estado híbrido: localStorage para persistencia + useState para búsqueda/orden
+ * Maneja estado híbrido: localStorage para persistencia + URL para búsqueda/orden
  */
 
 import { useState, useEffect, useMemo } from "react";
+import { useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 import {
   getCurrentMonthToDateRange,
   getPeriodRange,
   type DateRange,
 } from "@/utils/dateHelpers";
 import type { TransactionListRequest } from "@/api/services/transactions/transactionTypes";
+import {
+  DEFAULT_TEMPORARY_FILTERS,
+  readTemporaryFilters,
+  writeTemporaryFilters,
+  type OrderBy,
+  type TemporaryFilters,
+} from "./transactionFilterParams";
 
 // ============================================================================
 // Types
 // ============================================================================
 
 export type PeriodType = "today" | "week" | "month" | "year" | "custom";
-
-export type OrderBy = "date-desc" | "date-asc" | "amount-desc" | "amount-asc";
 
 /**
  * Filtros persistentes (localStorage)
@@ -27,14 +33,6 @@ interface PersistedFilters {
   isIncome: boolean;
   period: PeriodType;
   customRange?: DateRange;
-}
-
-/**
- * Filtros temporales (useState)
- */
-interface TemporaryFilters {
-  search: string;
-  orderBy: OrderBy;
 }
 
 /**
@@ -107,13 +105,32 @@ export function useTransactionFilters(defaultAccountId: number = 0) {
   }, [defaultAccountId, persistedFilters.accountId]);
 
   // ========================================================================
-  // Estado temporal (useState)
+  // Estado temporal (URL)
   // ========================================================================
 
-  const [temporaryFilters, setTemporaryFilters] = useState<TemporaryFilters>({
-    search: "",
-    orderBy: "date-desc",
-  });
+  // El valor de los campos sale del estado, que es inmediato; la URL es la copia que se recupera al
+  // volver atrás. Se reemplaza la entrada del historial para no sumar una por cada letra
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [temporaryFilters, setTemporaryFilters] = useState(() =>
+    readTemporaryFilters(searchParams),
+  );
+
+  // Si la URL cambia por una navegación (el menú, o volver atrás dentro de la página), manda la URL.
+  // Los cambios de los campos reemplazan la entrada y no pasan por acá
+  const { key: locationKey } = useLocation();
+  const navigationType = useNavigationType();
+  const [syncedLocationKey, setSyncedLocationKey] = useState(locationKey);
+
+  if (locationKey !== syncedLocationKey) {
+    setSyncedLocationKey(locationKey);
+    if (navigationType !== "REPLACE") setTemporaryFilters(readTemporaryFilters(searchParams));
+  }
+
+  const updateTemporaryFilters = (changes: Partial<TemporaryFilters>) => {
+    const next = { ...temporaryFilters, ...changes };
+    setTemporaryFilters(next);
+    setSearchParams((prev) => writeTemporaryFilters(prev, next), { replace: true });
+  };
 
   // ========================================================================
   // Handlers
@@ -143,11 +160,11 @@ export function useTransactionFilters(defaultAccountId: number = 0) {
     },
 
     setSearch: (search: string) => {
-      setTemporaryFilters((prev) => ({ ...prev, search }));
+      updateTemporaryFilters({ search });
     },
 
     setOrderBy: (orderBy: OrderBy) => {
-      setTemporaryFilters((prev) => ({ ...prev, orderBy }));
+      updateTemporaryFilters({ orderBy });
     },
 
     resetFilters: () => {
@@ -157,10 +174,7 @@ export function useTransactionFilters(defaultAccountId: number = 0) {
         period: "month",
         customRange: getCurrentMonthToDateRange(),
       });
-      setTemporaryFilters({
-        search: "",
-        orderBy: "date-desc",
-      });
+      updateTemporaryFilters(DEFAULT_TEMPORARY_FILTERS);
     },
   };
 

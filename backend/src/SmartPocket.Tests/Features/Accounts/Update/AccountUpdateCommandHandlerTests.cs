@@ -57,7 +57,7 @@ namespace SmartPocket.Tests.Features.Accounts.Update
             var adjustment = Assert.Single(context.Saved<Transaction>());
             Assert.Equal(account.Id, adjustment.AccountId);
             Assert.Equal(250, adjustment.SignedAmount);
-            Assert.True(adjustment.IsSystemAdjustment);
+            Assert.Equal(TransactionSourceType.SystemAdjustment, adjustment.TransactionSourceId);
         }
 
         [Fact]

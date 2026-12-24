@@ -159,7 +159,7 @@ interface IconBoxProps {
 <IconBox icon={account.icon} size="md" shape="rounded" backgroundOpacity={20} animated />
 ```
 
-**En selects (TransactionFormModal):**
+**En selects (ManualTransactionFormModal):**
 
 ```typescript
 <SelectItem value={account.id.toString()}>

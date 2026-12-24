@@ -669,21 +669,6 @@ namespace SmartPocket.Persistence.Migrations
                     b.Property<bool>("IsIncome")
                         .HasColumnType("INTEGER");
 
-                    b.Property<bool>("IsManualEntry")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("INTEGER")
-                        .HasComputedColumnSql("CASE WHEN TransactionSourceId = 1 THEN 1 ELSE 0 END", false);
-
-                    b.Property<bool>("IsSystemAdjustment")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("INTEGER")
-                        .HasComputedColumnSql("CASE WHEN TransactionSourceId = 3 THEN 1 ELSE 0 END", false);
-
-                    b.Property<bool>("IsTransfer")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("INTEGER")
-                        .HasComputedColumnSql("CASE WHEN TransactionSourceId = 2 THEN 1 ELSE 0 END", false);
-
                     b.Property<DateTime?>("LastModifiedAt")
                         .ValueGeneratedOnUpdate()
                         .HasColumnType("TEXT")

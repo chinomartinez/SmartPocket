@@ -14,7 +14,7 @@ namespace SmartPocket.Tests.Others.DateOnlyValidation
     {
         private readonly IntegrationTestFixture _testFixture;
         private readonly AccountCreateCommandHandler _accountCreateHandler;
-        private readonly TransactionCreateCommandHandler _transactionCreateHandler;
+        private readonly ManualTransactionCreateCommandHandler _transactionCreateHandler;
         private readonly MonthlyBalancesQueryHandler _monthlyBalancesHandler;
         private readonly AccountBalancesQueryHandler _accountBalancesHandler;
 
@@ -22,7 +22,7 @@ namespace SmartPocket.Tests.Others.DateOnlyValidation
         {
             _testFixture = testFixture;
             _accountCreateHandler = testFixture.GetHandler<AccountCreateCommandHandler>();
-            _transactionCreateHandler = testFixture.GetHandler<TransactionCreateCommandHandler>();
+            _transactionCreateHandler = testFixture.GetHandler<ManualTransactionCreateCommandHandler>();
             _monthlyBalancesHandler = testFixture.GetHandler<MonthlyBalancesQueryHandler>();
             _accountBalancesHandler = testFixture.GetHandler<AccountBalancesQueryHandler>();
         }
@@ -53,7 +53,7 @@ namespace SmartPocket.Tests.Others.DateOnlyValidation
                 .Select(x => x.Id)
                 .FirstAsync(cancellation);
 
-            var transactionResult = await _transactionCreateHandler.Create(new TransactionCreateCommand
+            var transactionResult = await _transactionCreateHandler.Create(new ManualTransactionCreateCommand
             {
                 AccountId = accountId,
                 CategoryId = categoryId,

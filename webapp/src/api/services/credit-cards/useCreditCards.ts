@@ -1,6 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { retryUnlessNotFound } from "@/api/queryRetry";
 import { accountKeys } from "@/api/services/accounts/useAccounts";
 import { dashboardKeys } from "@/api/services/dashboard/useDashboard";
+import { transactionKeys } from "@/api/services/transactions/useTransactions";
 import { creditCardService } from "./creditCardService";
 import { creditCardStatementService } from "./creditCardStatementService";
 import type {
@@ -67,6 +69,7 @@ export function useCreditCardStatementById(id: number, enabled = true) {
     queryKey: creditCardKeys.statement(id),
     queryFn: () => creditCardStatementService.getById(id),
     enabled: enabled && id > 0,
+    retry: retryUnlessNotFound,
   });
 }
 
@@ -84,6 +87,16 @@ export function useCreditCardStatementPayments(id: number, enabled = true) {
     queryFn: () => creditCardStatementService.getPayments(id),
     enabled: enabled && id > 0,
   });
+}
+
+/**
+ * Lo que invalida una mutación que cambia pagos de resumen, además de las tarjetas: cada pago es
+ * una transacción, así que cambian los saldos, Transacciones y el dashboard.
+ */
+function invalidateTransactionData(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: transactionKeys.all });
+  queryClient.invalidateQueries({ queryKey: accountKeys.all });
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
 }
 
 function invalidateCreditCardStatementQueries(
@@ -126,8 +139,11 @@ export function useDeleteCreditCardStatement() {
 
   return useMutation({
     mutationFn: ({ id }: { id: number; creditCardId: number }) => creditCardStatementService.delete(id),
-    onSuccess: (_, variables) =>
-      invalidateCreditCardStatementQueries(queryClient, variables.creditCardId, variables.id),
+    onSuccess: (_, variables) => {
+      invalidateCreditCardStatementQueries(queryClient, variables.creditCardId, variables.id);
+      // Eliminar un resumen elimina también sus pagos
+      invalidateTransactionData(queryClient);
+    },
   });
 }
 
@@ -143,8 +159,7 @@ export function useUpdateCreditCardStatementPayments() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: creditCardKeys.statementPayments(variables.statementId) });
       invalidateCreditCardStatementQueries(queryClient, variables.creditCardId, variables.statementId);
-      queryClient.invalidateQueries({ queryKey: accountKeys.all });
-      queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      invalidateTransactionData(queryClient);
     },
   });
 }
@@ -275,6 +290,9 @@ export function useUpdateCreditCard() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: creditCardKeys.all });
       queryClient.invalidateQueries({ queryKey: creditCardKeys.overview(variables.id) });
+      // El título de un pago de resumen lleva el nombre de la tarjeta
+      queryClient.invalidateQueries({ queryKey: transactionKeys.all });
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
@@ -286,8 +304,7 @@ export function useDeleteCreditCard() {
     mutationFn: creditCardService.delete,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: creditCardKeys.all });
-      queryClient.invalidateQueries({ queryKey: accountKeys.all });
-      queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      invalidateTransactionData(queryClient);
     },
   });
 }

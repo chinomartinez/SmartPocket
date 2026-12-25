@@ -1,9 +1,52 @@
+import { readdirSync } from 'node:fs'
 import js from '@eslint/js'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { globalIgnores } from 'eslint/config'
+
+// Límites entre features (ver "Reglas de arquitectura" en AGENTS.md). Las de composición reúnen
+// componentes de otras; todas las demás son de dominio. Sumar una acá es una decisión del usuario.
+const COMPOSITION_FEATURES = ['dashboard']
+
+const features = readdirSync(new URL('./src/features', import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+
+/** Rutas a otras features, con el alias o relativas. */
+const importsFrom = (names) => `^(@/features/|(\\.\\./)+(features/)?)(${names.join('|')})`
+
+const featureBoundaries = features.map((feature) => {
+  const isComposition = COMPOSITION_FEATURES.includes(feature)
+  const others = features.filter((name) => name !== feature)
+  const forbidden = isComposition
+    ? others.filter((name) => COMPOSITION_FEATURES.includes(name))
+    : others
+  const patterns = []
+
+  if (forbidden.length > 0) {
+    patterns.push({
+      regex: `${importsFrom(forbidden)}(/|$)`,
+      message: 'Una feature no importa otra: mové lo compartido a components/, hooks/ o utils/.',
+    })
+  }
+
+  if (isComposition) {
+    const domain = others.filter((name) => !COMPOSITION_FEATURES.includes(name))
+    patterns.push({
+      // Los componentes van en PascalCase; schemas, helpers y hooks, en camelCase.
+      regex: `${importsFrom(domain)}/(.*/)?[a-z][^/]*$`,
+      caseSensitive: true,
+      message: 'De otra feature solo se importan componentes, no schemas, helpers ni hooks.',
+    })
+  }
+
+  return {
+    files: [`src/features/${feature}/**/*.{ts,tsx}`],
+    rules: { 'no-restricted-imports': ['error', { patterns }] },
+  }
+})
 
 export default tseslint.config([
   globalIgnores(['dist']),
@@ -54,4 +97,5 @@ export default tseslint.config([
       ],
     },
   },
+  ...featureBoundaries,
 ])

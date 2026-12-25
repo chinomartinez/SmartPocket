@@ -6,7 +6,7 @@ import type {
   RecurringTransactionGetDTO,
   RecurringTransactionStatus,
 } from "@/api/services/recurring-transactions/recurringTransactionTypes";
-import type { RecurringFilterValues } from "./recurringFilters";
+import type { RecurringFilterValues } from "../shared/recurringFilters";
 
 export interface RuleFilters extends RecurringFilterValues {
   /** null: todos los estados */

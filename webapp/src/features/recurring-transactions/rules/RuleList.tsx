@@ -16,7 +16,7 @@ import { formatOverdueCount, OVERDUE_COUNT_BADGE_CLASS_NAME } from "@/utils/occu
 import { cn } from "@/utils/utils";
 import type { RecurringTransactionGetDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { ApiError } from "@/api/types";
-import { describeRecurrence } from "./recurrencePattern";
+import { describeRecurrence } from "../ruleForm/recurrencePattern";
 import { canCancelRule, RULE_STATUS_BADGES } from "./ruleStatus";
 
 interface RuleListProps {

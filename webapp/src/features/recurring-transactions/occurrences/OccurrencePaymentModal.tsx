@@ -38,11 +38,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { formatDateOnlyLabel, todayDateOnly } from "@/utils/dateHelpers";
 import { getNumericInputChangeValue, getNumericInputValue } from "@/utils/numericInput";
-import { AccountSelect } from "./AccountSelect";
-import { CategorySelect } from "./CategorySelect";
-import { getCurrencyChangeWarning } from "./currencyChange";
-import { CurrencyChangeWarning } from "./CurrencyChangeWarning";
-import { LABEL_CLASS } from "./formStyles";
+import { AccountSelect } from "../shared/AccountSelect";
+import { CategorySelect } from "../shared/CategorySelect";
+import { getCurrencyChangeWarning } from "../shared/currencyChange";
+import { CurrencyChangeWarning } from "../shared/CurrencyChangeWarning";
+import { LABEL_CLASS } from "../shared/formStyles";
 import {
   getOccurrencePaymentValues,
   getPaymentSubmitLabel,

@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import type { RecurringTransactionStatus } from "@/api/services/recurring-transactions/recurringTransactionTypes";
-import { createRecurringFilterHandlers, type RecurringFilterHandlers } from "./recurringFilters";
+import { createRecurringFilterHandlers, type RecurringFilterHandlers } from "../shared/recurringFilters";
 import { NO_RULE_FILTERS, type RuleFilters } from "./ruleFilters";
 
 export interface RuleFilterHandlers extends RecurringFilterHandlers {

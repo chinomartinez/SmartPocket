@@ -11,7 +11,7 @@ import {
   createRecurringFilterHandlers,
   type RecurringFilterHandlers,
   type RecurringFilterValues,
-} from "./recurringFilters";
+} from "../shared/recurringFilters";
 import { DEFAULT_UPCOMING_PERIOD, getUpcomingUntil, type UpcomingPeriod } from "./upcomingPeriod";
 
 const SEARCH_DEBOUNCE_MS = 300;

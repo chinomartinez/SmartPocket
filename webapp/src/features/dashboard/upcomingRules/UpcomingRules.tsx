@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { OccurrencePaymentModal } from "@/features/recurring-transactions/OccurrencePaymentModal";
+import { OccurrencePaymentModal } from "@/features/recurring-transactions/occurrences/OccurrencePaymentModal";
 import { getRecurringDetailPath, ROUTES } from "@/router/routes";
 import { formatDaysUntil, todayDateOnly } from "@/utils/dateHelpers";
 import { formatSignedCurrency } from "@/utils/formatters";

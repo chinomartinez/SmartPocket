@@ -11,8 +11,8 @@ import { formatDateOnlyLabel } from "@/utils/dateHelpers";
 import { formatSignedCurrency } from "@/utils/formatters";
 import { cn } from "@/utils/utils";
 import type { RecurringTransactionDetailDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
-import { describeEnd, describeFrequency } from "./recurrencePattern";
-import { canCancelRule, RULE_STATUS_BADGES } from "./ruleStatus";
+import { describeEnd, describeFrequency } from "../ruleForm/recurrencePattern";
+import { canCancelRule, RULE_STATUS_BADGES } from "../rules/ruleStatus";
 
 interface RuleDetailHeaderProps {
   rule: RecurringTransactionDetailDTO;

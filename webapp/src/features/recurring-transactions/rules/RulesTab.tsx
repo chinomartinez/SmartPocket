@@ -11,7 +11,7 @@ import { useRecurringTransactions } from "@/api/services/recurring-transactions/
 import { filterRules } from "./ruleFilters";
 import { RuleFilterPanel } from "./RuleFilterPanel";
 import { RuleDeleteModal } from "./RuleDeleteModal";
-import { RuleEditModal } from "./RuleEditModal";
+import { RuleEditModal } from "../ruleForm/RuleEditModal";
 import { RuleList } from "./RuleList";
 import { useCancelRule } from "./useCancelRule";
 import { useRuleFilters } from "./useRuleFilters";

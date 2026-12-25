@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import type { AccountGetDTO } from "@/api/services/accounts/accountTypes";
 import type { CategoryGetDTO } from "@/api/services/categories/categoryTypes";
-import { RecurringFilterFields } from "./RecurringFilterFields";
+import { RecurringFilterFields } from "../shared/RecurringFilterFields";
 import { UPCOMING_PERIOD_OPTIONS, type UpcomingPeriod } from "./upcomingPeriod";
 import type { UpcomingFilterHandlers, UpcomingFiltersState } from "./useUpcomingFilters";
 

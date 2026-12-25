@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { HISTORY_PERIOD_OPTIONS, type HistoryPeriod } from "./historyPeriod";
-import { OccurrenceRows, type OccurrenceActionHandlers } from "./OccurrenceRows";
+import { OccurrenceRows, type OccurrenceActionHandlers } from "../occurrences/OccurrenceRows";
 import { useHistoryFilter } from "./useHistoryFilter";
 
 interface RuleHistoryProps {

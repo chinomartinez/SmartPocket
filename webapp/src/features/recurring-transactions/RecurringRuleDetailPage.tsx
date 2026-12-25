@@ -17,16 +17,16 @@ import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button } from "@/components/ui/button";
 import { useToday } from "@/hooks/useToday";
 import { ROUTES } from "@/router/routes";
-import { getSkipOverdueConfirmationText } from "./occurrenceStatus";
-import { OccurrencePaymentModal } from "./OccurrencePaymentModal";
-import { OccurrenceRows } from "./OccurrenceRows";
-import { DeleteRuleDialog } from "./DeleteRuleDialog";
-import { RecurringTransactionFormModal } from "./RecurringTransactionFormModal";
-import { RuleDetailHeader } from "./RuleDetailHeader";
-import { RuleHistory } from "./RuleHistory";
-import { useCancelRule } from "./useCancelRule";
-import { useLinkedOccurrence } from "./useLinkedOccurrence";
-import { useOccurrenceActions } from "./useOccurrenceActions";
+import { getSkipOverdueConfirmationText } from "./occurrences/occurrenceStatus";
+import { OccurrencePaymentModal } from "./occurrences/OccurrencePaymentModal";
+import { OccurrenceRows } from "./occurrences/OccurrenceRows";
+import { DeleteRuleDialog } from "./rules/DeleteRuleDialog";
+import { RecurringTransactionFormModal } from "./ruleForm/RecurringTransactionFormModal";
+import { RuleDetailHeader } from "./ruleDetail/RuleDetailHeader";
+import { RuleHistory } from "./ruleDetail/RuleHistory";
+import { useCancelRule } from "./rules/useCancelRule";
+import { useLinkedOccurrence } from "./ruleDetail/useLinkedOccurrence";
+import { useOccurrenceActions } from "./occurrences/useOccurrenceActions";
 
 export function RecurringRuleDetailPage() {
   const { id: idParam } = useParams<{ id: string }>();

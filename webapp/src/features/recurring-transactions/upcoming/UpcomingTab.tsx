@@ -7,7 +7,7 @@ import { useCategories } from "@/api/services/categories/useCategories";
 import { useUpcomingOccurrences } from "@/api/services/recurring-transactions/useRecurringTransactions";
 import { UpcomingFilters } from "./UpcomingFilters";
 import { UpcomingOccurrenceList } from "./UpcomingOccurrenceList";
-import { useOccurrenceActions } from "./useOccurrenceActions";
+import { useOccurrenceActions } from "../occurrences/useOccurrenceActions";
 import { useUpcomingFilters } from "./useUpcomingFilters";
 
 export function UpcomingTab() {

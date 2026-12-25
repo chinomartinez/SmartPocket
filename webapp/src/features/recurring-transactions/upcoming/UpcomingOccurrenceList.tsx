@@ -5,8 +5,8 @@
 import { ErrorAlert } from "@/components/ErrorAlert";
 import type { OccurrenceItemDTO } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import type { ApiError } from "@/api/types";
-import { splitOverdue } from "./occurrenceStatus";
-import { OccurrenceRows, type OccurrenceActionHandlers } from "./OccurrenceRows";
+import { splitOverdue } from "../occurrences/occurrenceStatus";
+import { OccurrenceRows, type OccurrenceActionHandlers } from "../occurrences/OccurrenceRows";
 
 interface UpcomingOccurrenceListProps {
   occurrences: OccurrenceItemDTO[];

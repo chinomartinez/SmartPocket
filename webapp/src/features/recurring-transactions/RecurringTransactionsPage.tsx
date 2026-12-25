@@ -8,9 +8,9 @@ import { useSearchParams } from "react-router-dom";
 import { PlusIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/utils/utils";
-import { RecurringTransactionFormModal } from "./RecurringTransactionFormModal";
-import { RulesTab } from "./RulesTab";
-import { UpcomingTab } from "./UpcomingTab";
+import { RecurringTransactionFormModal } from "./ruleForm/RecurringTransactionFormModal";
+import { RulesTab } from "./rules/RulesTab";
+import { UpcomingTab } from "./upcoming/UpcomingTab";
 
 type RecurringTab = "proximos" | "reglas";
 

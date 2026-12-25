@@ -9,7 +9,7 @@ import type {
 } from "@/api/services/recurring-transactions/recurringTransactionTypes";
 import { compareDateOnly, formatDayMonthLabel } from "@/utils/dateHelpers";
 import { isOverdue, type OccurrenceBadge } from "@/utils/occurrenceBadges";
-import { joinWithAnd } from "./recurrencePattern";
+import { joinWithAnd } from "../ruleForm/recurrencePattern";
 
 const AUTO_CONFIRMED_SEAL: OccurrenceBadge = {
   label: "Confirmada automáticamente",

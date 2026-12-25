@@ -24,7 +24,7 @@ import {
 } from "./recurringTransactionSchema";
 import { getCreateValues, getEditValues } from "./ruleFormValues";
 import { toRecurrencePatternRequest } from "./recurrencePattern";
-import { getCurrencyChangeWarning } from "./currencyChange";
+import { getCurrencyChangeWarning } from "../shared/currencyChange";
 import { RecurrencePatternFields } from "./RecurrencePatternFields";
 import { RecurrencePreview } from "./RecurrencePreview";
 import { useFormErrorHandler } from "@/hooks/useFormErrorHandler";
@@ -50,11 +50,11 @@ import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { getNumericInputChangeValue, getNumericInputValue } from "@/utils/numericInput";
 import { cn } from "@/utils/utils";
-import { AccountSelect } from "./AccountSelect";
-import { CategorySelect } from "./CategorySelect";
-import { CurrencyChangeWarning } from "./CurrencyChangeWarning";
-import { LABEL_CLASS } from "./formStyles";
-import { REACTIVATE_ON_SAVE_WARNING } from "./ruleStatus";
+import { AccountSelect } from "../shared/AccountSelect";
+import { CategorySelect } from "../shared/CategorySelect";
+import { CurrencyChangeWarning } from "../shared/CurrencyChangeWarning";
+import { LABEL_CLASS } from "../shared/formStyles";
+import { REACTIVATE_ON_SAVE_WARNING } from "../rules/ruleStatus";
 
 interface RecurringTransactionFormModalProps {
   open: boolean;

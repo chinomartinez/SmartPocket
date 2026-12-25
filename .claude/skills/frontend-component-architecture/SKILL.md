@@ -27,7 +27,7 @@ Estructura de componentes, naming conventions, code quality principles, y access
 
 ### Filosofía
 
-**Mantener FLAT por defecto**. Para evitar nesting innecesario, cada feature debe ser una carpeta con sus componentes UI, schemas Zod, y helpers específicos en raíz.
+**Mantener FLAT por defecto**. Cada feature debe ser una carpeta con sus componentes UI, schemas Zod, y helpers específicos en raíz.
 
 ```
 src/features/{feature}/
@@ -52,22 +52,27 @@ src/features/accounts/
 
 ### Cuándo crear subcarpetas
 
-**IMPORTANTE!** Solo crear subcarpeta si el conteo de archivos de un tipo especifico es igual o mayor a 4 (ej: 4+ components, 4+ hooks, etc). Esto mantiene la estructura simple y evita nesting innecesario.
+Contá los archivos sueltos en la raíz de la feature, sin los tests, y aplicá el primer nivel que alcance:
+
+1. **Plana:** hasta 10 archivos, todo en la raíz.
+2. **Por área:** con más de 10, una subcarpeta por parte funcional de la feature (una pestaña, un formulario, un detalle). En la raíz quedan las páginas y lo que las conecta; lo que usan varias áreas va en `shared/`.
+3. **Por tipo:** solo dentro de un área que pasa los 10 archivos y no se puede dividir en áreas más chicas (`components/`, `hooks/`).
+
+Revisá el conteo cada vez que agregás archivos: el cambio que pasa el límite es el que reorganiza. Cada test va junto al archivo que prueba.
 
 ```
-src/features/transactions/
-  ├── components/
-  │   ├── TransactionCard.tsx
-  │   ├── TransactionForm.tsx
-  │   ├── TransactionFilters.tsx
-  │   └── TransactionModal.tsx
-  ├── useTransactionFilters.ts  # Custom UI hook (estado de filtros)
-  ├── transactionSchema.ts
-  └── TransactionDetails.tsx
-
+src/features/recurring-transactions/
+  ├── RecurringTransactionsPage.tsx
+  ├── RecurringRuleDetailPage.tsx
+  ├── rules/          # Pestaña Reglas: lista, filtros, estado, eliminar
+  ├── ruleForm/       # Alta y edición: modal, schema, patrón
+  ├── ruleDetail/     # Encabezado e historial
+  ├── upcoming/       # Pestaña Próximas
+  ├── occurrences/    # Pago, estado y acciones de una ocurrencia
+  └── shared/         # Lo que usan varias áreas
 ```
 
-**Regla:** Refactorizar cuando sea necesario, NO en anticipación.
+Entre áreas de la misma feature se importa con rutas relativas (`../shared/formStyles`).
 
 ---
 

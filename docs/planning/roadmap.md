@@ -9,8 +9,10 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 
 ## Estado Actual del Proyecto
 
-- **Fase Actual**: Fase 3 - Desarrollo del MVP (25%)
-- **Última Actualización**: Fase 3.10 completada
+- **Fase Actual**: Fase 3 - Desarrollo del MVP
+- **Hecho**: fases 3.1 a 3.7
+- **Próxima fase**: 3.8 - Gráficos
+- **Última Actualización**: 27/12/2026
 
 ---
 
@@ -56,11 +58,15 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 - **Documentación**: Patrones de Services y Hooks documentados en copilot-instructions.md
 - **Pospuesto**: MSW (backend disponible), Zustand (no necesario aún), Skeleton loaders (se crearán en Fase 3)
 
-### Fase 3: Desarrollo del MVP (En Progreso - 15%)
+### Fase 3: Desarrollo del MVP (En Progreso)
 
 **Objetivo**: Implementar funcionalidades core con integración completa al backend API .NET.
 
-**Orden de Implementación**: Cuentas → Categorías → Transacciones → Transferencias → Próximos Pagos → Dashboard Real → Gráficos
+**Orden de Implementación**: Cuentas → Categorías → Transacciones → Transferencias → Próximos Pagos → Dashboard Real → Tarjetas de crédito → Gráficos → Importar desde Excel → Puesta en producción → Pulido → Validación
+
+La puesta en producción va después de los gráficos y la importación, con todas las funciones hechas, y antes del pulido, para pulir con lo que aparezca en el uso real.
+
+**Después del MVP:** tags en transacciones (FR12), validar el saldo en transferencias (FR20), tests E2E (NFR24) y deploy automático (parte de NFR26).
 
 ---
 
@@ -107,14 +113,14 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 
 #### 3.3: Transaction Management
 
-**Estado:** ✅ **Ya implementado 95%**
+**Estado:** ✅ **Ya implementado** (FR12 diferido post-MVP)
 
 **Resultado de Usuario:** El usuario puede registrar ingresos y gastos diarios con velocidad (<30s), usar mini calculadora integrada para sumar componentes de gastos compuestos, filtrar y buscar transacciones históricas, y gestionar sus finanzas con tags opcionales y descripciones.
 
 **FRs**
 
 - [x] FR11: Registrar transacciones con fecha, monto, cuenta, categoría, descripción
-- [] FR12: Agregar tags opcionales a transacciones
+- [] FR12: Agregar tags opcionales a transacciones (Diferido post-MVP)
 - [x] FR13: Editar detalles de transacción
 - [x] FR14: Eliminar transacciones con soft delete y recalculación de balances
 - [x] FR15: Filtrar transacciones por cuentas, tipo, periodo o description
@@ -181,53 +187,7 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 
 ---
 
-#### 3.7: Data Visualization & Analytics
-
-**Estado:** ⏳ Pendiente
-
-**Resultado de Usuario:** El usuario puede analizar sus patrones de gastos por categoría con gráficos de torta/donut, visualizar evolución temporal de ingresos/gastos con gráficos de líneas/barras, y seleccionar períodos de análisis (mensual, trimestral, anual) para tomar decisiones financieras informadas.
-
-**FRs:**
-
-- [] FR35: Ver desglose de gastos por categoría en gráfico torta/donut
-- [] FR36: Ver evolución financiera temporal en gráficos líneas/barras
-- [] FR37: Seleccionar rango de fecha para visualizaciones de gráficos
-
----
-
-#### 3.8: Data Import & Migration
-
-**Estado:** ⏳ Pendiente
-
-**Resultado de Usuario:** El usuario puede importar sus datos financieros históricos desde archivos Excel con validación automática de integridad, permitiendo migrar desde otras herramientas sin pérdida de información.
-
-**FRs:**
-
-- [] FR38: Importar datos financieros históricos desde Excel
-- [] FR39: Validar integridad de datos durante importación
-
----
-
-#### 3.9: System Quality & User Experience Polish
-
-**Estado:** ⏳ Pendiente
-
-**Resultado de Usuario:** El usuario experimenta una aplicación pulida y confiable con performance óptima (1000-2000 transacciones sin degradación), acceso multi-dispositivo responsive (desktop/tablet/mobile), navegación por teclado completa, y 0 bugs críticos para adopción definitiva.
-
-**FRs:**
-
-- [] FR40: Manejar 1000-2000 transacciones sin degradación de performance
-- [] FR41: Preservar datos financieros con soft delete
-- [] FR42: Acceso desde navegadores desktop (Chrome, Edge, Brave)
-- [] FR43: Acceso desde navegadores móviles con interfaz touch-optimized
-- [] FR44: Acceso desde dispositivos tablet con layout responsive
-- [] FR45: Cumplir browser support, responsive design, touch-friendly UI
-- [] FR46: Conexión a internet activa requerida (online-only en MVP)
-- [] NFR1-NFR26: Performance, seguridad, integridad, deployment, usabilidad, accesibilidad
-
----
-
-#### 3.10: Credit Card Management
+#### 3.7: Credit Card Management
 
 **Estado:** ✅ Implementado 100%
 
@@ -237,7 +197,7 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 
 **Orden de Implementación:** Tarjetas → Compras y suscripciones → Preview y resúmenes → Pagos de resúmenes
 
-##### 3.10.1: Credit Card Management
+##### 3.7.1: Credit Card Management
 
 **FRs**
 
@@ -247,7 +207,7 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 - [x] FR52: Eliminar tarjetas de crédito mediante soft delete
 - [x] FR53: Ocultar en cascada las compras, suscripciones y cuotas asociadas a una tarjeta eliminada
 
-##### 3.10.2: Credit Card Purchases & Subscriptions
+##### 3.7.2: Credit Card Purchases & Subscriptions
 
 **FRs**
 
@@ -261,7 +221,7 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 - [x] FR61: Calcular y mostrar el estado de la compra completa: en proceso, pagada o finalizada
 - [x] FR62: Calcular y mostrar el estado de la suscripción: activa o cancelada
 
-##### 3.10.3: Credit Card Statements & Installments
+##### 3.7.3: Credit Card Statements & Installments
 
 **FRs**
 
@@ -275,7 +235,7 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 - [x] FR70: Editar o eliminar resúmenes cerrados sin pagar, devolviendo sus cuotas al pool
 - [x] FR71: Impedir cambios sobre las cuotas incluidas en un resumen pagado
 
-##### 3.10.4: Credit Card Statement Payments
+##### 3.7.4: Credit Card Statement Payments
 
 **FRs**
 
@@ -300,6 +260,100 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 - Diseño funcional: `backend/src/SmartPocket.Domain/CreditCards/smart-pocket-tarjeta-credito-diseno.md`
 - Endpoints actuales: `CreditCardsController`, `CreditCardPurchasesController`, `CreditCardSubscriptionsController` y `CreditCardStatementsController`
 - Las cuotas no se gestionan como un CRUD independiente: se generan desde las compras y se asignan o liberan al confirmar, editar o eliminar resúmenes.
+
+---
+
+#### 3.8: Data Visualization & Analytics
+
+**Estado:** ⏳ Pendiente
+
+**Resultado de Usuario:** El usuario puede analizar sus patrones de gastos por categoría con gráficos de torta/donut, visualizar evolución temporal de ingresos/gastos con gráficos de líneas/barras, y seleccionar períodos de análisis (mensual, trimestral, anual) para tomar decisiones financieras informadas.
+
+**FRs:**
+
+- [] FR35: Ver desglose de gastos por categoría en gráfico torta/donut
+- [] FR36: Ver evolución financiera temporal en gráficos líneas/barras
+- [] FR37: Seleccionar rango de fecha para visualizaciones de gráficos
+
+**Decisiones:**
+
+- Los pagos de resumen cuentan por lo que se pagó, en el mes del pago, en una porción "Tarjeta de crédito". No se reparten por categoría: los consumos cargados en un resumen pueden ser solo una parte de lo que se paga, y repartirlos daría números falsos.
+
+**Decisiones abiertas:**
+
+- Si los gráficos muestran una cuenta o varias de la misma moneda juntas, y si cuentan las transferencias. Recomendación: todas las de una misma moneda, sin transferencias, con la opción de filtrar por cuenta.
+
+---
+
+#### 3.9: Data Import & Migration
+
+**Estado:** ⏳ Pendiente
+
+**Resultado de Usuario:** El usuario puede importar sus datos financieros históricos desde archivos Excel con validación automática de integridad, permitiendo migrar desde otras herramientas sin pérdida de información.
+
+**Alcance:** una importación de un solo uso, sin pantalla. Al terminar, se comparan los totales importados con los del Excel.
+
+**FRs:**
+
+- [] FR38: Importar datos financieros históricos desde Excel
+- [] FR39: Validar integridad de datos durante importación
+
+---
+
+#### 3.10: Puesta en producción
+
+**Estado:** ⏳ Pendiente
+
+**Resultado de Usuario:** El usuario puede usar SmartPocket todos los días desde la computadora y el celular, con acceso restringido y sus datos respaldados.
+
+**Tareas:**
+
+- [] Probar el alojamiento: la API y la webapp corriendo unos días en el celular viejo
+- [] Decidir el alojamiento
+- [] Decidir y configurar el acceso (NFR9)
+- [] HTTPS (NFR11)
+- [] Base de datos en el servidor, con una ruta absoluta y permisos restringidos (NFR10, NFR28)
+- [] Backup diario, guardado fuera del servidor, y una prueba de restauración
+- [] Definir cómo se aplican las migraciones en el servidor, con un backup previo
+- [] Zona horaria: usar el mismo "hoy" en toda la app. La tarjeta de ingresos y gastos del mes usa UTC, así que en Argentina pasa al mes siguiente a las 21 del último día del mes
+- [] Build y tests automáticos en cada push (parte de NFR26)
+
+**Decisiones abiertas:**
+
+- **Alojamiento.** El candidato es un celular viejo. .NET no corre directo en Android: hace falta un Linux adentro (por ejemplo, Termux con Debian) o reemplazar el sistema. Los riesgos son que Android cierre el proceso en segundo plano y el desgaste de la batería por estar siempre enchufado. Si la prueba falla, las alternativas son un VPS o una PC.
+- **Acceso.** La API no tiene autenticación, así que no se puede publicar en internet como está. Recomendación: una red privada (por ejemplo, Tailscale), que no necesita programar un login. Hay que confirmar que se pueda instalar en la computadora del trabajo; si no, un login simple.
+
+---
+
+#### 3.11: System Quality & User Experience Polish
+
+**Estado:** ⏳ Pendiente
+
+**Resultado de Usuario:** El usuario experimenta una aplicación pulida y confiable con performance óptima (1000-2000 transacciones sin degradación), acceso multi-dispositivo responsive (desktop/tablet/mobile), navegación por teclado completa, y 0 bugs críticos para adopción definitiva.
+
+**FRs:**
+
+- [] FR40: Manejar 1000-2000 transacciones sin degradación de performance
+- [] FR41: Preservar datos financieros con soft delete
+- [] FR42: Acceso desde navegadores desktop (Chrome, Edge, Brave)
+- [] FR43: Acceso desde navegadores móviles con interfaz touch-optimized
+- [] FR44: Acceso desde dispositivos tablet con layout responsive
+- [] FR45: Cumplir browser support, responsive design, touch-friendly UI
+- [] FR46: Conexión a internet activa requerida (online-only en MVP)
+- [] Requisitos no funcionales que no se cubren en la 3.10 ni quedan para después del MVP
+- [] Quitar la página de prueba `/test-errors` y la de "Configuración", que está vacía
+
+---
+
+#### 3.12: Validación del MVP
+
+**Estado:** ⏳ Pendiente
+
+**Resultado de Usuario:** El usuario reemplaza la app comercial por SmartPocket.
+
+- [] Dos semanas de uso en paralelo con la app actual, sin bugs críticos (NFR17)
+- [] Los saldos coinciden con los de la app actual
+- [] Dejar de usar la app comercial
 
 ---
 

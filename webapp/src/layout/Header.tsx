@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Bars3Icon, BellIcon } from "@heroicons/react/24/outline";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ManualTransactionFormModal } from "@/features/transactions/ManualTransactionFormModal";
+import { ManualTransactionFormModal } from "@/features/transactions/manualForm/ManualTransactionFormModal";
 
 interface HeaderProps {
   onMenuClick: () => void;

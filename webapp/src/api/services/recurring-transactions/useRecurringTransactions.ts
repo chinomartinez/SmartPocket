@@ -15,6 +15,7 @@ import { retryUnlessNotFound } from "@/api/queryRetry";
 import { recurringTransactionService } from "@/api/services/recurring-transactions/recurringTransactionService";
 import { accountKeys } from "@/api/services/accounts/useAccounts";
 import { dashboardKeys } from "@/api/services/dashboard/useDashboard";
+import { reportKeys } from "@/api/services/reports/useReports";
 import { transactionKeys } from "@/api/services/transactions/useTransactions";
 import type {
   OccurrenceItemDTO,
@@ -58,13 +59,14 @@ export const recurringTransactionKeys = {
 
 /**
  * Lo que invalida una mutación que crea, cambia o borra transacciones: también saldos,
- * Transacciones y el dashboard.
+ * Transacciones, el dashboard y Reportes.
  */
 function invalidateAfterTransactionChange(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: recurringTransactionKeys.all });
   queryClient.invalidateQueries({ queryKey: transactionKeys.all });
   queryClient.invalidateQueries({ queryKey: accountKeys.all });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+  queryClient.invalidateQueries({ queryKey: reportKeys.all });
 }
 
 /**
@@ -164,12 +166,13 @@ export function useCreateRecurringTransaction() {
       }
       queryClient.invalidateQueries({ queryKey: recurringTransactionKeys.all });
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: reportKeys.all });
     },
   });
 }
 
 /**
- * Hook para editar una regla. Invalida siempre las cuatro cachés: si hoy es vencimiento y no estaba
+ * Hook para editar una regla. Invalida siempre las cinco cachés: si hoy es vencimiento y no estaba
  * guardado, editar lo guarda en el momento, y con confirmación automática (vieja o nueva) crea su
  * transacción (C12).
  */
@@ -186,8 +189,9 @@ export function useUpdateRecurringTransaction() {
 }
 
 /**
- * Hook para eliminar una regla. Invalida siempre las cuatro cachés: sus pagos pasan a ser
- * transacciones manuales o se eliminan, y en los dos casos cambian Transacciones y el dashboard.
+ * Hook para eliminar una regla. Invalida siempre las cinco cachés: sus pagos pasan a ser
+ * transacciones manuales o se eliminan, y en los dos casos cambian Transacciones, el dashboard y
+ * Reportes.
  * El detalle y el historial de la regla eliminada se marcan viejos sin pedirse de nuevo: la regla
  * ya no existe y el pedido avisaría "Recurso no encontrado" mientras se cierra la pantalla.
  */
@@ -217,12 +221,13 @@ export function useDeleteRecurringTransaction() {
       queryClient.invalidateQueries({ queryKey: transactionKeys.all });
       queryClient.invalidateQueries({ queryKey: accountKeys.all });
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: reportKeys.all });
     },
   });
 }
 
 /**
- * Hook para cancelar una regla. Invalida siempre las cuatro cachés: antes de cancelar se guarda el
+ * Hook para cancelar una regla. Invalida siempre las cinco cachés: antes de cancelar se guarda el
  * vencimiento de hoy si faltaba, y con confirmación automática crea su transacción.
  */
 export function useCancelRecurringTransaction() {
@@ -237,7 +242,8 @@ export function useCancelRecurringTransaction() {
 }
 
 /**
- * Hook para confirmar una ocurrencia. Crea una transacción: cambian saldos, Transacciones y el dashboard.
+ * Hook para confirmar una ocurrencia. Crea una transacción: cambian saldos, Transacciones, el
+ * dashboard y Reportes.
  */
 export function useConfirmOccurrence() {
   const queryClient = useQueryClient();
@@ -259,8 +265,8 @@ export function useConfirmOccurrence() {
 }
 
 /**
- * Hook para editar la transacción de una Confirmada. Cambia el pago: cambian saldos, Transacciones
- * y el dashboard.
+ * Hook para editar la transacción de una Confirmada. Cambia el pago: cambian saldos, Transacciones,
+ * el dashboard y Reportes.
  */
 export function useUpdateOccurrenceTransaction() {
   const queryClient = useQueryClient();
@@ -317,12 +323,13 @@ export function useSkipOverdueOccurrences() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: recurringTransactionKeys.all });
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: reportKeys.all });
     },
   });
 }
 
 /**
- * Deshacer una Confirmada u Omitida. Invalida siempre las cuatro cachés: deshacer una Confirmada
+ * Deshacer una Confirmada u Omitida. Invalida siempre las cinco cachés: deshacer una Confirmada
  * borra su transacción y cambia saldos.
  */
 export function useUndoOccurrence() {

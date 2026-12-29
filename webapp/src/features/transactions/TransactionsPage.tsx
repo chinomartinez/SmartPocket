@@ -1,14 +1,16 @@
 /**
  * Transactions Page
- * Página principal de gestión de transacciones
+ * Página principal de gestión de transacciones. Con una transacción manual en la URL, abre su
+ * diálogo.
  */
 
 import { useState } from "react";
-import { ManualTransactionFormModal } from "./ManualTransactionFormModal";
-import { TransactionFilters } from "./TransactionFilters";
-import { TransactionList } from "./TransactionList";
+import { ManualTransactionFormModal } from "./manualForm/ManualTransactionFormModal";
+import { TransactionFilters } from "./list/TransactionFilters";
+import { TransactionList } from "./list/TransactionList";
 import { useAccounts } from "@/api/services/accounts/useAccounts";
-import { useTransactionFilters } from "./useTransactionFilters";
+import { useLinkedTransaction } from "./useLinkedTransaction";
+import { useTransactionFilters } from "./list/useTransactionFilters";
 import { useTransactionList } from "@/api/services/transactions/useTransactions";
 import type { TransactionRowDTO } from "@/api/services/transactions/transactionTypes";
 
@@ -22,6 +24,7 @@ export function TransactionsPage() {
   // ========================================================================
 
   const [selectedTransactionId, setSelectedTransactionId] = useState<number | undefined>();
+  const { linkedTransactionId, clearLink } = useLinkedTransaction();
 
   // ========================================================================
   // Data Fetching
@@ -45,12 +48,16 @@ export function TransactionsPage() {
   // Handlers
   // ========================================================================
 
+  // Al abrir otro diálogo se descarta el link: si su transacción no se pudo cargar, un reintento
+  // la abriría encima de lo que se está cargando
   const handleOpenManual = (transaction: TransactionRowDTO) => {
+    clearLink();
     setSelectedTransactionId(transaction.id);
   };
 
   const handleCloseModal = () => {
     setSelectedTransactionId(undefined);
+    clearLink();
   };
 
   // ========================================================================
@@ -93,6 +100,8 @@ export function TransactionsPage() {
     );
   }
 
+  const openTransactionId = linkedTransactionId ?? selectedTransactionId;
+
   return (
     <div className="max-w-5xl mx-auto">
       {pageHeader}
@@ -110,9 +119,9 @@ export function TransactionsPage() {
       />
 
       {/* Modal de edición de transacción */}
-      {selectedTransactionId && (
+      {openTransactionId !== undefined && (
         <ManualTransactionFormModal
-          transactionId={selectedTransactionId}
+          transactionId={openTransactionId}
           open={true}
           onOpenChange={(open) => {
             if (!open) handleCloseModal();

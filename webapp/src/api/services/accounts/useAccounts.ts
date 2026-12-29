@@ -7,6 +7,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { accountService } from "@/api/services/accounts/accountService";
 import type { AccountCreateCommand } from "@/api/services/accounts/accountTypes";
 import { dashboardKeys } from "@/api/services/dashboard/useDashboard";
+import { reportKeys } from "@/api/services/reports/useReports";
 import { transactionKeys } from "@/api/services/transactions/useTransactions";
 
 // ============================================================================
@@ -76,8 +77,9 @@ export function useCreateAccount() {
     onSuccess: () => {
       // Invalidar lista de cuentas para refrescar
       queryClient.invalidateQueries({ queryKey: accountKeys.all });
-      // Invalidar dashboard queries para actualizar balances
+      // Invalidar el dashboard y Reportes para actualizar saldos y totales
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: reportKeys.all });
     },
   });
 }
@@ -101,8 +103,9 @@ export function useUpdateAccount() {
       });
       // Las filas de Transacciones muestran la cuenta, también la otra de una transferencia
       queryClient.invalidateQueries({ queryKey: transactionKeys.all });
-      // Invalidar dashboard queries para actualizar balances
+      // Invalidar el dashboard y Reportes para actualizar saldos y totales
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: reportKeys.all });
     },
   });
 }
@@ -119,8 +122,9 @@ export function useDeleteAccount() {
     onSuccess: () => {
       // Invalidar lista de cuentas para refrescar
       queryClient.invalidateQueries({ queryKey: accountKeys.all });
-      // Invalidar dashboard queries para actualizar balances
+      // Invalidar el dashboard y Reportes para actualizar saldos y totales
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: reportKeys.all });
     },
   });
 }

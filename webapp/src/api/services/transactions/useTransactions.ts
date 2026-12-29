@@ -3,14 +3,18 @@
  * Hooks con TanStack Query para operaciones CRUD de transacciones
  */
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { retryUnlessNotFound } from "@/api/queryRetry";
+import { accountKeys } from "@/api/services/accounts/useAccounts";
+import { dashboardKeys } from "@/api/services/dashboard/useDashboard";
+import { reportKeys } from "@/api/services/reports/useReports";
 import { transactionService } from "@/api/services/transactions/transactionService";
 import type {
   ManualTransactionCreateCommand,
+  ManualTransactionGetByIdDTO,
   TransactionListRequest,
 } from "@/api/services/transactions/transactionTypes";
-import { dashboardKeys } from "../dashboard/useDashboard";
-import { accountKeys } from "../accounts/useAccounts";
+import type { ApiError } from "@/api/types";
 
 // ============================================================================
 // Query Keys
@@ -21,7 +25,7 @@ export const transactionKeys = {
   lists: () => [...transactionKeys.all, "list"] as const,
   list: (filters: TransactionListRequest) => [...transactionKeys.lists(), filters] as const,
   manualDetails: () => [...transactionKeys.all, "manual-detail"] as const,
-  manualDetail: (id: number) => [...transactionKeys.manualDetails(), id] as const,
+  manualDetail: (id: number | null) => [...transactionKeys.manualDetails(), id] as const,
 };
 
 // ============================================================================
@@ -29,16 +33,16 @@ export const transactionKeys = {
 // ============================================================================
 
 /**
- * Hook para obtener una transacción manual por ID
- * @param id ID de la transacción
- * @param options Opciones adicionales para useQuery
- * @returns Query con datos de transacción
+ * Hook para obtener una transacción manual por ID; con null no pide nada.
+ * No queda en caché al cerrar el diálogo: tiene que abrir con los datos al día, no con los de una
+ * transacción que se cambió o se eliminó.
  */
-export function useManualTransaction(id: number, options?: { enabled?: boolean }) {
-  return useQuery({
+export function useManualTransaction(id: number | null) {
+  return useQuery<ManualTransactionGetByIdDTO, ApiError>({
     queryKey: transactionKeys.manualDetail(id),
-    queryFn: () => transactionService.getManualById(id),
-    enabled: options?.enabled !== undefined ? options.enabled : !!id,
+    queryFn: id === null ? skipToken : () => transactionService.getManualById(id),
+    gcTime: 0,
+    retry: retryUnlessNotFound,
   });
 }
 
@@ -72,8 +76,9 @@ export function useCreateManualTransaction() {
       queryClient.invalidateQueries({ queryKey: transactionKeys.all });
       // También invalidar accountKeys para actualizar balances
       queryClient.invalidateQueries({ queryKey: accountKeys.all });
-      // Invalidar dashboard queries para actualizar métricas y recientes
+      // Invalidar el dashboard y Reportes para actualizar métricas, recientes y totales
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: reportKeys.all });
     },
   });
 }
@@ -97,8 +102,9 @@ export function useUpdateManualTransaction() {
       });
       // También invalidar accountKeys para actualizar balances
       queryClient.invalidateQueries({ queryKey: accountKeys.all });
-      // Invalidar dashboard queries para actualizar métricas y recientes
+      // Invalidar el dashboard y Reportes para actualizar métricas, recientes y totales
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: reportKeys.all });
     },
   });
 }
@@ -112,18 +118,17 @@ export function useDeleteManualTransaction() {
 
   return useMutation({
     mutationFn: transactionService.deleteManual,
-    onSuccess: (_, deletedId) => {
-      // Primero remover la query del detalle eliminado para evitar refetch 404
-      queryClient.removeQueries({ queryKey: transactionKeys.manualDetail(deletedId) });
-
-      // Luego invalidar las listas para refrescarlas
+    onSuccess: () => {
+      // Solo las listas: el diálogo todavía está abierto, y volver a pedir el detalle de la
+      // transacción eliminada daría 404. El detalle sale de la caché al cerrarlo
       queryClient.invalidateQueries({ queryKey: transactionKeys.lists() });
 
       // Invalidar accountKeys para recalcular balances
       queryClient.invalidateQueries({ queryKey: accountKeys.all });
 
-      // Invalidar dashboard queries para actualizar métricas y recientes
+      // Invalidar el dashboard y Reportes para actualizar métricas, recientes y totales
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: reportKeys.all });
     },
   });
 }

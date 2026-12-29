@@ -79,9 +79,9 @@ export function ManualTransactionFormModal({
   const mode: "create" | "edit" = transactionId ? "edit" : "create";
 
   // Fetch transaction data solo en modo edición
-  const { data: transaction, isLoading: fetchingTransaction } = useManualTransaction(transactionId!, {
-    enabled: mode === "edit" && !!transactionId && open,
-  });
+  const { data: transaction, isLoading: fetchingTransaction } = useManualTransaction(
+    open ? (transactionId ?? null) : null,
+  );
 
   const { data: accounts, isLoading: accountsLoading } = useAccounts();
   const createMutation = useCreateManualTransaction();

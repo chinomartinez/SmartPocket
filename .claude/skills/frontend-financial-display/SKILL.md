@@ -37,10 +37,18 @@ Usar colores específicos según tipo de dato financiero:
 | **Gasto (-)**      | `red`        | `#ef4444`   | `text-red-400`, `bg-red-500`             | Dinero que sale, valores negativos     |
 | **Transferencia**  | `sp-purple`  | `#8b5cf6`   | `text-sp-purple-400`, `bg-sp-purple-500` | Movimiento entre cuentas propias       |
 | **Balance Total**  | `foreground` | Adaptable   | `text-foreground`                        | Balance consolidado (dato neutral)     |
+| **Ahorro**         | `sp-blue/amber` | Condicional | `text-sp-blue-400` / `text-amber-400` | Azul si es cero o positivo, ámbar si es negativo (ver regla abajo) |
 | **Próximo Pago**   | `yellow/red` | Condicional | `text-yellow-400` / `text-red-400`       | Según días restantes (ver regla abajo) |
 | **Primario (CTA)** | `sp-blue`    | `#1e40af`   | `bg-sp-blue-600`, `text-sp-blue-400`     | Botones primarios, links, FAB          |
 
 ### Reglas de Aplicación
+
+**Ahorro (ingresos menos gastos):**
+
+```tsx
+// Igual en el dashboard y en Reportes. En rojo, un ahorro negativo se confundiría con un gasto
+const savingsColor = savings < 0 ? "text-amber-400" : "text-sp-blue-400";
+```
 
 **Próximos Pagos (Urgencia):**
 

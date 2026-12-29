@@ -14,10 +14,13 @@ namespace SmartPocket.Features.Transactions.GetById
             _smartPocketContext = smartPocketContext;
         }
 
+        /// <summary>
+        /// Devuelve null si no existe o no es manual: las demás se editan en la página dueña de su origen.
+        /// </summary>
         public async Task<ManualTransactionGetByIdDTO?> GetById(int id, CancellationToken cancellationToken)
         {
             var result = await _smartPocketContext.Query<Transaction>()
-                .Where(x => x.Id == id)
+                .Where(x => x.Id == id && x.TransactionSourceId == TransactionSourceType.ManualEntry)
                 .Select(x => new ManualTransactionGetByIdDTO
                 {
                     Id = x.Id,

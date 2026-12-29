@@ -1,6 +1,6 @@
 /**
  * TransactionRow Component
- * Fila de transacción de la lista de Transacciones y de los recientes del dashboard
+ * Fila de transacción de la lista de Transacciones, de los recientes del dashboard y de Reportes
  */
 
 import { Link } from "react-router-dom";
@@ -9,13 +9,14 @@ import { IconBox } from "@/components/iconBoxes/IconBox";
 import type { TransactionRowDTO } from "@/api/services/transactions/transactionTypes";
 import { formatDateOnlyLabel, formatRelativeDateOnly } from "@/utils/dateHelpers";
 import { formatSignedCurrency } from "@/utils/formatters";
+import { getManualTransactionPath } from "@/router/routes";
 import { getTransactionRowRoute } from "@/router/transactionRowRoute";
 import { cn } from "@/utils/utils";
 import { getTransactionRowDisplay } from "./transactionRowDisplay";
 
 /**
- * - `list`: card de la lista de Transacciones, que ya filtra por cuenta. La fecha se muestra solo
- *   con `showDate`, porque la lista suele agrupar por día.
+ * - `list`: card de una lista. La fecha y la cuenta se muestran solo con `showDate` y `showAccount`,
+ *   porque Transacciones suele agrupar por día y ya filtra por cuenta.
  * - `compact`: fila de los recientes, con la fecha y la cuenta.
  */
 export type TransactionRowVariant = "list" | "compact";
@@ -25,11 +26,13 @@ interface TransactionRowProps {
   variant: TransactionRowVariant;
   /** En la variante `list`, muestra la fecha: la lista no está agrupada por día */
   showDate?: boolean;
+  /** En la variante `list`, muestra la cuenta: la lista junta varias */
+  showAccount?: boolean;
   /**
-   * Abre el diálogo de la transacción manual en la misma pantalla. Las demás filas son links a
-   * la página dueña de su origen.
+   * Abre el diálogo de la transacción manual en la misma pantalla. Sin esto, la manual es un link a
+   * Transacciones. Las demás filas son siempre links a la página dueña de su origen.
    */
-  onOpenManual: (transaction: TransactionRowDTO) => void;
+  onOpenManual?: (transaction: TransactionRowDTO) => void;
 }
 
 interface VariantClasses {
@@ -59,10 +62,13 @@ export function TransactionRow({
   transaction,
   variant,
   showDate = false,
+  showAccount = false,
   onOpenManual,
 }: TransactionRowProps) {
   const { title, icon, isRecurring } = getTransactionRowDisplay(transaction);
-  const route = getTransactionRowRoute(transaction);
+  const route =
+    getTransactionRowRoute(transaction) ??
+    (onOpenManual ? null : getManualTransactionPath(transaction.id));
   const classes = VARIANT_CLASSES[variant];
 
   const heading =
@@ -71,7 +77,11 @@ export function TransactionRow({
       : title;
   const details =
     variant === "list"
-      ? [showDate && formatDateOnlyLabel(transaction.effectiveDate), transaction.description]
+      ? [
+          showDate && formatDateOnlyLabel(transaction.effectiveDate),
+          showAccount && transaction.account.name,
+          transaction.description,
+        ]
           .filter(Boolean)
           .join(" · ")
       : `${formatRelativeDateOnly(transaction.effectiveDate)} · ${transaction.account.name}`;
@@ -128,7 +138,7 @@ export function TransactionRow({
   }
 
   return (
-    <button type="button" onClick={() => onOpenManual(transaction)} className={className}>
+    <button type="button" onClick={() => onOpenManual?.(transaction)} className={className}>
       {content}
     </button>
   );

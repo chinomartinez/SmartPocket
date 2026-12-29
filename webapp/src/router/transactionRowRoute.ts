@@ -3,7 +3,7 @@ import { getOccurrencePaymentPath, getStatementPaymentsPath, getTransferPath } f
 
 /**
  * A dónde ir al tocar una fila de transacción: la ruta de la página dueña de su origen, o null
- * para la manual, que abre su diálogo en la misma pantalla.
+ * para la manual, que abre su diálogo en la misma pantalla o, desde Reportes, en Transacciones.
  */
 export function getTransactionRowRoute(row: TransactionRowDTO): string | null {
   switch (row.origin) {

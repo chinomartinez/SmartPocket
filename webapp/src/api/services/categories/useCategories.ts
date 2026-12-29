@@ -3,6 +3,7 @@
  * Custom hooks para gestión de categorías con TanStack Query
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { reportKeys } from "@/api/services/reports/useReports";
 import { categoryService } from "@/api/services/categories/categoryService";
 import type {
   CategoryCreateCommand,
@@ -92,6 +93,8 @@ export function useUpdateCategory() {
       // Invalidar queries de categorías y el detalle específico
       queryClient.invalidateQueries({ queryKey: categoryKeys.all });
       queryClient.invalidateQueries({ queryKey: categoryKeys.detail(variables.id) });
+      // El desglose de Reportes muestra el nombre y el ícono de la categoría
+      queryClient.invalidateQueries({ queryKey: reportKeys.all });
     },
   });
 }

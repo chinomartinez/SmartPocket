@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { Link } from "react-router-dom";
 import { useDashboardRecentTransactions } from "@/api/services/dashboard/useDashboard";
-import { ManualTransactionFormModal } from "@/features/transactions/ManualTransactionFormModal";
+import { ManualTransactionFormModal } from "@/features/transactions/manualForm/ManualTransactionFormModal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ROUTES } from "@/router/routes";
 import { Skeleton } from "@/components/ui/skeleton";

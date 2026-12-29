@@ -24,6 +24,8 @@ const axiosInstance: AxiosInstance = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
+  // Listas como ids=1&ids=2, que es como las lee ASP.NET. Por defecto Axios escribe ids[]=1
+  paramsSerializer: { indexes: null },
 });
 
 /**

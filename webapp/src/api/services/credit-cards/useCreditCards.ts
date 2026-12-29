@@ -2,6 +2,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tansta
 import { retryUnlessNotFound } from "@/api/queryRetry";
 import { accountKeys } from "@/api/services/accounts/useAccounts";
 import { dashboardKeys } from "@/api/services/dashboard/useDashboard";
+import { reportKeys } from "@/api/services/reports/useReports";
 import { transactionKeys } from "@/api/services/transactions/useTransactions";
 import { creditCardService } from "./creditCardService";
 import { creditCardStatementService } from "./creditCardStatementService";
@@ -91,12 +92,13 @@ export function useCreditCardStatementPayments(id: number, enabled = true) {
 
 /**
  * Lo que invalida una mutación que cambia pagos de resumen, además de las tarjetas: cada pago es
- * una transacción, así que cambian los saldos, Transacciones y el dashboard.
+ * una transacción, así que cambian los saldos, Transacciones, el dashboard y Reportes.
  */
 function invalidateTransactionData(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: transactionKeys.all });
   queryClient.invalidateQueries({ queryKey: accountKeys.all });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+  queryClient.invalidateQueries({ queryKey: reportKeys.all });
 }
 
 function invalidateCreditCardStatementQueries(
@@ -293,6 +295,7 @@ export function useUpdateCreditCard() {
       // El título de un pago de resumen lleva el nombre de la tarjeta
       queryClient.invalidateQueries({ queryKey: transactionKeys.all });
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: reportKeys.all });
     },
   });
 }

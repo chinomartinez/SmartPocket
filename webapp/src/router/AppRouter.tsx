@@ -15,6 +15,7 @@ import { TransactionsPage } from "@/features/transactions/TransactionsPage";
 import { TransfersPage } from "@/features/transfers/TransfersPage";
 import { RecurringTransactionsPage } from "@/features/recurring-transactions/RecurringTransactionsPage";
 import { RecurringRuleDetailPage } from "@/features/recurring-transactions/RecurringRuleDetailPage";
+import { ReportsPage } from "@/features/reports/ReportsPage";
 import { TestErrors } from "@/components/TestErrors";
 import { ROUTES } from "./routes";
 import SmartPocketLayout from "@/layout/SmartPocketLayout";
@@ -49,8 +50,8 @@ export function AppRouter() {
           {/* Categories - Gestión de Categorías */}
           <Route path={ROUTES.CATEGORIES} element={<CategoriesPage />} />
 
-          {/* Placeholder: Reports (Fase 3) */}
-          <Route path={ROUTES.REPORTS} element={<PlaceholderPage title="Reportes" />} />
+          {/* Reportes - Evolución de ingresos y gastos */}
+          <Route path={ROUTES.REPORTS} element={<ReportsPage />} />
 
           {/* Placeholder: Settings (Fase 3) */}
           <Route path={ROUTES.SETTINGS} element={<PlaceholderPage title="Configuración" />} />

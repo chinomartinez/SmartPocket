@@ -40,6 +40,18 @@ export function getOccurrencePaymentPath(ruleId: number, dueDate: string): strin
 }
 
 /**
+ * Parámetro de Transacciones con el id de la transacción manual que se abre.
+ */
+export const TRANSACTION_PARAM = "transaccion";
+
+/**
+ * Ruta de Transacciones con el diálogo de una transacción manual abierto.
+ */
+export function getManualTransactionPath(id: number): string {
+  return `${ROUTES.TRANSACTIONS}?${TRANSACTION_PARAM}=${id}`;
+}
+
+/**
  * Parámetro de Transferencias con el id de la transferencia que se abre.
  */
 export const TRANSFER_PARAM = "transferencia";

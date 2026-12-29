@@ -13,6 +13,7 @@ import {
 import { retryUnlessNotFound } from "@/api/queryRetry";
 import { accountKeys } from "@/api/services/accounts/useAccounts";
 import { dashboardKeys } from "@/api/services/dashboard/useDashboard";
+import { reportKeys } from "@/api/services/reports/useReports";
 import { transactionKeys } from "@/api/services/transactions/useTransactions";
 import { transferService } from "@/api/services/transfers/transferService";
 import type {
@@ -70,12 +71,13 @@ export function useTransferList(filters: TransferListRequest) {
 
 /**
  * Lo que invalida una mutación de transferencias además de las transferencias: cada una tiene una
- * transacción en cada cuenta, así que cambian los saldos, Transacciones y el dashboard.
+ * transacción en cada cuenta, así que cambian los saldos, Transacciones, el dashboard y Reportes.
  */
 function invalidateTransactionData(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: transactionKeys.all });
   queryClient.invalidateQueries({ queryKey: accountKeys.all });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+  queryClient.invalidateQueries({ queryKey: reportKeys.all });
 }
 
 /**

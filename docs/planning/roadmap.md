@@ -10,9 +10,9 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 ## Estado Actual del Proyecto
 
 - **Fase Actual**: Fase 3 - Desarrollo del MVP
-- **Hecho**: fases 3.1 a 3.7
-- **Próxima fase**: 3.8 - Gráficos
-- **Última Actualización**: 27/12/2026
+- **Hecho**: fases 3.1 a 3.8
+- **Próxima fase**: 3.9 - Importar desde Excel
+- **Última Actualización**: 28/12/2026
 
 ---
 
@@ -265,23 +265,34 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 
 #### 3.8: Data Visualization & Analytics
 
-**Estado:** ⏳ Pendiente
+**Estado:** ✅ Implementado 100%. Spec: `docs/planning/reportes/spec.md`.
 
-**Resultado de Usuario:** El usuario puede analizar sus patrones de gastos por categoría con gráficos de torta/donut, visualizar evolución temporal de ingresos/gastos con gráficos de líneas/barras, y seleccionar períodos de análisis (mensual, trimestral, anual) para tomar decisiones financieras informadas.
+**Falta:** probarla en el celular. Qué probar: `docs/planning/reportes/prueba-en-celular.md`. Cómo abrir la app: `docs/technical/app-en-celular.md`.
+
+**Resultado de Usuario:** El usuario puede revisar cada tanto, en la pantalla Reportes, cuánto ganó, gastó y ahorró por mes o por año, en qué categorías, y llegar hasta las transacciones que lo explican.
 
 **FRs:**
 
-- [] FR35: Ver desglose de gastos por categoría en gráfico torta/donut
-- [] FR36: Ver evolución financiera temporal en gráficos líneas/barras
-- [] FR37: Seleccionar rango de fecha para visualizaciones de gráficos
+- [x] FR35: Ver el desglose de gastos o de ingresos del período por categoría, con monto, porcentaje y barra horizontal, ordenado por monto
+- [x] FR36: Ver la evolución de ingresos y gastos en un gráfico de barras, con el ahorro del período elegido (monto y porcentaje sobre los ingresos)
+- [x] FR37: Ver los reportes por mes o por año y elegir el período tocando su columna
+- [x] FR78: Elegir la moneda y una o varias cuentas de esa moneda
+- [x] FR79: Tocar una categoría para ver su evolución en las barras y sus transacciones del período
 
 **Decisiones:**
 
-- Los pagos de resumen cuentan por lo que se pagó, en el mes del pago, en una porción "Tarjeta de crédito". No se reparten por categoría: los consumos cargados en un resumen pueden ser solo una parte de lo que se paga, y repartirlos daría números falsos.
+- **Pantalla.** Una sola, sin pestañas: arriba las barras, abajo el desglose, con un selector Gastos / Ingresos que cambia solo el desglose.
+- **Barras.** Dos por período, ingresos y gastos, sin colores por categoría. Se toca toda la columna, no solo la barra, y los montos van en un panel fijo, no en un tooltip.
+- **Períodos a la vista.** 5 meses en el celular y 12 en escritorio, con scroll hacia atrás hasta la primera transacción, sin saltear los meses vacíos. La escala se ajusta de a poco a los períodos a la vista: con una única, la inflación dejaría casi invisibles los meses viejos. La contra es que una barra cambia de altura al deslizar. Se descartó mostrar tramos fijos, cada uno con su escala: un mes podía tener más plata y una barra más baja que el anterior. La vista por año funciona igual.
+- **Al entrar.** "Mes", con el mes actual elegido y sin etiqueta de "en curso". Se recuerdan la moneda y las cuentas; el período y la categoría, solo al volver de editar una transacción.
+- **Moneda.** Una sola por vista, sin conversiones. Empieza con todas las cuentas en la moneda de la cuenta principal. Si todas las cuentas son de la misma moneda, el selector de moneda no se muestra.
+- **Ahorro.** Ingresos menos gastos. Sin ingresos en el período, el porcentaje se muestra como "—". Comprar dólares es un gasto común.
+- **Transferencias.** Entre dos cuentas elegidas no cuentan: esa plata no salió de lo que se está mirando. Si la otra cuenta no está elegida, cuentan en la categoría "Transferencias", como gasto o como ingreso. Los ajustes de sistema no cuentan.
+- **Pagos de resumen.** Cuentan por lo que se pagó, en el mes del pago, en "Tarjeta de crédito". No se reparten por categoría: los consumos cargados en un resumen pueden ser solo una parte de lo que se paga, y repartirlos daría números falsos. Al tocarla se ven los pagos, no los consumos.
+- **Categoría elegida.** Al tocar otro período se mantiene la categoría y cambian sus transacciones. Cada transacción se edita donde corresponde a su origen.
+- **Implementación del gráfico.** HTML y CSS propios, sin librería. El componente recibe datos y avisa qué período se eligió; el resto de la pantalla no sabe cómo se dibuja, así se puede pasar a una librería cambiando solo ese componente.
 
-**Decisiones abiertas:**
-
-- Si los gráficos muestran una cuenta o varias de la misma moneda juntas, y si cuentan las transferencias. Recomendación: todas las de una misma moneda, sin transferencias, con la opción de filtrar por cuenta.
+**Fuera de esta fase:** agrupar por semana o día, comparar con el promedio, presupuestos por categoría, ajuste por inflación, proyección de fin de mes y exportación.
 
 ---
 
@@ -362,12 +373,25 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 
 ---
 
-#### Deuda conocida (después de recurrentes)
+#### Deuda conocida
 
-**Estado:** ✅ Resuelta el 24/12/2026. Cada punto dice cómo se resolvió o por qué se descartó.
+**Estado:** ⏳ Quedan cuatro puntos abiertos: la escala de las barras de Reportes, las listas sin límite y dos menores (la caché al editar una categoría y los hooks `useLinked*`). Los demás, que surgieron de recurrentes, se resolvieron el 24/12/2026: cada uno dice cómo o por qué se descartó.
 
-**Origen:** `docs/planning/recurring-events/observaciones-pendientes.md` (puntos 1, 2, 3 y 7).
+**Origen de los puntos de recurrentes:** `docs/planning/recurring-events/observaciones-pendientes.md` (puntos 1, 2, 3 y 7).
 
+- **Escala de las barras de Reportes.** ⏳ Pendiente (29/12/2026). Funciona y es usable, pero al usuario no le cierra del todo.
+  - **Cómo es hoy.** El mes más alto a la vista ocupa todo el alto, y un pico que ya no se ve pesa la mitad cada 6 columnas en el celular y cada 10 en escritorio. Se ajusta en `webapp/src/features/reports/chart/barScale.ts`.
+  - **Qué no cierra.** Una barra que ya se veía cambia de altura al deslizar, y los meses de años viejos llegan al techo igual que los de hoy, aunque sean mucha menos plata: lo único que lo avisa es el "Tope".
+  - **Opciones a evaluar.** Que los años viejos queden algo más bajos (la diferencia sería orientativa, no proporcional), dejar aire arriba o cambiar cuánto tarda en olvidar un pico.
+  - **Opciones descartadas.** Escala solo de lo que se ve (las barras saltan al techo cuando un pico sale de la vista), escala fija para todo el historial (la inflación deja casi invisibles los meses viejos), techo redondo con líneas de referencia y tramos fijos con su propia escala (un mes con más plata podía tener una barra más baja que el anterior).
+  - **Cuándo.** Después de importar el historial (fase 3.9), para decidir con montos reales.
+- **Listas de transacciones sin límite.** ⏳ Pendiente (28/12/2026). Las transacciones de una categoría en Reportes y la lista de Transacciones traen y muestran todas las del período, sin paginado. Con pocos datos no se nota, pero un año de una categoría muy usada puede pasar las cien.
+  - **Opciones a evaluar.** Un botón "Ver más" o scroll infinito.
+  - **Cuándo.** Después de importar el historial (fase 3.9), para decidir con cantidades reales.
+- **Editar una categoría no actualiza Transacciones ni el dashboard.** ⏳ Pendiente, menor (29/12/2026). Pueden mostrar un rato el nombre o el ícono anterior, hasta que se vuelven a pedir los datos. Los montos no cambian.
+  - **Causa.** `useUpdateCategory` (`webapp/src/api/services/categories/useCategories.ts`) invalida `categories` y `reports`, pero no `transactions` ni `dashboard`. Al corregirlo, revisar qué otras pantallas muestran la categoría.
+- **Hooks `useLinked*` repetidos.** ⏳ Pendiente, menor (29/12/2026). Los cuatro que abren un diálogo a partir de un parámetro de la URL son casi iguales. No afecta el uso.
+  - **Opción a evaluar.** Un hook compartido en `webapp/src/hooks/`. Toca varias features, por eso no se hizo en Reportes.
 - **Transacciones de todos los orígenes (feature nueva).** ✅ Resuelto el 24/12/2026 (`docs/planning/transacciones-todos-los-origenes/`). Transacciones, los recientes y los ingresos y gastos del mes muestran y suman todos los orígenes menos los ajustes de sistema, que solo se ven en el saldo. Cada origen se edita o elimina desde su propia feature: la manual desde Transacciones, la de una ocurrencia desde la regla, la transferencia desde Transferencias y el pago de resumen desde la tarjeta. Cumple del todo las historias 55 y 56 de la spec de recurrentes.
 - **Renombrar los casos de uso de Transactions a Manual\*.** ✅ Resuelto el 21/12/2026, en el ticket 01 de la misma feature.
 - **Cuenta o categoría eliminada.** ✅ Resuelto el 21/12/2026 con una regla provisoria: **una cuenta o una categoría en uso no se puede eliminar** (H8 de la spec de recurrentes). Decisión del usuario.

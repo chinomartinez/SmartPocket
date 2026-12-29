@@ -50,6 +50,22 @@ Suma de las **Transacciones** de una cuenta en un mes, de todos los **Orígenes*
 **Ajustes de sistema**.
 _Avoid_: balance mensual
 
+## Reportes
+
+**Período**:
+Mes o año que se analiza en Reportes.
+_Avoid_: rango
+
+**Ahorro**:
+Ingresos menos gastos de un **Período**, en una sola moneda. Puede ser negativo. Su porcentaje se
+calcula sobre los ingresos.
+_Avoid_: balance, ganancia
+
+**Desglose**:
+Reparto de los gastos o de los ingresos de un **Período** por categoría. Las **Transferencias** y los
+**Pagos de resumen**, que no tienen categoría, se agrupan en "Transferencias" y "Tarjeta de crédito".
+_Avoid_: resumen (es el de la tarjeta)
+
 ## Transacciones recurrentes
 
 **Regla**:

@@ -3,13 +3,14 @@ import { Card } from "@/components/ui/card";
 import { formatCurrency, formatCompactCurrency } from "@/utils/formatters";
 
 /**
- * Obtiene la clase de color de texto según el tipo de métrica
+ * Obtiene la clase de color de texto según el tipo de métrica. Un ahorro negativo va en ámbar: en
+ * rojo se confundiría con un gasto
  */
-function getMetricColor(type: FinancialMetricType): string {
+function getMetricColor(type: FinancialMetricType, amount: number): string {
   const colorMap = {
     income: "text-emerald-400",
     expense: "text-red-400",
-    saving: "text-sp-blue-400 dark:text-sp-blue-400",
+    saving: amount < 0 ? "text-amber-400" : "text-sp-blue-400",
   };
 
   return colorMap[type];
@@ -41,7 +42,7 @@ export default function CardItem({
   isHidden = false,
   onTap,
 }: CardItemProps) {
-  const colorClass = getMetricColor(type);
+  const colorClass = getMetricColor(type, amount);
   const formattedAmount = formatCurrency(amount, currencyCode);
   const compactAmount = formatCompactCurrency(amount, currencyCode);
   const variationText = formatVariation(variation);

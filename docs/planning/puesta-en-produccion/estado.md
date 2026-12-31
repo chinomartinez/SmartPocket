@@ -4,7 +4,7 @@ Qué se probó, qué se decidió y qué falta.
 
 **Para retomar:** la prueba de dos semanas del celular está en curso (31/12/2026 al 14/01/2027). Mientras tanto se programa lo de "Falta programar", en ese orden. Antes de conectarse al celular, leer `docs/agents/servidor.md`. El porqué de cada decisión y los problemas ya resueltos están en [`bitacora.md`](bitacora.md).
 
-**Actualizado:** 30/12/2026
+**Actualizado:** 31/12/2026
 
 **Condición:** sin costo mientras alcance con el celular. Nada de servicios pagos ni de un dominio propio.
 
@@ -98,15 +98,9 @@ Es la instalación de prueba, hecha a mano. La reemplaza el script de despliegue
 
 En este orden:
 
-1. [ ] **El mismo "hoy" en toda la app.** Desde las 21, lo que usa `DateTime.UtcNow` ya toma la fecha de mañana. Hay que usar `UserClock` (`SmartPocket.Features/Shared/Clock/`), que ya usan recurrentes y la evolución de Reportes. Queda por cambiar:
-   - Dashboard: `AccountBalancesQueryHandler` y `MonthlyBalancesQueryHandler`
-   - Validators de crear y editar: transacciones, transferencias, compras y suscripciones de tarjeta
-   - Validator del pago de resúmenes: `CreditCardStatementPaymentsBulkCommandValidator`
-   - Dominio: `Transaction`, `CreditCardPurchase` y `CreditCardSubscription`. No conocen `UserClock`: hay que decidir cómo reciben la fecha
-   - Las marcas de auditoría (`CreatedAt`, `LastModifiedAt`) quedan en UTC
-2. [ ] **Script de despliegue**, con backup, migraciones y vuelta atrás. Ver "Despliegue: idea actual"
-3. [ ] **Backup diario** fuera del servidor, y una prueba de restauración
-4. [ ] **Build y tests en cada push**
+1. [ ] **Script de despliegue**, con backup, migraciones y vuelta atrás. Ver "Despliegue: idea actual"
+2. [ ] **Backup diario** fuera del servidor, y una prueba de restauración
+3. [ ] **Build y tests en cada push**
 
 ## Antes de cargar datos reales
 

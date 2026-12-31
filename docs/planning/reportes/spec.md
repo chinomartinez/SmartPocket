@@ -160,7 +160,7 @@ Se ve una sola moneda por vez, con una o varias cuentas de esa moneda.
 - Convertir entre monedas o mostrar un total de varias.
 - Repartir los pagos de resumen por categoría o mostrar los consumos de la tarjeta.
 - El monto único en transferencias entre monedas distintas: `docs/planning/transferencias-entre-monedas/issues/01-monto-unico-entre-monedas.md`. Mientras exista, una transferencia así también se ve mal en Reportes.
-- Que la tarjeta del mes del dashboard use la zona horaria configurada (fase 3.10).
+- Que la tarjeta del mes del dashboard use la zona horaria configurada ("Deuda conocida" del roadmap).
 - Filtrar por categoría en Transacciones.
 
 ## Further Notes

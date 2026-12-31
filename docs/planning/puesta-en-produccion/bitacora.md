@@ -36,6 +36,10 @@ Historia de lo charlado: por qué se decidió cada cosa, qué falló y qué preg
 - **El PIN del celular no se quita**, aunque obligue a desbloquearlo después de un reinicio.
 - **Prueba de dos semanas**, del 31/12/2026 al 14/01/2027.
 
+### 31/12/2026: el "hoy" sale de la fase
+
+- **¿Por qué no se arregla acá el "hoy" en UTC?** Lo había anotado la IA como primera tarea. El usuario decidió que no es parte del despliegue, sea un arreglo chico o grande: está en la "Deuda conocida" del roadmap. Lo próximo a programar es el script de despliegue.
+
 ## Qué falló y cómo se resolvió
 
 - **El botón de SSH no apagaba.** `pgrep -x sshd` no encuentra el proceso cuando se inició con la ruta completa. Se usa `pgrep sshd`.

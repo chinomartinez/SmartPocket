@@ -326,7 +326,6 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 - [] Base de datos en el servidor, con permisos restringidos (NFR10, NFR28)
 - [] Backup diario, guardado fuera del servidor, y una prueba de restauración
 - [] Despliegue con un script: backup, migraciones y vuelta atrás
-- [] Zona horaria: usar el mismo "hoy" en toda la app
 - [] Build y tests automáticos en cada push (parte de NFR26)
 
 **Decisiones:**
@@ -371,10 +370,16 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 
 #### Deuda conocida
 
-**Estado:** ⏳ Quedan cuatro puntos abiertos: la escala de las barras de Reportes, las listas sin límite y dos menores (la caché al editar una categoría y los hooks `useLinked*`). Los demás, que surgieron de recurrentes, se resolvieron el 24/12/2026: cada uno dice cómo o por qué se descartó.
+**Estado:** ⏳ Quedan cinco puntos abiertos: qué día es "hoy" para el usuario, la escala de las barras de Reportes, las listas sin límite y dos menores (la caché al editar una categoría y los hooks `useLinked*`). Los demás, que surgieron de recurrentes, se resolvieron el 24/12/2026: cada uno dice cómo o por qué se descartó.
 
 **Origen de los puntos de recurrentes:** `docs/planning/recurring-events/observaciones-pendientes.md` (puntos 1, 2, 3 y 7).
 
+- **Qué día es "hoy" para el usuario.** ⏳ Pendiente (31/12/2026). No es parte del despliegue: el usuario lo sacó de la fase 3.10.
+  - **Qué pasa.** Parte del backend saca el día de calendario de la hora UTC (`DateOnly.FromDateTime(DateTime.UtcNow)`, `DateTime.UtcNow.Date` o `.AddMonths(-1).Month`), y en Argentina desde las 21 ya es mañana. El saldo inicial y los ajustes de una cuenta, y la cancelación de una suscripción, se guardan con la fecha de mañana. El último día del mes, el dashboard ya muestra el mes siguiente. Los validators y `Transaction` aceptan la fecha de mañana.
+  - **Dónde.** `AccountBalancesQueryHandler`, `MonthlyBalancesQueryHandler`, `Transaction`, `CreditCardPurchase`, `CreditCardSubscription` y los validators de transacciones, transferencias, compras, suscripciones y pago de resúmenes.
+  - **Límite de `UserClock`.** Se hizo para recurrentes, con una zona fija en la configuración (H37: los viajes quedaron fuera del MVP), y también lo usa Reportes. Fuera de esa zona, "hoy" puede ser otro día. El usuario quiere que se use la zona de donde está.
+  - **Opción a evaluar.** La webapp manda la zona del navegador en cada pedido y `UserClock` la usa; si falta o no es válida, usa la configurada. Falta decidir qué zona usa el job de recurrentes, que corre sin navegador. El dominio recibiría la fecha como parámetro, igual que `RecurringTransaction.Cancel(today)`.
+  - **Qué no cambia.** `CreatedAt` y `LastModifiedAt` siguen en UTC, y `EffectiveDate` sigue siendo un `DateOnly`: es el día que elige el usuario, no un instante, así que no hace falta guardar la zona en cada transacción.
 - **Escala de las barras de Reportes.** ⏳ Pendiente (29/12/2026). Funciona y es usable, pero al usuario no le cierra del todo.
   - **Cómo es hoy.** El mes más alto a la vista ocupa todo el alto, y un pico que ya no se ve pesa la mitad cada 6 columnas en el celular y cada 10 en escritorio. Se ajusta en `webapp/src/features/reports/chart/barScale.ts`.
   - **Qué no cierra.** Una barra que ya se veía cambia de altura al deslizar, y los meses de años viejos llegan al techo igual que los de hoy, aunque sean mucha menos plata: lo único que lo avisa es el "Tope".

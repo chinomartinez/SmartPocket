@@ -44,7 +44,7 @@ Reglas:
 - No coloques reglas de negocio, consultas de datos o transformaciones complejas en el controller.
 - Propaga el `CancellationToken` hasta el handler.
 
-La aplicación utiliza `/api` como path base mediante `UsePathBase`; las rutas declaradas en los controllers son relativas a ese prefijo.
+La API responde solo bajo `/api`, con `MapGroup` en `Program.cs`; las rutas declaradas en los controllers son relativas a ese prefijo. Fuera de `/api`, la API entrega la webapp (`WebAppSetup`).
 
 ## Verbos HTTP
 

@@ -1,0 +1,15 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Inicia SmartPocket al encender el celular.
+ip=DIRECCION_TAILSCALE
+log=~/smartpocket-prueba.log
+
+termux-wake-lock
+echo "$(date '+%F %T') celular encendido, esperando Tailscale" >> "$log"
+
+until ifconfig 2>/dev/null | grep -qF "inet $ip "; do sleep 5; done
+
+# Si ya está corriendo, no inicia otra copia.
+pgrep -f '[.]/SmartPocket.WebApi' > /dev/null && exit 0
+
+echo "$(date '+%F %T') Tailscale listo, inicia SmartPocket" >> "$log"
+exec proot-distro login debian -- /root/smartpocket-prueba/iniciar.sh >> "$log" 2>&1 < /dev/null

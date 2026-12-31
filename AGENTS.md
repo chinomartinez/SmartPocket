@@ -39,7 +39,8 @@ dotnet run --project SmartPocket.WebApi/SmartPocket.WebApi.csproj
 - `webapp/.env.development` (está en el repo) define `VITE_API_BASE_URL=http://localhost:5261/api`. Mantenelo igual al perfil HTTP de `backend/src/SmartPocket.WebApi/Properties/launchSettings.json`. No tiene secretos, así que cualquier clon o worktree funciona sin copiar archivos env.
 - Usá `webapp/.env.local` o `webapp/.env.development.local` (ignorados por git) solo para cambios personales. Nunca pongas secretos en `.env.development`.
 - Vite redirige `/api` a `VITE_API_BASE_URL` y, si no está, a `http://localhost:5000`. No dependas de ese valor por defecto cuando usás el perfil de arranque de .NET.
-- El backend usa `/api` como path base: las URLs de los services del frontend son relativas a `/api` y tienen que coincidir con las rutas REST existentes.
+- El backend responde solo bajo `/api`: las URLs de los services del frontend son relativas a `/api` y tienen que coincidir con las rutas REST existentes.
+- En producción la API entrega la webapp compilada, que va en la carpeta `wwwroot` de la publicación, y `webapp/.env.production` usa `/api`. En desarrollo no hay `wwwroot`: la webapp la sirve Vite.
 
 ## Base de datos local y worktrees
 
@@ -78,6 +79,18 @@ powershell -ExecutionPolicy Bypass -File scripts/setup-worktree.ps1 [-Force] [-S
 - Tailwind es v4: usá `@import "tailwindcss"`, `@theme`, colores del tema en OKLCH y el plugin de Tailwind para Vite. No agregues un `tailwind.config.js` de la v3 ni directivas `@tailwind`.
 - Usá `cn()` para las clases condicionales de Tailwind y mantené los layouts responsive pensados primero para mobile.
 - No registres en logs tokens, contraseñas, headers, API keys ni datos sensibles. No pongas secretos en el código ni en archivos de entorno que se suben al repo.
+
+## Servidor
+
+Antes de conectarte al servidor o de cambiar algo en él, leé `docs/agents/servidor.md`. Los niveles son:
+
+1. **Libre:** mirar estado, recursos y logs de la app, sin cambiar nada.
+2. **Con el OK del usuario cada vez:** instalar, copiar, publicar, iniciar o detener procesos, migrar, configurar y borrar. Lo que no figura en ningún nivel va acá.
+3. **Nunca, lo hace el usuario:** exponer algo a internet, cambiar accesos, ver secretos, leer o tocar la base real y sus backups, rootear, y tocar archivos ajenos a SmartPocket.
+
+Usá solo bases de prueba. Si un permiso se rechaza, no busques otro camino para hacer lo mismo.
+
+Si el usuario pregunta cómo entrar al celular desde la PC: tocar `ssh-switch` en el widget del celular hasta que diga `SSH PRENDIDO` (se apaga solo en 1 hora) y correr `ssh celular` en PowerShell, con la contraseña de Termux. Para entrar a Debian, `proot-distro login debian`. El atajo `celular` está en `~/.ssh/config` de su PC; si no conecta, puede haber cambiado la IP.
 
 ## Deuda conocida
 

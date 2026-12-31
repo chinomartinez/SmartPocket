@@ -1,2 +1,5 @@
 # Los hooks los ejecuta sh (Git Bash en Windows): con CRLF fallan.
 .githooks/* text eol=lf
+
+# Corren en el celular (Termux y Debian): con CRLF fallan.
+scripts/celular/* text eol=lf

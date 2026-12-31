@@ -30,7 +30,7 @@ namespace SmartPocket.WebApi
                 x.Conventions.Add(new ApiProducesConvention());
                 x.Filters.AddService<ErrorResultFilter>();
             });
-            services.AddSmartPocketOpenApi();
+            services.AddSmartPocketOpenApi(_PREFIX);
 
             services.AddErrors();
             AddDbContext(services, configuration, env);
@@ -55,7 +55,7 @@ namespace SmartPocket.WebApi
         private static void AddApplication(WebApplication app)
         {
             app.UseErrorMiddlewares(isDevelopment: app.Environment.IsDevelopment());
-            app.UseSmartPocketOpenApi();
+            app.UseWebApp();
 
             var origins = app.Configuration.GetSection("AllowedOrigins").Get<string[]>() 
                 ?? Array.Empty<string>();
@@ -73,10 +73,13 @@ namespace SmartPocket.WebApi
             }
 
             app.UseRouting();
-            app.UsePathBase(_PREFIX);
 
             app.UseAuthorization();
-            app.MapControllers();
+
+            // Solo bajo el prefijo: React usa rutas con los mismos nombres, como /accounts.
+            var api = app.MapGroup(_PREFIX);
+            api.MapControllers();
+            api.MapSmartPocketOpenApi(app.Environment, _PREFIX);
         }
     }
 }

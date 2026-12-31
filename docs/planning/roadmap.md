@@ -313,31 +313,26 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 
 #### 3.10: Puesta en producción
 
-**Estado:** ⏳ Pendiente
+**Estado:** 🔄 En pruebas
 
 **Resultado de Usuario:** El usuario puede usar SmartPocket todos los días desde la computadora y el celular, con acceso restringido y sus datos respaldados.
 
+**Detalle:** [qué se probó, qué se decidió y qué falta](puesta-en-produccion/estado.md).
+
 **Tareas:**
 
-- [] Probar el alojamiento: la API y la webapp corriendo unos días en el celular viejo
-- [] Decidir el alojamiento
-- [] Configurar el acceso con Tailscale (NFR9) y HTTPS (NFR11)
-- [] Confirmar que se pueda instalar Tailscale en la computadora del trabajo
-- [] Base de datos en el servidor, con una ruta absoluta y permisos restringidos (NFR10, NFR28)
+- [] Probar y decidir el alojamiento. Primera opción: un celular viejo como servidor, con Tailscale
+- [] Acceso privado (NFR9) con HTTPS (NFR11)
+- [] Base de datos en el servidor, con permisos restringidos (NFR10, NFR28)
 - [] Backup diario, guardado fuera del servidor, y una prueba de restauración
-- [] Definir cómo se aplican las migraciones en el servidor, con un backup previo
-- [] Zona horaria: usar el mismo "hoy" en toda la app. La tarjeta de ingresos y gastos del mes usa UTC, así que en Argentina pasa al mes siguiente a las 21 del último día del mes
+- [] Despliegue con un script: backup, migraciones y vuelta atrás
+- [] Zona horaria: usar el mismo "hoy" en toda la app
 - [] Build y tests automáticos en cada push (parte de NFR26)
 
 **Decisiones:**
 
-- **Costo.** La puesta en producción no puede tener costo: nada de servicios pagos ni de un dominio propio. Antes de empezar hay que confirmar las condiciones de los planes gratuitos.
-- **Acceso.** Tailscale, con el plan gratuito. La API no tiene autenticación, así que no se puede publicar en internet como está; con una red privada no hace falta programar un login. Si no se puede instalar en la computadora del trabajo, ahí se usa la app desde el celular personal. Publicarla con Tailscale Funnel necesitaría antes un login.
-- **Opciones descartadas.** Cloudflare Tunnel con Access necesita un dominio propio, que se paga. Cloudflare Containers es pago y su disco es temporal: se perdería la base SQLite.
-
-**Decisiones abiertas:**
-
-- **Alojamiento.** El candidato es un celular viejo. .NET no corre directo en Android: hace falta un Linux adentro (por ejemplo, Termux con Debian) o reemplazar el sistema. Los riesgos son que Android cierre el proceso en segundo plano y el desgaste de la batería por estar siempre enchufado. Si la prueba falla, el plan B es un VPS gratuito (por ejemplo, el de Oracle) o una PC propia.
+- **Costo.** La puesta en producción no puede tener costo: nada de servicios pagos ni de un dominio propio.
+- **Acceso.** La API no tiene autenticación, así que nunca se publica en internet sin un login o una red privada adelante.
 
 ---
 
@@ -358,6 +353,7 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 - [] FR46: Conexión a internet activa requerida (online-only en MVP)
 - [] Requisitos no funcionales que no se cubren en la 3.10 ni quedan para después del MVP
 - [] Quitar la página de prueba `/test-errors` y la de "Configuración", que está vacía
+- [] Cambiar el título "Vite + React + TS" y el ícono de Vite por los de SmartPocket (`webapp/index.html`)
 
 ---
 

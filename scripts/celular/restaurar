@@ -1,0 +1,50 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Para emergencias: cambia la base por una copia. Se pierde lo cargado después de esa copia.
+# Uso: restaurar                                     muestra las copias que hay
+#      restaurar <copia> [v0.1.0] [--saldos-cambian]  la restaura; con versión, también la cambia
+# Sin versión queda la actual, que aplica a la copia las migraciones que le falten.
+set -o pipefail
+origen=${SMARTPOCKET_DESTINO:-drive:SmartPocket/backups}
+
+instalar() { proot-distro login debian -- /root/smartpocket/instalar.sh "$@"; }
+fallar() { echo "ERROR: $*" >&2; exit 1; }
+
+if [[ $# -eq 0 ]]; then
+  echo "En el celular:"
+  instalar listar
+  echo "En Google Drive:"
+  rclone lsf --files-only --include 'smartpocket-*.db.gz' "$origen" | sort || echo "(no se pudo consultar)"
+  echo
+  echo "Para restaurar una: restaurar <copia> [v0.1.0]"
+  exit
+fi
+
+copia=$1
+shift
+version=
+opciones=()
+for parametro in "$@"; do
+  if [[ $parametro == --saldos-cambian ]]; then opciones+=("$parametro")
+  elif [[ -z $version && $parametro =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then version=$parametro
+  else fallar "no se entiende '$parametro'"; fi
+done
+
+if [[ -z $version ]]; then
+  version=$(instalar version)
+  [[ -n $version ]] || fallar "no hay una versión instalada: indicar cuál, por ejemplo v0.1.0"
+fi
+
+echo "La base actual se reemplaza por $copia y queda la versión $version."
+echo "Lo cargado después de esa copia deja de verse. Antes se guarda la base actual."
+printf "Para seguir, escribir RESTAURAR: "
+read -r respuesta
+[[ $respuesta == RESTAURAR ]] || fallar "cancelado, no se cambió nada"
+
+# Nada de esto toca la base: solo deja la copia lista y revisada.
+if [[ $copia =~ ^smartpocket-[0-9]{4}-[0-9]{2}-[0-9]{2}\.db\.gz$ ]]; then
+  rclone cat "$origen/$copia" | gunzip | instalar recibir || fallar "no se pudo traer la copia de Drive; no se cambió nada"
+else
+  instalar recibir "$copia" < /dev/null || fallar "no se cambió nada"
+fi
+
+exec desplegar "$version" --restaurar "${opciones[@]}"

@@ -10,9 +10,9 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 ## Estado Actual del Proyecto
 
 - **Fase Actual**: Fase 3 - Desarrollo del MVP
-- **Hecho**: fases 3.1 a 3.8
+- **Hecho**: fases 3.1 a 3.8 y 3.10
 - **Próxima fase**: 3.9 - Importar desde Excel
-- **Última Actualización**: 28/12/2026
+- **Última Actualización**: 1/1/2027
 
 ---
 
@@ -66,7 +66,7 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 
 La puesta en producción va después de los gráficos y la importación, con todas las funciones hechas, y antes del pulido, para pulir con lo que aparezca en el uso real.
 
-**Después del MVP:** tags en transacciones (FR12), validar el saldo en transferencias (FR20), tests E2E (NFR24) y deploy automático (parte de NFR26).
+**Después del MVP:** tags en transacciones (FR12), validar el saldo en transferencias (FR20) y tests E2E (NFR24).
 
 ---
 
@@ -313,20 +313,25 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 
 #### 3.10: Puesta en producción
 
-**Estado:** 🔄 En pruebas
+**Estado:** ✅ Hecho (1/1/2027)
 
 **Resultado de Usuario:** El usuario puede usar SmartPocket todos los días desde la computadora y el celular, con acceso restringido y sus datos respaldados.
 
-**Detalle:** [qué se probó, qué se decidió y qué falta](puesta-en-produccion/estado.md).
+**Detalle:** [cómo funciona](puesta-en-produccion/README.md) y [qué se probó, qué se decidió y qué falta](puesta-en-produccion/estado.md).
 
 **Tareas:**
 
-- [] Probar y decidir el alojamiento. Primera opción: un celular viejo como servidor, con Tailscale
-- [] Acceso privado (NFR9) con HTTPS (NFR11)
-- [] Base de datos en el servidor, con permisos restringidos (NFR10, NFR28)
-- [] Backup diario, guardado fuera del servidor, y una prueba de restauración
-- [] Despliegue con un script: backup, migraciones y vuelta atrás
-- [] Build y tests automáticos en cada push (parte de NFR26)
+- [x] Probar y decidir el alojamiento: un celular viejo como servidor, con Tailscale
+- [x] Acceso privado (NFR9), con Tailscale. Sin HTTPS (NFR11), por decisión del usuario: Tailscale ya cifra la conexión
+- [x] Base de datos en el servidor, con permisos restringidos (NFR10, NFR28)
+- [x] Backup diario en Google Drive, y una prueba de restauración
+- [x] Despliegue de una versión con un comando: backup, migraciones y vuelta atrás (parte de NFR26). GitHub la arma al publicar un tag
+- [x] Build y tests automáticos en cada push (parte de NFR26)
+
+**Después, cuando el usuario avise:**
+
+- [] Dos semanas de uso real, para medir batería, temperatura y estabilidad
+- [] GitHub despliega solo al publicar un tag
 
 **Decisiones:**
 

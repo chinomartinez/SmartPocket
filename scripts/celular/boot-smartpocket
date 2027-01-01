@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Inicia SmartPocket al encender el celular.
+# Inicia sshd y SmartPocket al encender el celular.
 ip=DIRECCION_TAILSCALE
 log=~/smartpocket-prueba.log
 
@@ -8,8 +8,14 @@ echo "$(date '+%F %T') celular encendido, esperando Tailscale" >> "$log"
 
 until ifconfig 2>/dev/null | grep -qF "inet $ip "; do sleep 5; done
 
-# Si ya está corriendo, no inicia otra copia.
+# Si sshd ya está corriendo, este falla por el puerto ocupado y no cambia nada.
+"$(command -v sshd)" -f ~/.ssh/sshd_smartpocket >> "$log" 2>&1
+
+# El backup diario queda corriendo aparte. Si ya hay uno, este termina solo.
+setsid nohup respaldar --diario > /dev/null 2>&1 < /dev/null &
+
+# Si la app ya está corriendo, no inicia otra copia.
 pgrep -f '[.]/SmartPocket.WebApi' > /dev/null && exit 0
 
 echo "$(date '+%F %T') Tailscale listo, inicia SmartPocket" >> "$log"
-exec proot-distro login debian -- /root/smartpocket-prueba/iniciar.sh >> "$log" 2>&1 < /dev/null
+exec proot-distro login debian -- /root/smartpocket/iniciar.sh >> "$log" 2>&1 < /dev/null

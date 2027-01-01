@@ -1,0 +1,54 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Sube a Google Drive una copia diaria de la base y conserva las últimas 15.
+# Uso: respaldar            hace el backup ahora
+#      respaldar --diario   queda corriendo y lo hace una vez por día (lo inicia el arranque)
+set -o pipefail
+umask 077
+destino=${SMARTPOCKET_DESTINO:-drive:SmartPocket/backups}
+copias=15
+hora=4
+marca=~/.ultimo-respaldo
+log=~/respaldar.log
+
+respaldar() {
+  local nombre tmp
+  nombre=smartpocket-$(date +%F).db.gz
+  tmp=$(mktemp -d) || return 1
+  if proot-distro login debian -- /root/smartpocket/instalar.sh copiar | gzip > "$tmp/$nombre" \
+    && rclone copyto "$tmp/$nombre" "$destino/$nombre"; then
+    rm -rf "$tmp"
+    date +%s > "$marca"
+    echo "$(date '+%F %T') Backup subido: $nombre"
+  else
+    rm -rf "$tmp"
+    echo "$(date '+%F %T') FALLÓ el backup"
+    return 1
+  fi
+  # Por cantidad y no por antigüedad: tras una pausa larga no borra las viejas de golpe.
+  rclone lsf --files-only --include 'smartpocket-*.db.gz' "$destino" | sort | head -n "-$copias" \
+    | while read -r viejo; do rclone deletefile "$destino/$viejo" < /dev/null; done \
+    || echo "AVISO: no se pudieron borrar las copias viejas"
+}
+
+# Toca si hoy no hubo backup y ya es la hora, o si pasaron más de 24 horas (celular apagado).
+toca() {
+  local ultimo
+  ultimo=$(cat "$marca" 2>/dev/null)
+  [[ $ultimo =~ ^[0-9]+$ ]] || return 0
+  (($(date +%s) - ultimo > 86400)) && return 0
+  [[ $(date -d "@$ultimo" +%F) != "$(date +%F)" ]] && (($(date +%-H) >= hora))
+}
+
+case "${1:-}" in
+  "") respaldar 2>&1 | tee -a "$log" ;;
+  --diario)
+    exec 9> ~/.respaldar.lock
+    flock -n 9 || exit 0
+    # Si falla, por ejemplo sin internet, reintenta a los 15 minutos.
+    while true; do
+      toca && respaldar >> "$log" 2>&1 9>&-
+      sleep 900 9>&-
+    done
+    ;;
+  *) echo "Uso: respaldar [--diario]" >&2; exit 1 ;;
+esac

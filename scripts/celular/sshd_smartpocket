@@ -1,0 +1,7 @@
+# sshd del celular: solo por Tailscale y solo con claves.
+Port 8022
+ListenAddress DIRECCION_TAILSCALE
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+Subsystem sftp internal-sftp

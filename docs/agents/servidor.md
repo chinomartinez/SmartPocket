@@ -55,13 +55,13 @@ datos reales.
 
 Estas reglas son instrucciones, no una barrera. Las barreras son:
 
-- **`sshd` apagado por defecto.** El usuario lo prende para trabajar y lo apaga al terminar. La app no lo
-  necesita, así que no se configura para arrancar solo.
+- **`sshd` entra solo por Tailscale y solo con claves.** Está siempre prendido, no escucha en el wifi y no
+  acepta contraseñas de Termux.
+- **Clave de la IA limitada por el celular.** Es `~/.ssh/smartpocket_celular` en la PC, y solo acepta
+  `estado`, `recursos` y `log`. No se usa la clave del usuario (`celular_usuario`, la del atajo `celular`).
+  Cada pedido queda en `~/acceso-llm.log`, en el celular.
+- **Acceso completo por 1 hora.** Solo lo habilita el usuario, con `ssh celular habilitar-llm`, y lo corta con
+  `habilitar-llm cortar`. No reemplaza los niveles: el OK de cada acción se pide igual, y no se extiende el
+  plazo ni se toca el registro.
 - **Permisos en la PC.** La configuración global de Claude Code y de opencode pide permiso para `ssh`,
   `scp` y `sftp` desde cualquier carpeta. Frena el uso normal, pero no un script que los llame por dentro.
-
-Pendiente antes de cargar datos reales:
-
-- [ ] Clave SSH limitada a un script de estado; la de acceso completo, habilitada solo para publicar.
-- [ ] Log de los comandos, escrito por el servidor, y un registro en el repo de qué se publicó y por qué.
-- [ ] Desactivar la entrada por SSH con contraseña.

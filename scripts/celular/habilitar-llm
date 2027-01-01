@@ -1,0 +1,18 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Lo corre el usuario: da acceso completo a la clave de la IA por 1 hora, o lo corta antes.
+case "${1:-}" in
+  "")
+    hasta=$(($(date +%s) + 3600))
+    echo "$hasta" > ~/.acceso-llm-hasta
+    echo "La IA tiene acceso completo hasta las $(date -d "@$hasta" '+%H:%M')"
+    ;;
+  cortar)
+    rm -f ~/.acceso-llm-hasta
+    pkill -f '^timeout -k 5 '
+    echo "Acceso completo cortado"
+    ;;
+  *)
+    echo "Uso: habilitar-llm [cortar]" >&2
+    exit 1
+    ;;
+esac

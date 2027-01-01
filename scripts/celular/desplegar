@@ -1,0 +1,85 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Instala una versión de SmartPocket. Si algo falla, vuelve a la anterior.
+# Uso: desplegar v0.1.0 [--saldos-cambian]
+# Con --restaurar, que agrega el comando restaurar, usa la copia recibida en lugar de la base actual.
+log=~/desplegar.log
+arranque=~/.termux/boot/smartpocket
+espera=${SMARTPOCKET_ESPERA:-60}
+
+instalar() { proot-distro login debian -- /root/smartpocket/instalar.sh "$@"; }
+corriendo() { pgrep -f '[.]/SmartPocket.WebApi' > /dev/null; }
+
+detener() {
+  pkill -f '[.]/SmartPocket.WebApi'
+  for _ in $(seq 20); do corriendo || return 0; sleep 1; done
+  pkill -9 -f '[.]/SmartPocket.WebApi'
+  sleep 2
+  ! corriendo
+}
+
+# setsid la separa de esta sesión: sigue andando cuando se corta la conexión.
+# Cierra el candado (9): si la app lo heredara, no se podría volver a desplegar.
+arrancar() { setsid nohup "$arranque" > /dev/null 2>&1 < /dev/null 9>&- & }
+
+# Pide la webapp y las cuentas: así comprueba también la base. No muestra la respuesta.
+responde() {
+  local limite=$((SECONDS + espera))
+  while ((SECONDS < limite)); do
+    curl -sf -o /dev/null --max-time 5 http://127.0.0.1:8080/ \
+      && curl -sf -o /dev/null --max-time 5 http://127.0.0.1:8080/api/accounts && return 0
+    sleep 1
+  done
+  return 1
+}
+
+arrancar_anterior() {
+  arrancar
+  if responde; then echo "FALLÓ $version: quedó andando la versión anterior"
+  else echo "GRAVE: falló $version y la versión anterior tampoco responde"; fi
+  return 1
+}
+
+desplegar() {
+  local restaurar=() titulo="Despliegue de"
+  if [[ " ${*:2} " == *" --restaurar "* ]]; then restaurar=(--restaurar) titulo="Restauración con"; fi
+  echo "$(date '+%F %T') $titulo $version"
+  instalar preparar "$version" "${restaurar[@]}" || { echo "FALLÓ $version: no se cambió nada"; return 1; }
+  detener || { echo "GRAVE: no se pudo detener la app"; return 1; }
+  echo "App detenida"
+  instalar migrar "$version" "${@:2}" || { arrancar_anterior; return 1; }
+  arrancar
+  if responde; then
+    instalar confirmar || echo "AVISO: no se pudo borrar la versión anterior"
+    echo "LISTO: $version está andando"
+    estado
+    return 0
+  else
+    echo "$version no responde"
+    detener
+    instalar volver || { echo "GRAVE: no se pudo volver a la versión anterior"; return 1; }
+    arrancar_anterior
+  fi
+}
+
+version=${1:-}
+validas=1
+for opcion in "${@:2}"; do [[ $opcion == --saldos-cambian || $opcion == --restaurar ]] || validas=; done
+if [[ ! $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ || -z $validas ]]; then
+  echo "Uso: desplegar v0.1.0 [--saldos-cambian]" >&2
+  exit 1
+fi
+
+if [[ -n ${DESPLEGAR_EN_CURSO:-} ]]; then
+  desplegar "$@"
+  exit
+fi
+
+# El trabajo corre aparte: si se corta la conexión, termina igual. Acá solo se muestra el avance.
+exec 9> ~/.desplegar.lock
+flock -n 9 || { echo "Ya hay un despliegue en curso" >&2; exit 1; }
+touch "$log"
+inicio=$(($(wc -l < "$log") + 1))
+DESPLEGAR_EN_CURSO=1 setsid "$0" "$@" >> "$log" 2>&1 < /dev/null &
+trabajo=$!
+tail -n "+$inicio" -f --pid="$trabajo" "$log" 9>&-
+wait "$trabajo"

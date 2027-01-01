@@ -34,11 +34,49 @@ Historia de lo charlado: por qué se decidió cada cosa, qué falló y qué preg
 - **Despliegue automático:** el usuario lo imagina con GitHub Actions y SSH, y espera publicar más seguido después del MVP. Quedó como preferida la variante en la que el celular busca la versión nueva, porque permite dejar `sshd` apagado. Le preocupó la batería: por eso buscaría solo mientras carga o con un botón.
 - **Plan B, mini PC:** el usuario prefiere un gasto único a pagar un hosting todos los meses. Eso descartó también a Oracle.
 - **El PIN del celular no se quita**, aunque obligue a desbloquearlo después de un reinicio.
-- **Prueba de dos semanas**, del 31/12/2026 al 14/01/2027.
+- **Prueba de dos semanas**, del 31/12/2026 al 14/01/2027. Cambió al día siguiente: ver más abajo.
 
 ### 31/12/2026: el "hoy" sale de la fase
 
 - **¿Por qué no se arregla acá el "hoy" en UTC?** Lo había anotado la IA como primera tarea. El usuario decidió que no es parte del despliegue, sea un arreglo chico o grande: está en la "Deuda conocida" del roadmap. Lo próximo a programar es el script de despliegue.
+
+### 31/12/2026: cómo se aplican las migraciones
+
+- **¿Por qué no `Migrate()` al arrancar?** En el trabajo del usuario se usa así, solo en producción. Lo malo: hay que evaluar antes si las migraciones van a aplicarse bien, para que no falle el arranque ya desplegado.
+- **¿El bundle garantiza que funcione con la base de producción?** No, lo preguntó el usuario: trae las mismas migraciones. Sirve porque corre aparte de la API y se puede probar sobre una copia con los datos reales, sin sacarlos del celular.
+- **¿Por qué migrar la copia y no la original?** En SQLite, EF reconstruye tablas enteras para muchos cambios, y parte del proceso no puede ir en una transacción. Si falla a la mitad, queda a medio migrar la copia.
+- **Script SQL, descartado:** EF no genera scripts idempotentes para SQLite.
+- El usuario aprobó el flujo, pidió que el backup se haga igual y no quiso empezar las pruebas ese día.
+
+### 31/12/2026: despliegue automático, backups y pruebas
+
+- **Las pruebas pasan a después del 3.9.** El usuario no quiere anotar en dos apps; con el historial importado usa solo SmartPocket y junta ideas para el 3.11.
+- **Quiere despliegues automáticos y pensar más en grande, incluso con GitHub.** Rechazó un plan centrado en un script manual con versiones guardadas en el celular.
+- **Tags y no cada push a `main`:** va liberando features y quiere que quede registrado.
+- **`sshd` abierto:** la IA lo trató como un impedimento y el usuario lo corrigió: si hace falta, se abre y se resuelve cómo hacerlo seguro.
+- **Cómo discutir con él:** ayudar a armar sus ideas y buscar cómo hacerlas posibles, no listar problemas. Mensajes cortos, un tema por vez, sin plan hasta que lo pida. También quiere aprender: explicar los conceptos nuevos en simple.
+
+### 31/12/2026: quién despliega y cómo se entra
+
+- **¿Por qué GitHub compila y el celular instala?** "PC o GitHub" mezclaba dos trabajos. Separados, el script `desplegar` es el mismo lo llame quien lo llame, y lo que se hace a mano al principio sirve para la versión automática. Reemplaza la propuesta de empezar con todo en la PC.
+- **¿El celular tiene que escuchar a GitHub?** No: GitHub llama al celular (push). Se prefirió a que el celular consulte cada tanto (pull) porque es inmediato y el resultado se ve en GitHub. Reemplaza lo hablado el 30/12.
+- **¿Quién lo corre en la PC?** El usuario, con un comando por SSH. La PC no compila ni guarda nada: es un control remoto.
+- **¿Tailscale suma latencia?** Casi nada en casa, porque suele conectar directo por el wifi. Se comprueba con `tailscale ping`.
+- **Todo desde la PC:** el usuario quiere tocar el celular lo menos posible. Por eso desaparece el switch, y el acceso completo de Claude también se habilita desde la PC.
+- **¿Por qué una contraseña en la clave del usuario?** Claude corre en la misma PC: con la clave suelta podría habilitarse a sí mismo. El usuario lo aceptó.
+- **Mini PC:** el usuario espera que el procedimiento sea el mismo, `desplegar v0.1.0`. Se ve cuando llegue.
+- **¿Por qué `llm` y no `claude` en los nombres?** Lo pidió el usuario: la clave sirve para cualquier herramienta.
+- **¿Por qué `desplegar` son dos scripts?** Detener e iniciar la app se hace desde Termux: lo que se inicia dentro de una sesión de Debian termina con ella. El backup y las migraciones necesitan Debian.
+- **¿Por qué compara la lista de migraciones?** Para no instalar una versión más vieja que la base: el bundle viejo no conoce las migraciones nuevas y termina sin error.
+- **Cómo se limita la clave de la IA:** en `authorized_keys`, con `restrict,command=`. `sshd` corre `acceso-llm` en lugar de lo pedido, y el script compara el pedido con una lista sin ejecutarlo. La instaló el usuario.
+- **¿Por qué `sshd` usa un archivo de configuración propio?** Para no tocar el de Termux: se guarda en el repo y volver atrás es simple. Iniciar `sshd` a mano sin `-f ~/.ssh/sshd_smartpocket` usa el de Termux, que acepta contraseña y escucha en el wifi.
+
+### 31/12/2026: backup diario
+
+- **Google Drive** se prefirió a que la PC lo busque, al celular personal y a un repo privado: corre solo, no depende de otro equipo prendido y queda fuera de la casa.
+- **Healthchecks.io, descartado por ahora:** el usuario no quiso sumar una herramienta solo por un aviso. Lo importante es poder ver el estado.
+- **Acceso de Google:** proyecto y app `smartpocket-backup`, creados por el usuario. Para publicarla, Google pidió una página principal y una política de privacidad: se usan el repo y `docs/privacidad.md`, cuyo enlace apunta a `main` y funciona recién al unir la rama. Sin logo, porque exige verificación.
+- **Tailscale no manda mensajes**, y Taildrop no se puede usar desde los scripts con la app de Android.
 
 ## Qué falló y cómo se resolvió
 
@@ -47,16 +85,21 @@ Historia de lo charlado: por qué se decidió cada cosa, qué falló y qué preg
 - **La app no volvía después del reinicio.** Termux:Boot estaba optimizada y Android retuvo la tarea hasta que se usó Termux. Se arregló con "No optimizar".
 - **Una falsa alarma en esa misma prueba:** la app sí había arrancado, pero se probaba con el puerto 5080, el de la app mínima. El correcto es 8080. Ante un "no abre", confirmar primero la dirección y el puerto.
 - **Un reinicio de la app por SSH tardó más de lo esperado** antes de arrancarla. No se encontró en qué paso; una vez iniciada respondió en segundos.
+- **El bundle fallaba con `attempt to write a readonly database`.** La copia hecha con `VACUUM INTO` no conserva WAL. EF abre primero la base en solo lectura, y `SqliteConnectionInterceptor` intenta activar WAL en esa conexión. Se resuelve activando WAL en la copia antes de migrar. Es probable que le pase lo mismo a `dotnet ef database update` en un worktree nuevo, cuya base también se copia con `VACUUM INTO`; no se probó.
+
+- **Conectar `rclone` con Drive costó varios intentos.** Para repetirlo: entrar con `ssh -L localhost:53682:localhost:53682 celular` y correr `rclone config reconnect drive:`.
+  - `Ctrl+C` no copia el enlace: corta `rclone`. Se copia con clic derecho.
+  - `address already in use`: se resolvió con `pkill -9 rclone`; lo probable es que hubiera quedado abierto un intento anterior.
+  - `No code returned by remote server`: probablemente se abrió `http://127.0.0.1:53682/`, que es solo un aviso. El enlace correcto es el que sigue con `/auth?state=`.
 
 ## Preguntas que ya se respondieron
 
 - **¿Hace falta el wake lock?** Sí: sin él, Android duerme el procesador.
-- **¿Se puede prender `sshd` desde la PC?** No: si está apagado, no hay por dónde entrar. Se prende con el botón del celular.
-- **¿Cómo saber si SSH está prendido sin tocar el botón?** Con `ssh celular` desde la PC: si pide la contraseña, está prendido; si dice "Connection refused", está apagado.
+- **¿Y si `ssh celular` no conecta?** Revisar que Tailscale esté conectado en la PC y que el celular se haya desbloqueado después del último reinicio. Si sigue igual, abrir Termux en el celular y correr `~/.termux/boot/smartpocket`.
 - **¿Hay apps para administrar Termux?** Se vieron scrcpy, termux-services y Termux:API. Quedaron para más adelante.
 - **¿Tailscale tiene que venir de F-Droid?** No. Solo Termux y sus complementos tienen que compartir origen.
 
 ## Fuera del repo
 
 - **En la PC:** permisos para `ssh`, `scp` y `sftp` en `~/.claude/settings.json` y `~/.config/opencode/opencode.jsonc`; una clave SSH exclusiva para la IA y el atajo `celular` en `~/.ssh/`.
-- **En el celular:** los scripts de `scripts/celular/`, con la dirección completa. También sobran, de las primeras pruebas, `/root/prueba` y `/opt/dotnet` en Debian, y `iniciar.sh.anterior` y `~/smartpocket-prueba.anterior.log`. La app no los necesita; borrarlos requiere el OK del usuario.
+- **En el celular:** los scripts de `scripts/celular/`, con la dirección completa. Los restos de las primeras pruebas se borraron el 1/1/2027. `~/smartpocket-prueba.log` no es un resto: es el log de la app actual.

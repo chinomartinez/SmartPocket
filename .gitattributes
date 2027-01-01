@@ -3,3 +3,6 @@
 
 # Corren en el celular (Termux y Debian): con CRLF fallan.
 scripts/celular/* text eol=lf
+
+# Corre en GitHub Actions (Linux) y en Git Bash.
+scripts/armar-version.sh text eol=lf

@@ -1,0 +1,35 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Lo que puede hacer la clave de la IA: mirar o, si el usuario corrió habilitar-llm, cualquier comando.
+# sshd corre este script en lugar de lo que se pida, y deja el pedido en SSH_ORIGINAL_COMMAND.
+pedido=${SSH_ORIGINAL_COMMAND:-}
+
+# Segundos que le quedan al acceso completo. Ante un valor raro, no hay acceso.
+hasta=$(cat ~/.acceso-llm-hasta 2>/dev/null)
+[[ $hasta =~ ^[1-9][0-9]{9}$ ]] || hasta=0
+resta=$((hasta - $(date +%s)))
+((resta > 0 && resta <= 3600)) || resta=0
+
+modo=limitado
+((resta > 0)) && modo=completo
+printf '%s %s %q\n' "$(date '+%F %T')" "$modo" "$pedido" >> ~/acceso-llm.log
+
+case "$pedido" in
+  estado)
+    exec estado
+    ;;
+  recursos)
+    free -m
+    df -h "$HOME"
+    ;;
+  log)
+    tail -n 200 ~/smartpocket-prueba.log
+    ;;
+  *)
+    if ((resta == 0)) || [[ -z $pedido ]]; then
+      echo "No permitido. Opciones: estado, recursos, log" >&2
+      exit 1
+    fi
+    # timeout corta el comando si sigue corriendo cuando vence el acceso.
+    exec timeout -k 5 "$resta" bash -c "$pedido"
+    ;;
+esac

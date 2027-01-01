@@ -90,7 +90,7 @@ Antes de conectarte al servidor o de cambiar algo en él, leé `docs/agents/serv
 
 Usá solo bases de prueba. Si un permiso se rechaza, no busques otro camino para hacer lo mismo.
 
-Si el usuario pregunta cómo entrar al celular desde la PC: tocar `ssh-switch` en el widget del celular hasta que diga `SSH PRENDIDO` (se apaga solo en 1 hora) y correr `ssh celular` en PowerShell, con la contraseña de Termux. Para entrar a Debian, `proot-distro login debian`. El atajo `celular` está en `~/.ssh/config` de su PC; si no conecta, puede haber cambiado la IP.
+Si el usuario pregunta cómo entrar al celular desde la PC: con Tailscale conectado en la PC, correr `ssh celular` en PowerShell, con la contraseña de su clave. Para entrar a Debian, `proot-distro login debian`. `sshd` arranca con el celular: si no conecta, puede faltar el primer desbloqueo después de un reinicio. El atajo `celular` está en `~/.ssh/config` de su PC y es del usuario: la IA usa su propia clave, limitada (ver `docs/agents/servidor.md`).
 
 ## Deuda conocida
 

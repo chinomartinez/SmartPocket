@@ -1,0 +1,62 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Muestra cómo está el servidor, sin cambiar nada. Primero, lo que necesita atención.
+ahora=$(date +%s)
+avisos=()
+lineas=()
+linea() { lineas+=("$(printf '%-13s %s' "$1" "$2")"); }
+hace() {
+  local s=$((ahora - $1))
+  if ((s < 3600)); then echo "hace $((s / 60)) min"
+  elif ((s < 172800)); then echo "hace $((s / 3600)) h"
+  else echo "hace $((s / 86400)) días"; fi
+}
+
+version=$(proot-distro login debian -- readlink /root/smartpocket/actual 2>/dev/null)
+version=${version##*/}
+if pid=$(pgrep -o -f '[.]/SmartPocket.WebApi'); then
+  linea "SmartPocket" "${version:-versión desconocida}, andando $(hace $((ahora - $(ps -o etimes= -p "$pid"))))"
+  linea "Memoria" "$(($(ps -o rss= -p "$pid") / 1024)) MB"
+else
+  linea "SmartPocket" "${version:-versión desconocida}, DETENIDA"
+  avisos+=("la app está detenida")
+fi
+
+# Las cuentas se piden para comprobar la base; la respuesta no se muestra.
+if curl -sf -o /dev/null --max-time 5 http://127.0.0.1:8080/ \
+  && curl -sf -o /dev/null --max-time 5 http://127.0.0.1:8080/api/accounts; then
+  linea "Responde" "sí"
+else
+  linea "Responde" "NO"
+  avisos+=("la app no responde")
+fi
+
+libre=$(($(df -Pk "$HOME" | awk 'NR == 2 { print $4 }') / 1048576))
+linea "Espacio" "$libre GB libres"
+((libre >= 2)) || avisos+=("queda poco espacio")
+
+respaldo=$(cat ~/.ultimo-respaldo 2>/dev/null)
+if [[ $respaldo =~ ^[0-9]+$ ]]; then
+  linea "Backup" "$(hace "$respaldo"), subido a Drive"
+  ((ahora - respaldo <= 129600)) || avisos+=("el último backup fue $(hace "$respaldo")")
+else
+  linea "Backup" "nunca"
+  avisos+=("todavía no hay ningún backup en Drive")
+fi
+pgrep -f 'respaldar --diario' > /dev/null || avisos+=("el backup diario no está corriendo")
+
+despliegue=$(grep -aE '(Despliegue de|Restauración con) v|^(LISTO|FALLÓ|GRAVE)' ~/desplegar.log 2>/dev/null | tail -n 2)
+if [[ -n $despliegue ]]; then
+  linea "Despliegue" "$(head -n 1 <<< "$despliegue" | cut -c1-16), $(tail -n 1 <<< "$despliegue")"
+  [[ $(tail -n 1 <<< "$despliegue") == LISTO* ]] || avisos+=("el último despliegue no terminó bien")
+fi
+
+hasta=$(cat ~/.acceso-llm-hasta 2>/dev/null)
+if [[ $hasta =~ ^[0-9]+$ ]] && ((hasta > ahora && hasta - ahora <= 3600)); then
+  linea "Acceso IA" "completo por $(((hasta - ahora) / 60)) min"
+else
+  linea "Acceso IA" "limitado"
+fi
+
+for aviso in "${avisos[@]}"; do echo "ATENCIÓN: $aviso"; done
+printf '%s\n' "${lineas[@]}"
+((${#avisos[@]} == 0))

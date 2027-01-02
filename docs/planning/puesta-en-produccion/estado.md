@@ -2,7 +2,7 @@
 
 Qué se probó, qué se decidió y qué falta. Para entender cómo funciona, empezar por [`README.md`](README.md).
 
-**Para retomar:** el despliegue automático ya está definido y sin programar (ver "Despliegue: cómo va a ser"). Los accesos por SSH ya están, salvo la clave de GitHub. El script `desplegar` funciona en el celular. GitHub publica una versión con cada tag. Por ahora el usuario corre `desplegar` a mano; que lo haga GitHub viene pronto, cuando él avise. El backup diario a Google Drive funciona y la restauración está probada. La limpieza está hecha; el celular sigue con la `v0.0.5` instalada, que ya no está en GitHub. La fase está cerrada; falta ver la primera corrida automática del backup, el 2/1/2027, y sacar la `v0.1.0`. Antes de conectarse al celular, leer `docs/agents/servidor.md`. El porqué de cada decisión y los problemas ya resueltos están en [`bitacora.md`](bitacora.md).
+**Para retomar:** el despliegue automático ya está definido y sin programar (ver "Despliegue: cómo va a ser"). Los accesos por SSH ya están, salvo la clave de GitHub. El script `desplegar` funciona en el celular. GitHub publica una versión con cada tag. Por ahora el usuario corre `desplegar` a mano; que lo haga GitHub viene pronto, cuando él avise. El backup diario a Google Drive funciona y la restauración está probada. La limpieza está hecha; el celular sigue con la `v0.0.5` instalada, que ya no está en GitHub. La fase está cerrada; falta sacar la `v0.1.0`. Antes de conectarse al celular, leer `docs/agents/servidor.md`. El porqué de cada decisión y los problemas ya resueltos están en [`bitacora.md`](bitacora.md).
 
 **Actualizado:** 1/1/2027
 
@@ -99,7 +99,7 @@ Probado con `v0.0.5` (31/12/2026), un tag de prueba sobre la rama `deploy-3.10`.
 
 Cerrada el 1/1/2027. Lo que se hizo para cerrarla:
 
-- [x] Backup diario fuera del celular, y una prueba de restauración (1/1/2027). Falta ver la primera corrida automática, la del 2/1/2027 después de las 4: se mira con `ssh celular estado`
+- [x] Backup diario fuera del celular, y una prueba de restauración (1/1/2027). La primera corrida automática, la del 2/1/2027, salió bien y se subió a Drive
 - [x] Limpiar el celular: la instalación de prueba, la app mínima y el SDK de .NET (1/1/2027)
 - [x] Borrar el tag y la Release `v0.0.5` (1/1/2027)
 - [x] Comando `restaurar`, para emergencias, probado en el celular (1/1/2027)

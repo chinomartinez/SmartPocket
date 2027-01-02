@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Arma el paquete de una versión para el celular: app, webapp y bundle de migraciones.
 # Uso: scripts/armar-version.sh v0.1.0 [carpeta de salida]
+# Para QA va el commit en lugar del número: qa-3f2a1bc. desplegar no lo acepta, así que no llega a PROD.
 set -euo pipefail
 
 version=${1:-}
-[[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Uso: $0 v0.1.0 [carpeta de salida]" >&2; exit 1; }
+[[ $version =~ ^(v[0-9]+\.[0-9]+\.[0-9]+|qa-[0-9a-f]{7,40})$ ]] \
+  || { echo "Uso: $0 v0.1.0|qa-3f2a1bc [carpeta de salida]" >&2; exit 1; }
 raiz=$(cd "$(dirname "$0")/.." && pwd)
 salida=${2:-$raiz/artifacts}
 mkdir -p "$salida"

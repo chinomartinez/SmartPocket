@@ -48,6 +48,8 @@ salida puede mostrar datos reales, avisá antes de leerlo.
 El servidor tiene datos reales desde el 2/1/2027. En la mudanza (skill `mudanza`), la IA sube una base armada
 en la PC, con el OK del usuario; la que ya está en el servidor no la lee.
 
+La base de QA es una copia de la real: tampoco se lee.
+
 ## Seguridad del equipo
 
 Estas reglas son instrucciones, no una barrera. Las barreras son:
@@ -60,5 +62,7 @@ Estas reglas son instrucciones, no una barrera. Las barreras son:
 - **Acceso completo por 1 hora.** Solo lo habilita el usuario, con `ssh celular habilitar-llm`, y lo corta con
   `habilitar-llm cortar`. No reemplaza los niveles: el OK de cada acción se pide igual, y no se extiende el
   plazo ni se toca el registro.
+- **Clave de GitHub para QA.** Solo acepta `desplegar-qa`, con `acceso-qa`. Cada pedido queda en
+  `~/acceso-qa.log`, en el celular.
 - **Permisos en la PC.** La configuración global de Claude Code y de opencode pide permiso para `ssh`,
   `scp` y `sftp` desde cualquier carpeta. Frena el uso normal, pero no un script que los llame por dentro.

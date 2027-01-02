@@ -1,0 +1,14 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Lo único que puede hacer la clave de GitHub para QA: desplegar en QA.
+# sshd corre este script en lugar de lo que se pida, y deja el pedido en SSH_ORIGINAL_COMMAND.
+pedido=${SSH_ORIGINAL_COMMAND:-}
+printf '%s %q\n' "$(date '+%F %T')" "$pedido" >> ~/acceso-qa.log
+
+case "$pedido" in
+  desplegar-qa) exec desplegar-qa ;;
+  "desplegar-qa --copiar") exec desplegar-qa --copiar ;;
+  *)
+    echo "No permitido. Opciones: desplegar-qa [--copiar]" >&2
+    exit 1
+    ;;
+esac

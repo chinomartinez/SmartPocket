@@ -184,8 +184,15 @@ Decidido el 2/1/2027, en curso. QA sirve para probar una rama desde el celular a
 En este orden:
 
 1. [x] `desplegar-qa` e `instalar-qa.sh`. Simulados en la PC el 2/1/2027, en WSL, con la app real y una base inventada: con copia y sin copia, paquete cortado, migración que falla, rama sin las migraciones de la base, versión que no arranca, saldos que cambian, y PROD y QA andando a la vez sin afectarse. En el celular, ese mismo día: 31 segundos desde la PC con copia de PROD, 105 MB de memoria, y PROD siguió con el mismo proceso. Sin copiar y las fallas solo se probaron en la PC
-2. [ ] Workflow con un botón: elige la rama y si copia la base de PROD. Necesita una clave de GitHub limitada a `desplegar-qa`
+2. [ ] Workflow con un botón, en `.github/workflows/qa.yml`: elige la rama y si copia la base de PROD. Escrito el 2/1/2027; falta la configuración de abajo, unirlo a `main`, que es cuando aparece el botón, y probarlo
 3. [ ] PROD se instala sola al subir un tag, solo si el commit está en `main`, con otra clave limitada a `desplegar`. Un botón crea el tag
+
+**Configuración del botón de QA.** La hace el usuario, una sola vez:
+
+- **Celular:** `acceso-qa` en Termux y la clave pública de GitHub en `authorized_keys`, con `restrict,command=` como la de la IA.
+- **Tailscale, reglas de acceso:** la etiqueta `tag:github-qa` llega solo al puerto 8022 del celular. La regla general no puede quedar abierta para todos (`"src": ["*"]`): GitHub llegaría a PROD, que no tiene login. Pasa a `autogroup:member`, y un `tests` con `deny` al 8080 lo comprueba al guardar.
+- **Tailscale, Trust credentials:** OpenID Connect con GitHub, sujeto `repo:chinomartinez/SmartPocket:environment:qa`, permiso `auth_keys` de escritura y esa etiqueta. Así no se guarda una clave de Tailscale en GitHub.
+- **GitHub, entorno `qa`**, con los secretos `TAILSCALE_ID`, `CELULAR_DIRECCION`, `CELULAR_USUARIO`, `CELULAR_HUELLA` (la clave pública del `sshd` del celular: `ssh-ed25519 ...`) y `CELULAR_CLAVE`.
 
 ## Accesos por SSH
 

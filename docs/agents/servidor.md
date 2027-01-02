@@ -62,5 +62,7 @@ Estas reglas son instrucciones, no una barrera. Las barreras son:
 - **Acceso completo por 1 hora.** Solo lo habilita el usuario, con `ssh celular habilitar-llm`, y lo corta con
   `habilitar-llm cortar`. No reemplaza los niveles: el OK de cada acción se pide igual, y no se extiende el
   plazo ni se toca el registro.
+- **Clave de GitHub para QA.** Solo acepta `desplegar-qa`, con `acceso-qa`. Cada pedido queda en
+  `~/acceso-qa.log`, en el celular.
 - **Permisos en la PC.** La configuración global de Claude Code y de opencode pide permiso para `ssh`,
   `scp` y `sftp` desde cualquier carpeta. Frena el uso normal, pero no un script que los llame por dentro.

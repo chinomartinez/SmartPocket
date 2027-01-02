@@ -15,6 +15,7 @@ Copia de los scripts que corren hoy en el celular servidor, para no perderlos si
 | `estado` | Termux: `$PREFIX/bin/estado`. Resumen del servidor |
 | `habilitar-llm` | Termux: `$PREFIX/bin/habilitar-llm`. Lo corre el usuario |
 | `desplegar-qa` | Termux: `$PREFIX/bin/desplegar-qa`. Instala una rama en QA |
+| `acceso-qa` | Termux: `~/acceso-qa`. Límite de la clave de GitHub: solo `desplegar-qa`. **Todavía no está en el celular** |
 | `instalar-qa.sh` | Debian: `/root/smartpocket_qa/instalar-qa.sh`. Pasos de QA que corren en Debian |
 
 Al copiarlos hay que reemplazar `DIRECCION_TAILSCALE` por la dirección del equipo, que no se escribe en el repo, y darles permiso de ejecución. Van con saltos de línea LF: con CRLF fallan.

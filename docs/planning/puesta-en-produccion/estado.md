@@ -2,7 +2,7 @@
 
 Qué se probó, qué se decidió y qué falta. Para entender cómo funciona, empezar por [`README.md`](README.md).
 
-**Para retomar:** el despliegue automático ya está definido y sin programar (ver "Despliegue: cómo va a ser"). Los accesos por SSH ya están, salvo la clave de GitHub. El script `desplegar` funciona en el celular. GitHub publica una versión con cada tag. Por ahora el usuario corre `desplegar` a mano; que lo haga GitHub viene pronto, cuando él avise. El backup diario a Google Drive funciona y la restauración está probada. La limpieza está hecha; el celular tiene la `v0.1.0`, desplegada el 2/1/2027. La fase está cerrada. Antes de conectarse al celular, leer `docs/agents/servidor.md`. El porqué de cada decisión y los problemas ya resueltos están en [`bitacora.md`](bitacora.md).
+**Para retomar:** el despliegue automático ya está definido y sin programar (ver "Despliegue: cómo va a ser"). Los accesos por SSH ya están, salvo la clave de GitHub. El script `desplegar` funciona en el celular. GitHub publica una versión con cada tag. Por ahora el usuario corre `desplegar` a mano; que lo haga GitHub viene pronto, cuando él avise. El backup diario a Google Drive funciona y la restauración está probada. La limpieza está hecha. La fase está cerrada. La versión instalada se ve con `ssh celular estado`. Antes de conectarse al celular, leer `docs/agents/servidor.md`. El porqué de cada decisión y los problemas ya resueltos están en [`bitacora.md`](bitacora.md).
 
 **Actualizado:** 2/1/2027
 
@@ -87,7 +87,7 @@ Instalada con `desplegar`, con el historial real desde la mudanza de prueba del 
 1. Subir el tag: `git tag v0.1.0` y `git push origin v0.1.0`. GitHub tarda unos 2 minutos y medio en publicar la Release.
 2. Desde la PC, `ssh celular desplegar v0.1.0`. Tarda unos 45 segundos, y la app se corta unos 20.
 
-Probado con `v0.0.5` (31/12/2026), un tag de prueba sobre la rama `deploy-3.10`. La primera versión desde `main` es la `v0.1.0` (2/1/2027).
+Probado con `v0.0.5` (31/12/2026), un tag de prueba sobre la rama `deploy-3.10`.
 
 ## Falta probar
 

@@ -19,14 +19,15 @@ La hace la IA con una skill del repo, a pedido del usuario. El criterio es de la
 ## Cómo se usa
 
 1. **Ensayos en la PC**, las veces que haga falta. Se arma la base, el usuario la revisa en la app y se ajusta. Si lo pide, la base armada también reemplaza la de desarrollo, para trabajar con datos reales.
-2. **Mudanza de prueba a PROD**, para unas dos semanas de uso real. El usuario sigue cargando todo en Gestor de Gastos, que es la fuente de verdad.
-3. **Corte**: con un backup nuevo se arma todo otra vez y se reemplaza la base de PROD. Desde ese día se usa solo SmartPocket.
+2. **Mudanza a PROD**, cuando el usuario quiera poner al día el celular. Con un backup nuevo se arma todo otra vez y se reemplaza la base.
+
+Mientras el usuario siga cargando en Gestor de Gastos, esa app es la fuente de verdad. Cuando pase a usar solo SmartPocket, deja de hacer mudanzas.
 
 Reglas:
 
 - **Siempre sobre una base vacía.** Nunca se combina con datos existentes.
-- **Lo cargado en SmartPocket antes del corte se descarta**, incluidas tarjetas y reglas recurrentes.
-- **Después del corte no se repite.** Un error que aparezca más tarde se corrige puntualmente.
+- **Cada mudanza descarta lo cargado solo en SmartPocket**, incluidas tarjetas y reglas recurrentes.
+- **Una mudanza no cambia documentos ni lleva commits.** Mueve datos, y los datos no van a git.
 
 ## Piezas
 
@@ -123,4 +124,4 @@ Tests del script con un backup chico inventado, con `unittest`: una cuenta mudad
 - El usuario revisó en la PC una base armada con su backup y la aprobó.
 - Esa base corre en PROD.
 
-El corte es posterior y repite el mismo procedimiento.
+Cumplido el 2/1/2027.

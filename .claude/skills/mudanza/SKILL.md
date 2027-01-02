@@ -10,10 +10,12 @@ Arma una base nueva de SmartPocket con el historial de un backup. Las reglas y l
 - **Siempre sobre una base vacía.** No se combina con datos existentes.
 - **Los datos los copia el script.** No insertes ni corrijas filas a mano: se ajustan las equivalencias, o el usuario corrige el dato en Gestor de Gastos y saca otro backup.
 - **Privacidad.** El repo es público: montos, comentarios y nombres reales no van en archivos versionados ni en commits. Trabajá con totales y mirá movimientos sueltos solo para resolver una duda.
+- **Se repite cuando el usuario quiera** y la hacés vos entera. Él deja el backup, habilita el acceso si va a PROD, da el OK y compara los saldos. Si prefiere correrla él, los comandos son estos mismos.
+- **No toca documentos ni hace commits:** mueve datos, y los datos no van a git. Solo se cambia la skill, el script o la spec si algo falla o cambia una regla, y se avisa antes.
 
 ## Antes de empezar
 
-Avisale al usuario qué va a cambiar: qué base se reemplaza, qué se pierde de vista y qué documentos hay que actualizar. Una mudanza a desarrollo no cambia documentos; el corte en PROD cierra la fase 3.9 en el roadmap.
+Decile en pocas líneas qué base se reemplaza (desarrollo, PROD o las dos) y qué se pierde de vista: todo lo cargado solo en SmartPocket, incluidas tarjetas y reglas recurrentes. Si ya dejó Gestor de Gastos y usa solo SmartPocket, frená y confirmalo: perdería sus movimientos nuevos.
 
 ## 1. Preparar
 
@@ -39,6 +41,8 @@ Si ya hay un `mudanza.db` de un ensayo anterior, detené la API y borrá ese arc
   - `icono` es un código de `webapp/src/components/iconBoxes/iconMap.ts`.
 
 ## 3. Revisar en la app
+
+Opcional: hace falta si cambiaron las equivalencias, el script o los íconos, o si el usuario lo pide. Si no, alcanza con el `LISTO`.
 
 Con la misma variable exportada, levantá la API y la webapp (comandos en `AGENTS.md`). En Development la API registra datos en el log: mandalo a un archivo temporal y no lo leas sin avisar.
 
@@ -70,7 +74,7 @@ Si no termina en `LISTO`, frenó antes de reemplazar: revisá el error y borrá 
 La hacés vos, con el OK del usuario y con el acceso completo habilitado por él (`ssh celular habilitar-llm`). Leé antes `docs/agents/servidor.md`. No leas la base que ya está en el servidor.
 
 1. La versión desplegada tiene que traer los íconos que usa `equivalencias.json` (skill `deploy`).
-2. Con la API detenida, armá de nuevo la base desde el paso 2, para que no lleve cambios hechos al revisar, y guardala en un solo archivo:
+2. Si la base se abrió en la app para revisarla, detené la API y armala de nuevo desde el paso 2, para que no lleve cambios. Guardala en un solo archivo:
    ```bash
    sqlite3 backend/db/mudanza.db "VACUUM INTO 'backend/db/mudanza-<fecha>.db'"
    ```

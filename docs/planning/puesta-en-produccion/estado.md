@@ -62,7 +62,7 @@ Equipo: Xiaomi Mi A2, Android 10, 4 GB de RAM, sin root. Debian corre dentro de 
 
 ## Cómo corre hoy
 
-Instalada con `desplegar`, con el historial real desde la mudanza de prueba del 2/1/2027 (fase 3.9). Hay una copia de los scripts del celular en `scripts/celular/`. La primera instalación, hecha a mano, se borró el 1/1/2027.
+Instalada con `desplegar`, con el historial real desde la mudanza del 2/1/2027 (fase 3.9). Hay una copia de los scripts del celular en `scripts/celular/`. La primera instalación, hecha a mano, se borró el 1/1/2027.
 
 | Qué | Dónde |
 |---|---|

@@ -10,8 +10,8 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 ## Estado Actual del Proyecto
 
 - **Fase Actual**: Fase 3 - Desarrollo del MVP
-- **Hecho**: fases 3.1 a 3.8 y 3.10
-- **Próxima fase**: 3.9 - Falta el corte: repetir la mudanza con un backup nuevo
+- **Hecho**: fases 3.1 a 3.10
+- **Próxima fase**: 3.11 - System Quality & User Experience Polish
 - **Última Actualización**: 2/1/2027
 
 ---
@@ -298,7 +298,7 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 
 #### 3.9: Data Import & Migration
 
-**Estado:** 🔄 En curso: mudanza de prueba hecha en desarrollo y en PROD (2/1/2027); falta el corte, con un backup nuevo
+**Estado:** ✅ Hecho (2/1/2027)
 
 **Resultado de Usuario:** El usuario puede pasar a SmartPocket su historial de la app que usa hoy, a partir de un backup, eligiendo qué datos se importan y con validación automática de integridad.
 
@@ -310,15 +310,15 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 
 **Cuándo se usa:**
 
-- **En producción:** una o dos veces, tres como mucho, después de la puesta en producción (3.10), para empezar a usar SmartPocket con el historial.
+- **En producción:** cada vez que el usuario quiera poner al día el celular, mientras siga usando la app anterior.
 - **En desarrollo:** las veces que haga falta, para ajustar la importación y trabajar con datos reales.
 
-**Repetirla:** siempre se arma una base nueva, sin combinar con datos existentes. Hasta el día de corte, la fuente de verdad es la app anterior.
+**Repetirla:** siempre se arma una base nueva, sin combinar con datos existentes. Mientras el usuario siga cargando en la app anterior, esa es la fuente de verdad.
 
 **FRs:**
 
-- [] FR38: Importar datos financieros históricos desde el backup de la app anterior
-- [] FR39: Validar integridad de datos durante importación
+- [x] FR38: Importar datos financieros históricos desde el backup de la app anterior
+- [x] FR39: Validar integridad de datos durante importación
 
 ---
 

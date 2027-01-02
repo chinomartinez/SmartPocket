@@ -102,7 +102,7 @@ Después la revisa el usuario en la app: saldos, Reportes, categorías e íconos
 4. Correr el script y mostrar la verificación.
 5. Levantar la app con esa base, para que el usuario la revise.
 6. Si el usuario lo pide, reemplazar la base de desarrollo, `backend/db/smartpocket_lite.db`, guardando antes una copia.
-7. Para PROD, con la versión que trae los íconos nuevos ya desplegada, el usuario copia la base a la carpeta `backups/` del servidor y corre `ssh celular restaurar <copia>`. Ese comando ya guarda la base anterior, aplica las migraciones que falten y vuelve atrás si algo falla.
+7. Para PROD, con la versión que trae los íconos nuevos ya desplegada, la IA, con el OK del usuario, copia la base a la carpeta `backups/` del servidor y corre `restaurar <copia>`. Ese comando ya guarda la base anterior, aplica las migraciones que falten y vuelve atrás si algo falla.
 
 ## Opciones descartadas
 

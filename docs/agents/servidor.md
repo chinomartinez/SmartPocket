@@ -45,11 +45,8 @@ La IA guía estos pasos: explica y pasa los comandos, y el usuario los corre.
 La IA trabaja solo con bases de prueba: lo que lee se envía al proveedor del modelo. Si un log o una
 salida puede mostrar datos reales, avisá antes de leerlo.
 
-## Mientras no haya datos reales
-
-En la carpeta de pruebas del servidor, un solo OK por prueba alcanza para copiar, iniciar, detener y
-borrar. Instalar paquetes sigue en el nivel 2, y el nivel 3 no cambia. Esta excepción termina al cargar
-datos reales.
+El servidor tiene datos reales desde el 2/1/2027. En la mudanza (skill `mudanza`), la IA sube una base armada
+en la PC, con el OK del usuario; la que ya está en el servidor no la lee.
 
 ## Seguridad del equipo
 

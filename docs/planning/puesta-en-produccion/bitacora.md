@@ -92,6 +92,9 @@ Historia de lo charlado: por qué se decidió cada cosa, qué falló y qué preg
   - `address already in use`: se resolvió con `pkill -9 rclone`; lo probable es que hubiera quedado abierto un intento anterior.
   - `No code returned by remote server`: probablemente se abrió `http://127.0.0.1:53682/`, que es solo un aviso. El enlace correcto es el que sigue con `/auth?state=`.
 
+- **La mudanza a PROD salió bien a la primera (2/1/2027).** La base se armó en la PC, se copió por SSH, se comparó la huella y se cargó con `restaurar`. La base de prueba quedó guardada en el celular como `-antes-de-restaurar`.
+- **La hizo la IA, no el usuario.** La skill le dejaba los comandos a él; prefirió que los corra la IA, con su OK y el acceso habilitado.
+
 ## Preguntas que ya se respondieron
 
 - **¿Hace falta el wake lock?** Sí: sin él, Android duerme el procesador.

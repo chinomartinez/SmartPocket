@@ -11,8 +11,8 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 
 - **Fase Actual**: Fase 3 - Desarrollo del MVP
 - **Hecho**: fases 3.1 a 3.8 y 3.10
-- **Próxima fase**: 3.9 - Importar desde el backup de la app anterior
-- **Última Actualización**: 1/1/2027
+- **Próxima fase**: 3.9 - Falta el corte: repetir la mudanza con un backup nuevo
+- **Última Actualización**: 2/1/2027
 
 ---
 
@@ -298,7 +298,7 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 
 #### 3.9: Data Import & Migration
 
-**Estado:** 🔄 En curso: la mudanza funciona en la PC; ya reemplazó la base de desarrollo (2/1/2027); falta pasarla a PROD
+**Estado:** 🔄 En curso: mudanza de prueba hecha en desarrollo y en PROD (2/1/2027); falta el corte, con un backup nuevo
 
 **Resultado de Usuario:** El usuario puede pasar a SmartPocket su historial de la app que usa hoy, a partir de un backup, eligiendo qué datos se importan y con validación automática de integridad.
 

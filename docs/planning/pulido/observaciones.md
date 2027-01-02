@@ -4,13 +4,14 @@ Lo que el usuario encuentra al usar la app desde el celular. Lo que ya estaba an
 
 El repo es público: no anotar montos ni datos reales.
 
-Cada punto dice la pantalla, el tipo (error, cambio, agregado o rediseño), qué pasa, qué se espera, dónde está en el código y su estado.
+Cada punto dice la pantalla, el dispositivo (celular, PC o ambos), el tipo (error, cambio, agregado o rediseño), qué pasa, qué se espera, dónde está en el código y su estado.
 
 ## Observaciones
 
 ### 1. Los montos en pesos no muestran los centavos
 
 - **Pantalla:** Dashboard (balances y transacciones recientes) y Transacciones.
+- **Dispositivo:** ambos (visto en el celular).
 - **Tipo:** cambio.
 - **Estado:** anotado, sin empezar. Falta decidir el formato.
 - **Qué pasa:** los montos en pesos se ven redondeados, sin centavos. Para verlos hay que abrir la transacción.
@@ -23,6 +24,7 @@ Cada punto dice la pantalla, el tipo (error, cambio, agregado o rediseño), qué
 ### 2. Dashboard con dos selectores: moneda y cuenta
 
 - **Pantalla:** Dashboard.
+- **Dispositivo:** ambos (visto en el celular).
 - **Tipo:** rediseño.
 - **Estado:** anotado, sin empezar. Es posible; faltan decisiones.
 - **Qué pasa:** hay un solo selector, de cuenta, y todo el dashboard muestra solo esa cuenta.
@@ -30,3 +32,69 @@ Cada punto dice la pantalla, el tipo (error, cambio, agregado o rediseño), qué
 - **Dónde:** `DashboardPage.tsx` y `DashboardAccountSelector.tsx` (`webapp/src/features/dashboard/`). En el backend, `AccountBalances`, `MonthlyBalances` y `UpcomingRules` (`SmartPocket.Features/Dashboard/`) piden una cuenta; `RecentTransactions` ya acepta no filtrar por cuenta, pero no filtra por moneda.
 - **A decidir:** si la cuenta tiene la opción "Todas", que suma las de la moneda elegida (recomendado: sin eso, la moneda solo acorta la lista de cuentas), y qué se muestra al abrir.
 - **Al hacerlo:** con "Todas", ver cómo cuentan las transferencias entre cuentas propias en los ingresos y gastos del mes, para no inflarlos.
+
+### Formulario de transacción manual (puntos 3 a 10)
+
+Objetivo general del usuario: que sea ágil, poner los datos necesarios y aceptar. El código está en `webapp/src/features/transactions/manualForm/`, sobre todo en `ManualTransactionFormModal.tsx`. Todos están anotados, sin empezar.
+
+### 3. El monto no tiene separador de miles
+
+- **Dispositivo:** ambos.
+- **Tipo:** cambio. Relacionado con el punto 1: se decide el formato junto.
+- **Qué pasa:** al abrir una transacción, el monto se ve sin separador de miles.
+- **Qué se espera:** verlo y escribirlo con separador de miles.
+- **Dónde:** es un `<Input type="number">`, que no permite mostrar separadores. Hace falta un campo de monto propio. Los demás formularios con monto también usan `type="number"`, así que conviene que sea compartido.
+
+### 4. Orden de los campos
+
+- **Dispositivo:** ambos.
+- **Tipo:** cambio.
+- **Qué pasa:** hoy el orden es cuenta, tipo, monto, categoría, fecha y descripción.
+- **Qué se espera:** tipo, monto, cuenta, categoría y descripción, como en la app que usa el usuario.
+- **A decidir:** dónde va la fecha, que el usuario no nombró.
+
+### 5. Con la calculadora abierta hay que scrollear para aceptar el monto
+
+- **Dispositivo:** celular.
+- **Tipo:** cambio.
+- **Qué pasa:** el botón "Usar resultado" queda fuera de la vista.
+- **Qué se espera:** usar la calculadora y aceptar el resultado sin scrollear.
+- **Idea del usuario:** se puede resolver al subir el monto (punto 4). La calculadora hoy se muestra debajo de cuenta y tipo; con el orden nuevo sube un campo. Hay que comprobar en el celular si alcanza o si también hay que achicarla (`MiniCalculator.tsx`).
+
+### 6. Categorías usadas hace poco
+
+- **Dispositivo:** ambos.
+- **Tipo:** agregado.
+- **Qué pasa:** la lista de categorías tiene un solo orden.
+- **Qué se espera:** además de la lista actual, ver arriba las últimas usadas, por lo menos 5.
+- **Dónde:** el selector de categoría del formulario. Falta un dato del backend: las últimas categorías usadas, por tipo (gasto o ingreso).
+
+### 7. Eliminar, en la esquina izquierda del encabezado
+
+- **Dispositivo:** ambos.
+- **Tipo:** cambio.
+- **Qué pasa:** el botón está abajo, junto a "Cancelar" y "Guardar cambios".
+- **Qué se espera:** que esté arriba, en la esquina izquierda, al lado de "Editar transacción".
+
+### 8. Cargar una transacción solo con el teclado
+
+- **Dispositivo:** PC.
+- **Tipo:** agregado.
+- **Qué se espera:** completar y guardar sin usar el mouse.
+- **Dónde:** la calculadora no tiene atajos de teclado: solo responde a sus botones. Falta probar en la PC el resto del recorrido: foco inicial, orden con Tab, selectores y guardar con Enter.
+
+### 9. Se pueden elegir fechas futuras
+
+- **Dispositivo:** ambos.
+- **Tipo:** cambio.
+- **Qué pasa:** el campo deja elegir una fecha futura y recién se rechaza al guardar.
+- **Qué se espera:** que no se pueda elegir.
+- **Dónde:** al campo de fecha le falta el límite `max` con el día de hoy. Al hacerlo, revisar los demás formularios que tampoco aceptan fechas futuras. Relacionado con "Qué día es hoy para el usuario", en la "Deuda conocida" del roadmap.
+
+### 10. Ocultar las etiquetas
+
+- **Dispositivo:** ambos.
+- **Tipo:** cambio.
+- **Qué pasa:** el campo "Etiquetas (próximamente)" está deshabilitado y ocupa lugar.
+- **Qué se espera:** que no se vea.
+- **Dónde:** el campo `tags` del formulario y de `manualTransactionSchema.ts`. Es solo de pantalla: el backend no lo usa.

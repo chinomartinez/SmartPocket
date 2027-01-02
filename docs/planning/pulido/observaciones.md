@@ -145,3 +145,25 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
   - Los filtros viven en la memoria de cada pestaña (`useRuleFilters.ts`, `useUpcomingFilters.ts`) y se pierden al salir, también con el botón de volver del celular.
   - Nada en la app guarda la posición de la lista.
 - **Arreglo a evaluar:** filtros en la URL, como la búsqueda y el orden de Transacciones, y que el enlace vuelva a la pantalla anterior.
+
+### 15. Formulario de reglas: orden de los campos más ágil
+
+- **Pantalla:** Recurrentes, crear y editar una regla.
+- **Dispositivo:** ambos (visto en el celular).
+- **Tipo:** rediseño. Relacionado con el punto 4: conviene que los dos formularios tengan un orden parecido.
+- **Estado:** anotado, sin empezar. Falta decidir el orden.
+- **Qué pasa:** hoy el orden es tipo, descripción, cuenta, categoría, monto planificado, frecuencia, intervalo, días, "Comienza el", "Termina", vista previa de las fechas y confirmación automática.
+- **Qué se espera:** un orden que permita cargar más rápido.
+- **Dónde:** `RecurringTransactionFormModal.tsx` y `RecurrencePatternFields.tsx` (`webapp/src/features/recurring-transactions/ruleForm/`).
+
+### 16. Diálogos: aceptar sin scrollear y sin que los botones tapen campos
+
+- **Pantalla:** todos los diálogos con formulario.
+- **Dispositivo:** celular.
+- **Tipo:** rediseño.
+- **Estado:** anotado, sin empezar. Para debatir antes de implementar.
+- **Qué se espera:** poder aceptar sin scrollear y sin que los botones tapen campos.
+- **Cómo es hoy:**
+  - En la transacción manual, los botones están dentro de la parte que se desplaza: hay que bajar hasta el final para guardar.
+  - En los demás (reglas, pago de una ocurrencia, categorías, cuentas, transferencias y tarjetas), los botones ya están fijos abajo, pero en el celular ocupan lugar y dejan menos para los campos. Falta ver cuánto molesta en cada uno.
+- **Propuesta para el debate (de la IA):** botones fijos abajo en todos, en una sola fila y más bajos, y menos campos a la vista. Otra opción es "Guardar" en el encabezado. Hay que probarlo con el teclado del celular abierto.

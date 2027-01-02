@@ -225,23 +225,28 @@ const schema = z.object({
   accountId: z.number("Must select an account").int().positive(),
 });
 
-// 2. Component: adaptar el input controlado
+// 2. Montos de dinero: AmountInput (@/components/AmountInput), con separador de miles
 <FormField
   control={form.control}
   name="amount"
   render={({ field }) => (
     <FormControl>
-      <Input
-       type="number"
-       step="0.01"
-       {...field}
-        value={getNumericInputValue(field.value, true)}
-        onChange={(e) => field.onChange(getNumericInputChangeValue(e))}
-      />
+      <AmountInput {...field} blankZero />
     </FormControl>
   )}
 />
+
+// 3. Otros números (cuotas, días, intervalos): adaptar el input controlado
+<Input
+  type="number"
+  step="1"
+  {...field}
+  value={getNumericInputValue(field.value)}
+  onChange={(e) => field.onChange(getNumericInputChangeValue(e))}
+/>
 ```
+
+`AmountInput` recibe y devuelve números, y `undefined` cuando está vacío. `allowNegative` permite el signo menos.
 
 `getNumericInputChangeValue` devuelve `undefined` cuando el input está vacío y `event.target.valueAsNumber` en los demás casos. `getNumericInputValue` permite renderizar un campo vacío sin cambiar el tipo numérico del formulario.
 

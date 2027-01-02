@@ -15,13 +15,11 @@ Cada punto dice la pantalla, el dispositivo (celular, PC o ambos), el tipo (erro
 - **Pantalla:** Dashboard (balances y transacciones recientes) y Transacciones.
 - **Dispositivo:** ambos (visto en el celular).
 - **Tipo:** cambio.
-- **Estado:** anotado, sin empezar. Falta decidir el formato.
+- **Estado:** hecho (2/1/2027), falta probarlo en el celular. Siempre con dos decimales, en todas las monedas (decisión del usuario). En el celular, las tarjetas de ingresos, gastos y ahorro del mes siguen abreviadas ("$1,2 M").
 - **Qué pasa:** los montos en pesos se ven redondeados, sin centavos. Para verlos hay que abrir la transacción.
 - **Qué se espera:** ver los centavos sin abrir la transacción.
 - **Dónde:** `formatCurrency` (`webapp/src/utils/formatters.ts`) usa 0 decimales para ARS y 2 para las demás monedas. Es a propósito, no un error de datos: el monto guardado tiene los centavos.
 - **Alcance:** la función es compartida, así que cambiarla también afecta a Cuentas, Transferencias, Tarjetas, Recurrentes y Reportes.
-- **A decidir:** mostrar siempre dos decimales (recomendado: todos los montos quedan iguales y alineados) o solo cuando hay centavos.
-- **Al hacerlo:** revisar en el celular que los montos largos entren y actualizar los tests que esperan pesos sin decimales.
 
 ### 2. Dashboard con dos selectores: moneda y cuenta
 
@@ -37,12 +35,13 @@ Cada punto dice la pantalla, el dispositivo (celular, PC o ambos), el tipo (erro
 
 ### Formulario de transacción manual (puntos 3 a 10)
 
-Objetivo general del usuario: que sea ágil, poner los datos necesarios y aceptar. El código está en `webapp/src/features/transactions/manualForm/`, sobre todo en `ManualTransactionFormModal.tsx`. Todos están anotados, sin empezar.
+Objetivo general del usuario: que sea ágil, poner los datos necesarios y aceptar. El código está en `webapp/src/features/transactions/manualForm/`, sobre todo en `ManualTransactionFormModal.tsx`. Los que no dicen su estado están sin empezar.
 
 ### 3. El monto no tiene separador de miles
 
 - **Dispositivo:** ambos.
 - **Tipo:** cambio. Relacionado con el punto 1: se decide el formato junto.
+- **Estado:** hecho (2/1/2027), falta probarlo en el celular. Campo compartido `AmountInput` (`webapp/src/components/`) en todos los formularios con monto (decisión del usuario). Al escribir, el punto vale como coma decimal, porque hay teclados que solo tienen el punto. Revisar en el celular que el teclado deje escribir el signo menos en el saldo inicial de una cuenta.
 - **Qué pasa:** al abrir una transacción, el monto se ve sin separador de miles.
 - **Qué se espera:** verlo y escribirlo con separador de miles.
 - **Dónde:** es un `<Input type="number">`, que no permite mostrar separadores. Hace falta un campo de monto propio. Los demás formularios con monto también usan `type="number"`, así que conviene que sea compartido.
@@ -51,6 +50,7 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
 
 - **Dispositivo:** ambos.
 - **Tipo:** cambio.
+- **Estado:** hecho (2/1/2027), falta probarlo en el celular.
 - **Qué pasa:** hoy el orden es cuenta, tipo, monto, categoría, fecha y descripción.
 - **Qué se espera:** tipo, monto, cuenta, categoría, fecha y descripción. Sale de la app que usa el usuario; la fecha después de la categoría lo decidió aparte.
 
@@ -58,6 +58,7 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
 
 - **Dispositivo:** celular.
 - **Tipo:** cambio.
+- **Estado:** sin empezar, pero con el punto 4 "Usar resultado" ya entra en una pantalla de 393 × 780. Falta confirmarlo en el celular.
 - **Qué pasa:** el botón "Usar resultado" queda fuera de la vista.
 - **Qué se espera:** usar la calculadora y aceptar el resultado sin scrollear.
 - **Idea del usuario:** se puede resolver al subir el monto (punto 4). La calculadora hoy se muestra debajo de cuenta y tipo; con el orden nuevo sube un campo. Hay que comprobar en el celular si alcanza o si también hay que achicarla (`MiniCalculator.tsx`).
@@ -74,6 +75,7 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
 
 - **Dispositivo:** ambos.
 - **Tipo:** cambio.
+- **Estado:** hecho (2/1/2027), falta probarlo en el celular. Quedó como un ícono rojo; sigue pidiendo confirmación.
 - **Qué pasa:** el botón está abajo, junto a "Cancelar" y "Guardar cambios".
 - **Qué se espera:** que esté arriba, en la esquina izquierda, al lado de "Editar transacción".
 
@@ -88,6 +90,7 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
 
 - **Dispositivo:** ambos.
 - **Tipo:** cambio.
+- **Estado:** hecho (2/1/2027), falta probarlo en el celular. También en transferencias, compras y suscripciones con tarjeta, y pagos de resumen.
 - **Qué pasa:** el campo deja elegir una fecha futura y recién se rechaza al guardar.
 - **Qué se espera:** que no se pueda elegir.
 - **Dónde:** al campo de fecha le falta el límite `max` con el día de hoy. Al hacerlo, revisar los demás formularios que tampoco aceptan fechas futuras. Relacionado con "Qué día es hoy para el usuario", en la "Deuda conocida" del roadmap.
@@ -96,6 +99,7 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
 
 - **Dispositivo:** ambos.
 - **Tipo:** cambio.
+- **Estado:** hecho (2/1/2027), falta probarlo en el celular. Se quitó el campo.
 - **Qué pasa:** el campo "Etiquetas (próximamente)" está deshabilitado y ocupa lugar.
 - **Qué se espera:** que no se vea.
 - **Dónde:** el campo `tags` del formulario y de `manualTransactionSchema.ts`. Es solo de pantalla: el backend no lo usa.
@@ -117,7 +121,7 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
 - **Pantalla:** Transferencias.
 - **Dispositivo:** ambos (visto en el celular).
 - **Tipo:** error.
-- **Estado:** anotado, sin empezar.
+- **Estado:** hecho (2/1/2027), falta probarlo en el celular.
 - **Qué pasa:** al elegir "Personalizado" se cae la página (confirmado por el usuario).
 - **Qué se espera:** que aparezcan las dos fechas y se pueda elegir el rango.
 - **Causa (por lectura del código):** la primera vez no hay un rango guardado. `setPeriod` (`webapp/src/features/transfers/useTransferFilters.ts`) cambia el período sin crear uno, y `getPeriodRange` (`webapp/src/utils/dateHelpers.ts`) lanza un error cuando falta. Como el error corta el render, los campos de fecha no llegan a mostrarse.
@@ -175,7 +179,7 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
 - **Pantalla:** Categorías, modo reordenar.
 - **Dispositivo:** celular.
 - **Tipo:** error.
-- **Estado:** anotado, sin empezar.
+- **Estado:** hecho (2/1/2027), falta probarlo en el celular.
 - **Qué pasa:** al tocar el botón de reordenar, "Cancelar" queda cortado por el borde de la pantalla: se ve solo la "X", y la página se puede desplazar hacia la derecha.
 - **Qué se espera:** ver los dos botones completos, sin desplazamiento horizontal.
 - **Causa (por lectura del código):** el encabezado (`webapp/src/features/categories/CategoriesPage.tsx`) pone en una sola fila el título y los botones "Guardar orden" y "Cancelar", y no los pasa a otra línea cuando no entran. Los botones normales no fallan porque en el celular muestran solo el ícono.

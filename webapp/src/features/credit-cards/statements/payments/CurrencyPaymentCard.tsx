@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, Trash2 } from "lucide-react";
+import { AmountInput } from "@/components/AmountInput";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { AccountGetDTO } from "@/api/services/accounts/accountTypes";
+import { todayDateOnly } from "@/utils/dateHelpers";
 import { formatCurrency } from "@/utils/formatters";
 import { cn } from "@/utils/utils";
 import { isPaymentComplete } from "./paymentHelpers";
@@ -138,17 +140,10 @@ export function CurrencyPaymentCard({
           <Label htmlFor={amountFieldId} className="text-xs font-normal text-text-quaternary">
             Importe{payment.accountCurrencyCode ? ` (${payment.accountCurrencyCode})` : ""}
           </Label>
-          <Input
+          <AmountInput
             id={amountFieldId}
-            type="number"
-            min="0"
-            step="0.01"
-            value={payment.amount ?? ""}
-            onChange={(event) =>
-              onChange({
-                amount: event.target.value === "" ? undefined : event.target.valueAsNumber,
-              })
-            }
+            value={payment.amount}
+            onChange={(amount) => onChange({ amount })}
           />
         </div>
         <div className="space-y-1">
@@ -158,6 +153,7 @@ export function CurrencyPaymentCard({
           <Input
             id={dateFieldId}
             type="date"
+            max={todayDateOnly()}
             value={payment.effectiveDate}
             onChange={(event) => onChange({ effectiveDate: event.target.value })}
           />

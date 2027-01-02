@@ -11,6 +11,7 @@ import { useFormErrorHandler } from "@/hooks/useFormErrorHandler";
 import { accountSchema, type AccountFormValues } from "./accountSchema";
 import type { AccountGetDTO } from "@/api/services/accounts/accountTypes";
 import type { ApiError } from "@/api/types";
+import { AmountInput } from "@/components/AmountInput";
 import {
   Dialog,
   DialogContent,
@@ -38,7 +39,6 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { getAccountIcons } from "@/components/iconBoxes/iconMap";
-import { getNumericInputChangeValue, getNumericInputValue } from "@/utils/numericInput";
 
 // ============================================================================
 // Types
@@ -267,15 +267,12 @@ export function AccountFormModal({ account, open, onOpenChange }: AccountFormMod
                 <FormItem>
                   <FormLabel>Saldo {mode === "edit" && "(solo lectura)"}</FormLabel>
                   <FormControl>
-                    <Input
-                      type="number"
-                      step="0.01"
-                       placeholder="0.00"
+                    <AmountInput
+                      {...field}
+                      allowNegative
+                      blankZero={mode === "create"}
                       readOnly={mode === "edit"}
                       disabled={mode === "edit"}
-                       {...field}
-                       value={getNumericInputValue(field.value, mode === "create")}
-                       onChange={(e) => field.onChange(getNumericInputChangeValue(e))}
                     />
                   </FormControl>
                   <FormMessage />

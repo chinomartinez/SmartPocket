@@ -1,5 +1,5 @@
 /**
- * Formatea un monto con un código ISO 4217, por ejemplo ARS, USD o EUR.
+ * Formatea un monto con un código ISO 4217, por ejemplo ARS, USD o EUR, siempre con centavos.
  */
 export function formatCurrency(
   amount: number,
@@ -9,7 +9,8 @@ export function formatCurrency(
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: currencyCode,
-    maximumFractionDigits: currencyCode === "ARS" ? 0 : 2,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(amount);
 }
 

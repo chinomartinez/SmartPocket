@@ -37,10 +37,6 @@ export const manualTransactionSchema = z.object({
     .max(200, "La descripción no puede superar 200 caracteres")
     .optional()
     .or(z.literal("")), // Permitir string vacío
-
-  // Tags opcionales (solo UI - backend no soporta aún)
-  // NO se envía al backend en MVP
-  tags: z.array(z.string()).optional(),
 });
 
 /**

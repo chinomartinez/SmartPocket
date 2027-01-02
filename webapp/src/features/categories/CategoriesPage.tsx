@@ -12,6 +12,7 @@ import { CategoryChipSkeleton } from "./CategoryChipSkeleton";
 import { CategoryFormModal } from "./CategoryFormModal";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/utils/utils";
 import { SortableContainer, SortableItem, moveItem } from "./dnd";
 
 // ============================================================================
@@ -136,7 +137,13 @@ export function CategoriesPage() {
   return (
     <div className="space-y-6">
       {/* Header con título y botones */}
-      <div className="flex items-center justify-between gap-4">
+      <div
+        className={cn(
+          "flex justify-between gap-4",
+          // En el celular los dos botones no entran al lado del título
+          isReordering ? "flex-col sm:flex-row sm:items-center" : "items-center",
+        )}
+      >
         <div>
           <h1 className="text-3xl font-bold text-foreground mb-2">Categorías</h1>
           <p className="text-text-quaternary">Gestiona las categorías de tus transacciones</p>

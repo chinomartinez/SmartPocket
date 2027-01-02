@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { AmountInput } from "@/components/AmountInput";
 import {
   Dialog,
   DialogContent,
@@ -201,7 +202,7 @@ export function CreditCardPurchaseFormDialog({
                   <FormItem>
                     <FormLabel>Fecha efectiva</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input type="date" max={todayDateOnly()} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -244,14 +245,7 @@ export function CreditCardPurchaseFormDialog({
                   <FormItem>
                     <FormLabel>Importe ({formCurrencyCode || currencyCode})</FormLabel>
                     <FormControl>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                         {...field}
-                         value={getNumericInputValue(field.value, true)}
-                         onChange={(event) => field.onChange(getNumericInputChangeValue(event))}
-                      />
+                      <AmountInput {...field} blankZero />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

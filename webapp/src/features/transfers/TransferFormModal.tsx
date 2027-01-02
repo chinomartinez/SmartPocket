@@ -16,6 +16,7 @@ import { useAccounts } from "@/api/services/accounts/useAccounts";
 import { transferSchema, type TransferFormValues } from "./transferSchema";
 import { useFormErrorHandler } from "@/hooks/useFormErrorHandler";
 import type { ApiError } from "@/api/types";
+import { AmountInput } from "@/components/AmountInput";
 import {
   Dialog,
   DialogContent,
@@ -46,7 +47,6 @@ import { IconBox } from "@/components/iconBoxes/IconBox";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog";
 import { todayDateOnly } from "@/utils/dateHelpers";
-import { getNumericInputChangeValue, getNumericInputValue } from "@/utils/numericInput";
 import { handleIdSelectChange } from "@/utils/selectInput";
 
 interface TransferFormModalProps {
@@ -303,15 +303,7 @@ export function TransferFormModal({ transferId, open, onOpenChange }: TransferFo
                     Monto
                   </FormLabel>
                   <FormControl>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                       placeholder="0.00"
-                       {...field}
-                       value={getNumericInputValue(field.value, true)}
-                       onChange={(e) => field.onChange(getNumericInputChangeValue(e))}
-                    />
+                    <AmountInput {...field} blankZero />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -329,7 +321,7 @@ export function TransferFormModal({ transferId, open, onOpenChange }: TransferFo
                   </FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Input type="date" {...field} className="pr-10" />
+                      <Input type="date" max={todayDateOnly()} {...field} className="pr-10" />
                       <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                     </div>
                   </FormControl>

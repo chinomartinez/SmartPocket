@@ -18,6 +18,7 @@ import type { OccurrenceItemDTO } from "@/api/services/recurring-transactions/re
 import type { ApiError } from "@/api/types";
 import { useFormErrorHandler } from "@/hooks/useFormErrorHandler";
 import { ErrorAlert } from "@/components/ErrorAlert";
+import { AmountInput } from "@/components/AmountInput";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -37,7 +38,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { formatDateOnlyLabel, todayDateOnly } from "@/utils/dateHelpers";
-import { getNumericInputChangeValue, getNumericInputValue } from "@/utils/numericInput";
 import { AccountSelect } from "../shared/AccountSelect";
 import { CategorySelect } from "../shared/CategorySelect";
 import { getCurrencyChangeWarning } from "../shared/currencyChange";
@@ -141,15 +141,7 @@ export function OccurrencePaymentModal({ occurrence, mode, onClose }: Occurrence
                   <FormItem>
                     <FormLabel className={LABEL_CLASS}>Monto</FormLabel>
                     <FormControl>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        placeholder="0.00"
-                        {...field}
-                        value={getNumericInputValue(field.value, true)}
-                        onChange={(event) => field.onChange(getNumericInputChangeValue(event))}
-                      />
+                      <AmountInput {...field} blankZero />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

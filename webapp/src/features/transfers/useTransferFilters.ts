@@ -4,7 +4,11 @@
  */
 
 import { useState, useEffect, useMemo } from "react";
-import { getPeriodRange, type DateRange } from "@/utils/dateHelpers";
+import {
+  getCurrentMonthToDateRange,
+  getPeriodRange,
+  type DateRange,
+} from "@/utils/dateHelpers";
 import type { TransferListRequest } from "@/api/services/transfers/transferTypes";
 
 // ============================================================================
@@ -78,7 +82,13 @@ export function useTransferFilters() {
 
   const handlers: FilterHandlers = {
     setPeriod: (period: PeriodType) => {
-      setFilters((prev) => ({ ...prev, period }));
+      setFilters((prev) => ({
+        ...prev,
+        period,
+        // El rango debe existir antes de que el request derivado use "custom".
+        customRange:
+          period === "custom" ? (prev.customRange ?? getCurrentMonthToDateRange()) : prev.customRange,
+      }));
     },
 
     setCustomRange: (range: DateRange) => {

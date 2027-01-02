@@ -4,33 +4,33 @@ import { formatCurrency, formatPercent, formatSignedCurrency } from "./formatter
 const normalizeSpaces = (value: string) => value.replace(/\u00a0/g, " ");
 
 describe("formatCurrency", () => {
-  it("formatea montos positivos en ARS sin decimales", () => {
-    expect(normalizeSpaces(formatCurrency(1000))).toBe("$ 1.000");
-    expect(normalizeSpaces(formatCurrency(50.5))).toBe("$ 51");
+  it("formatea montos positivos en ARS con centavos", () => {
+    expect(normalizeSpaces(formatCurrency(1000))).toBe("$ 1.000,00");
+    expect(normalizeSpaces(formatCurrency(50.5))).toBe("$ 50,50");
   });
 
   it("formatea montos negativos", () => {
-    expect(normalizeSpaces(formatCurrency(-1000))).toBe("-$ 1.000");
+    expect(normalizeSpaces(formatCurrency(-1000))).toBe("-$ 1.000,00");
   });
 
   it("formatea cero correctamente", () => {
-    expect(normalizeSpaces(formatCurrency(0))).toBe("$ 0");
+    expect(normalizeSpaces(formatCurrency(0))).toBe("$ 0,00");
   });
 
-  it("redondea los decimales en ARS", () => {
-    expect(normalizeSpaces(formatCurrency(123.456))).toBe("$ 123");
-    expect(normalizeSpaces(formatCurrency(99.99))).toBe("$ 100");
+  it("redondea a dos decimales", () => {
+    expect(normalizeSpaces(formatCurrency(123.456))).toBe("$ 123,46");
+    expect(normalizeSpaces(formatCurrency(99.99))).toBe("$ 99,99");
   });
 
-  it("conserva dos decimales para monedas extranjeras", () => {
+  it("formatea igual las demás monedas", () => {
     expect(normalizeSpaces(formatCurrency(1234.5, "USD"))).toBe("US$ 1.234,50");
   });
 });
 
 describe("formatSignedCurrency", () => {
   it("antepone el signo según el tipo", () => {
-    expect(normalizeSpaces(formatSignedCurrency(1000, true))).toBe("+$ 1.000");
-    expect(normalizeSpaces(formatSignedCurrency(-1000, false))).toBe("-$ 1.000");
+    expect(normalizeSpaces(formatSignedCurrency(1000, true))).toBe("+$ 1.000,00");
+    expect(normalizeSpaces(formatSignedCurrency(-1000, false))).toBe("-$ 1.000,00");
   });
 });
 

@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { AmountInput } from "@/components/AmountInput";
 import {
   Dialog,
   DialogContent,
@@ -202,14 +203,7 @@ export function CreditCardFormDialog({ card, open, onOpenChange }: CreditCardFor
                   <FormItem>
                     <FormLabel>Límite configurado</FormLabel>
                     <FormControl>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        {...field}
-                        value={getNumericInputValue(field.value, mode === "create")}
-                        onChange={(event) => field.onChange(getNumericInputChangeValue(event))}
-                      />
+                      <AmountInput {...field} blankZero={mode === "create"} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

@@ -29,6 +29,7 @@ import { RecurrencePatternFields } from "./RecurrencePatternFields";
 import { RecurrencePreview } from "./RecurrencePreview";
 import { useFormErrorHandler } from "@/hooks/useFormErrorHandler";
 import type { ApiError } from "@/api/types";
+import { AmountInput } from "@/components/AmountInput";
 import {
   Dialog,
   DialogContent,
@@ -48,7 +49,6 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ErrorAlert";
-import { getNumericInputChangeValue, getNumericInputValue } from "@/utils/numericInput";
 import { cn } from "@/utils/utils";
 import { AccountSelect } from "../shared/AccountSelect";
 import { CategorySelect } from "../shared/CategorySelect";
@@ -318,15 +318,7 @@ export function RecurringTransactionFormModal({
                       Monto planificado
                     </FormLabel>
                     <FormControl>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        placeholder="0.00"
-                        {...field}
-                        value={getNumericInputValue(field.value, true)}
-                        onChange={(event) => field.onChange(getNumericInputChangeValue(event))}
-                      />
+                      <AmountInput {...field} blankZero />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

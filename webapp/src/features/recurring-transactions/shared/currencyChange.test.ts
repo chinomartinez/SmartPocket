@@ -11,7 +11,7 @@ describe("getCurrencyChangeWarning", () => {
     const result = getCurrencyChangeWarning(100000, pesos, dollars);
 
     // Assert
-    expect(result).toBe("Estás pasando de $ 100.000 a US$ 100.000,00. Revisá el monto.");
+    expect(result).toBe("Estás pasando de $ 100.000,00 a US$ 100.000,00. Revisá el monto.");
   });
 
   it.each([0, undefined])("sin monto (%s) avisa con el nombre de las monedas", (amount) => {

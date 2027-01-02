@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { AmountInput } from "@/components/AmountInput";
 import {
   Dialog,
   DialogContent,
@@ -42,7 +43,6 @@ import {
 } from "./creditCardActivitySchema";
 import { CREDIT_CARD_ACTIVITY_TYPES } from "../creditCardActivityConstants";
 import { todayDateOnly } from "@/utils/dateHelpers";
-import { getNumericInputChangeValue, getNumericInputValue } from "@/utils/numericInput";
 
 interface CreditCardSubscriptionFormDialogProps {
   cardId: number;
@@ -198,7 +198,7 @@ export function CreditCardSubscriptionFormDialog({
                   <FormItem>
                     <FormLabel>Fecha efectiva</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input type="date" max={todayDateOnly()} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -240,14 +240,7 @@ export function CreditCardSubscriptionFormDialog({
                 <FormItem>
                   <FormLabel>Importe inicial ({formCurrencyCode || currencyCode})</FormLabel>
                   <FormControl>
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                       {...field}
-                       value={getNumericInputValue(field.value, true)}
-                       onChange={(event) => field.onChange(getNumericInputChangeValue(event))}
-                    />
+                    <AmountInput {...field} blankZero />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

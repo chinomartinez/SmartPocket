@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type Control } from "react-hook-form";
 import { Check, Loader2 } from "lucide-react";
+import { AmountInput } from "@/components/AmountInput";
 import {
   Dialog,
   DialogContent,
@@ -24,7 +25,6 @@ import { ErrorAlert } from "@/components/ErrorAlert";
 import { IconBox } from "@/components/iconBoxes/IconBox";
 import { formatCurrency } from "@/utils/formatters";
 import { formatDateOnlyLabel, toDateOnly } from "@/utils/dateHelpers";
-import { getNumericInputChangeValue, getNumericInputValue } from "@/utils/numericInput";
 import type { ApiError } from "@/api/types";
 import { useFormErrorHandler } from "@/hooks/useFormErrorHandler";
 import {
@@ -508,8 +508,6 @@ function ChargeRow({
 }) {
   const key = getChargeKey(item);
   const handleToggle = () => onToggle(key);
-  const handleAmountChange = (event: React.ChangeEvent<HTMLInputElement>) =>
-    onAmountChange(key, getNumericInputChangeValue(event));
   return (
     <div className="flex items-center gap-3 py-3">
       <button
@@ -527,12 +525,9 @@ function ChargeRow({
           {formatDateOnlyLabel(item.subscription.effectiveDate)}
         </p>
       </div>
-      <Input
-        type="number"
-        min="0"
-        step="0.01"
-        value={getNumericInputValue(amount)}
-        onChange={handleAmountChange}
+      <AmountInput
+        value={amount}
+        onChange={(nextAmount) => onAmountChange(key, nextAmount)}
         className="w-28 text-right"
         aria-label={`Monto del cargo ${item.chargeNumber}`}
       />

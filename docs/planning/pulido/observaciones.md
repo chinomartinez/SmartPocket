@@ -97,3 +97,15 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
 - **Qué pasa:** el campo "Etiquetas (próximamente)" está deshabilitado y ocupa lugar.
 - **Qué se espera:** que no se vea.
 - **Dónde:** el campo `tags` del formulario y de `manualTransactionSchema.ts`. Es solo de pantalla: el backend no lo usa.
+
+### 11. Transacciones: más lugar para la lista y repensar los filtros
+
+- **Pantalla:** Transacciones.
+- **Dispositivo:** ambos (visto en el celular).
+- **Tipo:** rediseño.
+- **Estado:** anotado, sin empezar. Para debatir antes de implementar.
+- **Qué pasa:** los filtros tienen todos un peso parecido y le sacan lugar a la lista. En el celular, cuenta, tipo y período van uno debajo del otro, siempre a la vista; buscar por descripción y ordenar están en "Más filtros".
+- **Qué se espera:** que se vea más la lista. Poder ir a la semana, mes o año anterior (ya está en la fase 3.11 del roadmap) y que otros filtros, como descripción y cuenta, sean menos relevantes.
+- **Dónde:** `TransactionFilters.tsx` y `useTransactionFilters.ts` (`webapp/src/features/transactions/list/`).
+- **A decidir:** qué filtro es el protagonista y cuáles quedan guardados.
+- **Propuesta para el debate (de la IA):** una barra compacta con el período y sus flechas, y Gastos o Ingresos al lado o debajo. Cuenta, descripción y orden van detrás de un botón "Filtros", que avisa si hay alguno activo.

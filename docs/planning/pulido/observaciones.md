@@ -109,3 +109,14 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
 - **Dónde:** `TransactionFilters.tsx` y `useTransactionFilters.ts` (`webapp/src/features/transactions/list/`).
 - **A decidir:** qué filtro es el protagonista y cuáles quedan guardados.
 - **Propuesta para el debate (de la IA):** una barra compacta con el período y sus flechas, y Gastos o Ingresos al lado o debajo. Cuenta, descripción y orden van detrás de un botón "Filtros", que avisa si hay alguno activo.
+
+### 12. Error al elegir el período "Personalizado" en Transferencias
+
+- **Pantalla:** Transferencias.
+- **Dispositivo:** ambos (visto en el celular).
+- **Tipo:** error.
+- **Estado:** anotado, sin empezar.
+- **Qué pasa:** al elegir "Personalizado" la página falla.
+- **Qué se espera:** que aparezcan las dos fechas y se pueda elegir el rango.
+- **Causa (por lectura del código, falta reproducirla):** la primera vez no hay un rango guardado. `setPeriod` (`webapp/src/features/transfers/useTransferFilters.ts`) cambia el período sin crear uno, y `getPeriodRange` (`webapp/src/utils/dateHelpers.ts`) lanza un error cuando falta. Como el error corta el render, los campos de fecha no llegan a mostrarse.
+- **Arreglo propuesto:** el mismo de Transacciones: al elegir "Personalizado", empezar con el mes actual hasta hoy (`getCurrentMonthToDateRange`).

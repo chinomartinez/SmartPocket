@@ -180,3 +180,33 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
 - **Qué se espera:** ver los dos botones completos, sin desplazamiento horizontal.
 - **Causa (por lectura del código):** el encabezado (`webapp/src/features/categories/CategoriesPage.tsx`) pone en una sola fila el título y los botones "Guardar orden" y "Cancelar", y no los pasa a otra línea cuando no entran. Los botones normales no fallan porque en el celular muestran solo el ícono.
 - **Arreglo propuesto:** en el celular, mientras se reordena, poner los dos botones en una fila propia debajo del título, mitad y mitad.
+
+### 18. Reportes: tarda en cargar los datos
+
+- **Pantalla:** Reportes.
+- **Dispositivo:** celular (servidor también en un celular).
+- **Tipo:** error de rendimiento. Relacionado con FR40, en la fase 3.11 del roadmap.
+- **Estado:** anotado, sin empezar. La causa no se conoce: hay que medir.
+- **Qué pasa:** los datos de Reportes tardan en aparecer.
+- **Qué se espera:** que aparezcan enseguida.
+- **Para medir:** separar cuánto tarda la API y cuánto la pantalla o la red, y si pasa siempre o solo la primera vez después de un rato.
+- **Sospechas, sin comprobar:** la consulta de las barras recorre todo el historial de las cuentas elegidas, y las transacciones no tienen un índice por fecha.
+
+### 19. Reportes: las barras llegan al techo
+
+- **Pantalla:** Reportes.
+- **Dispositivo:** celular.
+- **Tipo:** cambio.
+- **Estado:** ya está en la "Deuda conocida" del roadmap ("Escala de las barras de Reportes"), con las opciones a evaluar y las descartadas.
+- **Novedad:** el usuario lo volvió a notar con el historial importado. Era la condición para decidirlo, así que ya se puede retomar.
+
+### 20. Reportes: las transacciones de una categoría se leen mal
+
+- **Pantalla:** Reportes, transacciones de la categoría elegida.
+- **Dispositivo:** ambos (visto en el celular).
+- **Tipo:** rediseño.
+- **Estado:** anotado, sin empezar. Falta decidir el formato.
+- **Qué pasa:** cada tarjeta tiene la categoría como título y, abajo, fecha, cuenta y descripción en una sola línea. Al usuario no le gustan ni las tarjetas ni ese orden.
+- **Qué se espera:** otra disposición, quizás agrupadas por fecha como en Transacciones. El usuario duda si agrupar también por cuenta.
+- **Dónde:** `GroupTransactions.tsx` (`webapp/src/features/reports/breakdown/`) y `TransactionRow.tsx` (`webapp/src/components/transactionRow/`). La fila es compartida con Transacciones y el dashboard.
+- **Propuesta (de la IA):** agrupar por fecha y no por cuenta. En la fila, la descripción como título y la cuenta abajo: la categoría ya está elegida, así que repetirla no aporta. Sin descripción, el título sigue siendo la categoría.

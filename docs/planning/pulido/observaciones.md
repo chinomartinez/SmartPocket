@@ -50,8 +50,7 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
 - **Dispositivo:** ambos.
 - **Tipo:** cambio.
 - **Qué pasa:** hoy el orden es cuenta, tipo, monto, categoría, fecha y descripción.
-- **Qué se espera:** tipo, monto, cuenta, categoría y descripción, como en la app que usa el usuario.
-- **A decidir:** dónde va la fecha, que el usuario no nombró.
+- **Qué se espera:** tipo, monto, cuenta, categoría, fecha y descripción. Sale de la app que usa el usuario; la fecha después de la categoría lo decidió aparte.
 
 ### 5. Con la calculadora abierta hay que scrollear para aceptar el monto
 

@@ -189,7 +189,8 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
 - **Estado:** anotado, sin empezar. La causa no se conoce: hay que medir.
 - **Qué pasa:** los datos de Reportes tardan en aparecer.
 - **Qué se espera:** que aparezcan enseguida.
-- **Para medir:** separar cuánto tarda la API y cuánto la pantalla o la red, y si pasa siempre o solo la primera vez después de un rato.
+- **Dato del usuario:** al volver a entrar no tardó. Puede ser la primera consulta después de un rato o que la pantalla ya tenía los datos guardados.
+- **Para medir:** la primera entrada después de un rato sin usar la app, separando cuánto tarda la API y cuánto la pantalla o la red.
 - **Sospechas, sin comprobar:** la consulta de las barras recorre todo el historial de las cuentas elegidas, y las transacciones no tienen un índice por fecha.
 
 ### 19. Reportes: las barras llegan al techo
@@ -210,3 +211,13 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
 - **Qué se espera:** otra disposición, quizás agrupadas por fecha como en Transacciones. El usuario duda si agrupar también por cuenta.
 - **Dónde:** `GroupTransactions.tsx` (`webapp/src/features/reports/breakdown/`) y `TransactionRow.tsx` (`webapp/src/components/transactionRow/`). La fila es compartida con Transacciones y el dashboard.
 - **Propuesta (de la IA):** agrupar por fecha y no por cuenta. En la fila, la descripción como título y la cuenta abajo: la categoría ya está elegida, así que repetirla no aporta. Sin descripción, el título sigue siendo la categoría.
+
+### 21. El scroll vertical a veces no es fluido
+
+- **Pantalla:** sin identificar; el usuario no nombró una en particular.
+- **Dispositivo:** celular.
+- **Tipo:** error de rendimiento. Relacionado con NFR6 del roadmap (60 FPS al desplazarse).
+- **Estado:** anotado, sin empezar. Cuesta reproducirlo: falta saber en qué pantallas pasa y con cuántos datos.
+- **Qué pasa:** por momentos el desplazamiento vertical se traba.
+- **Qué se espera:** que sea fluido siempre.
+- **Sospechas, sin comprobar:** el efecto de vidrio de las tarjetas (`glass-card`), que es pesado de dibujar en un celular, y las listas largas sin límite, que ya están en la "Deuda conocida".

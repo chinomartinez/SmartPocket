@@ -6,6 +6,8 @@ El repo es público: no anotar montos ni datos reales.
 
 Cada punto dice la pantalla, el dispositivo (celular, PC o ambos), el tipo (error, cambio, agregado o rediseño), qué pasa, qué se espera, dónde está en el código y su estado.
 
+**Celular de las pruebas:** Xiaomi 11 Lite 5G NE, pantalla de 1080 × 2400. En el navegador debería ser de unos 393 px de ancho (estimado, falta medirlo).
+
 ## Observaciones
 
 ### 1. Los montos en pesos no muestran los centavos
@@ -167,3 +169,14 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
   - En la transacción manual, los botones están dentro de la parte que se desplaza: hay que bajar hasta el final para guardar.
   - En los demás (reglas, pago de una ocurrencia, categorías, cuentas, transferencias y tarjetas), los botones ya están fijos abajo, pero en el celular ocupan lugar y dejan menos para los campos. Falta ver cuánto molesta en cada uno.
 - **Propuesta para el debate (de la IA):** botones fijos abajo en todos, en una sola fila y más bajos, y menos campos a la vista. Otra opción es "Guardar" en el encabezado. Hay que probarlo con el teclado del celular abierto.
+
+### 17. Categorías: el botón "Cancelar" se corta al reordenar
+
+- **Pantalla:** Categorías, modo reordenar.
+- **Dispositivo:** celular.
+- **Tipo:** error.
+- **Estado:** anotado, sin empezar.
+- **Qué pasa:** al tocar el botón de reordenar, "Cancelar" queda cortado por el borde de la pantalla: se ve solo la "X", y la página se puede desplazar hacia la derecha.
+- **Qué se espera:** ver los dos botones completos, sin desplazamiento horizontal.
+- **Causa (por lectura del código):** el encabezado (`webapp/src/features/categories/CategoriesPage.tsx`) pone en una sola fila el título y los botones "Guardar orden" y "Cancelar", y no los pasa a otra línea cuando no entran. Los botones normales no fallan porque en el celular muestran solo el ícono.
+- **Arreglo propuesto:** en el celular, mientras se reordena, poner los dos botones en una fila propia debajo del título, mitad y mitad.

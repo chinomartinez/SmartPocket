@@ -18,7 +18,7 @@ La hace la IA con una skill del repo, a pedido del usuario. El criterio es de la
 
 ## Cómo se usa
 
-1. **Ensayos en la PC**, las veces que haga falta. Se arma la base, el usuario la revisa en la app y se ajusta.
+1. **Ensayos en la PC**, las veces que haga falta. Se arma la base, el usuario la revisa en la app y se ajusta. Si lo pide, la base armada también reemplaza la de desarrollo, para trabajar con datos reales.
 2. **Mudanza de prueba a PROD**, para unas dos semanas de uso real. El usuario sigue cargando todo en Gestor de Gastos, que es la fuente de verdad.
 3. **Corte**: con un backup nuevo se arma todo otra vez y se reemplaza la base de PROD. Desde ese día se usa solo SmartPocket.
 
@@ -98,10 +98,11 @@ Después la revisa el usuario en la app: saldos, Reportes, categorías e íconos
 
 1. El usuario deja el backup nuevo en `backend/imports/`.
 2. Revisar qué cambió: cuentas y categorías nuevas, movimientos sin categoría. Consultar lo dudoso.
-3. Crear `backend/db/mudanza.db` vacía con las migraciones, pasando la ruta absoluta en `ConnectionStrings__SmartPocketContext`. La base de desarrollo no se toca.
+3. Crear `backend/db/mudanza.db` vacía con las migraciones, pasando la ruta absoluta en `ConnectionStrings__SmartPocketContext`. Este paso no toca la base de desarrollo.
 4. Correr el script y mostrar la verificación.
 5. Levantar la app con esa base, para que el usuario la revise.
-6. Para PROD, con la versión que trae los íconos nuevos ya desplegada, el usuario copia la base a la carpeta `backups/` del servidor y corre `ssh celular restaurar <copia>`. Ese comando ya guarda la base anterior, aplica las migraciones que falten y vuelve atrás si algo falla.
+6. Si el usuario lo pide, reemplazar la base de desarrollo, `backend/db/smartpocket_lite.db`, guardando antes una copia.
+7. Para PROD, con la versión que trae los íconos nuevos ya desplegada, el usuario copia la base a la carpeta `backups/` del servidor y corre `ssh celular restaurar <copia>`. Ese comando ya guarda la base anterior, aplica las migraciones que falten y vuelve atrás si algo falla.
 
 ## Opciones descartadas
 
@@ -110,7 +111,7 @@ Después la revisa el usuario en la app: saldos, Reportes, categorías e íconos
 
 ## Privacidad
 
-- `docs/agents/servidor.md` dice que la IA trabaja solo con bases de prueba. La mudanza es una excepción pedida por el usuario, y vale solo en la PC, para el backup y la base armada. La base del servidor sigue fuera de su alcance.
+- `docs/agents/servidor.md` dice que la IA trabaja solo con bases de prueba. La mudanza es una excepción pedida por el usuario, y vale solo en la PC, para el backup, la base armada y la de desarrollo. Los worktrees nuevos copian la de desarrollo, así que también tienen esos datos. La base del servidor sigue fuera de su alcance.
 - La IA trabaja con totales y nombres. Mira movimientos sueltos solo para resolver una duda.
 
 ## Pruebas

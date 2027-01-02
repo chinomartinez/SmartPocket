@@ -44,7 +44,7 @@ dotnet run --project SmartPocket.WebApi/SmartPocket.WebApi.csproj
 
 ## Base de datos local y worktrees
 
-- La connection string está en los user secrets de `SmartPocket.WebApi`, compartidos por todos los worktrees: `Data Source=../../db/smartpocket_lite.db;Mode=ReadWriteCreate;Cache=Shared;Pooling=True;`. `backend/db/*.db*` está ignorado por git, así que cada worktree tiene su propia base.
+- La connection string está en los user secrets de `SmartPocket.WebApi`, compartidos por todos los worktrees: `Data Source=../../db/smartpocket_lite.db;Mode=ReadWriteCreate;Cache=Shared;Pooling=True;`. `backend/db/*.db*` está ignorado por git, así que cada worktree tiene su propia base. Puede tener datos reales del usuario (skill `mudanza`): no los pongas en archivos versionados ni en commits.
 - SQLite resuelve el `Data Source` relativo contra la carpeta de trabajo del proceso. `dotnet run --project` y `dotnet ef` usan como carpeta de trabajo la del proyecto de arranque, y `SmartPocket.WebApi/` y `SmartPocket.Persistence/` están al mismo nivel, así que `../../db/` siempre apunta a `backend/db/` del worktree actual. Correr el ejecutable compilado desde otra carpeta apuntaría a otro lado. En producción hay que pasar una ruta absoluta con `ConnectionStrings__SmartPocketContext`.
 - La API falla al arrancar si la connection string no está o está vacía (el `appsettings.json` del repo la define como `""`).
 - `SmartPocketContextDesignTimeFactory` es para `dotnet ef`: lee los mismos user secrets (y `ConnectionStrings__SmartPocketContext`) y comparte la configuración del contexto con la API, así que no hace falta `--startup-project`. Se corre desde `backend/src/`:

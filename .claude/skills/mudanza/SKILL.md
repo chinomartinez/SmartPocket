@@ -26,7 +26,7 @@ export ConnectionStrings__SmartPocketContext="Data Source=$base"
 python scripts/mudanza/mudar.py backend/imports/<backup>.mmbackup backend/imports/equivalencias.json "$base"
 ```
 
-Si ya hay un `mudanza.db` de un ensayo anterior, detené la API y borrá ese archivo con su `-wal` y su `-shm`. La base de desarrollo, `smartpocket_lite.db`, no se toca.
+Si ya hay un `mudanza.db` de un ensayo anterior, detené la API y borrá ese archivo con su `-wal` y su `-shm`. Este paso no toca la base de desarrollo, `smartpocket_lite.db`: se reemplaza en el paso 4.
 
 - `LISTO`: los saldos, las cantidades y los totales coinciden con el backup.
 - `FRENÓ`: no se escribió nada. Explicale al usuario cada problema y acordá la solución. Una cuenta o categoría nueva se agrega a `equivalencias.json`:
@@ -40,7 +40,28 @@ Con la misma variable exportada, levantá la API y la webapp (comandos en `AGENT
 
 El usuario revisa saldos, Reportes, categorías e íconos. Listo cuando la aprueba.
 
-## 4. Pasar a PROD
+## 4. Pasar a desarrollo
+
+Solo si el usuario lo pide: reemplaza su base de desarrollo, y lo que tenía cargado ahí queda únicamente en la copia. Con la API detenida, desde la raíz del worktree:
+
+```bash
+(
+set -e
+cd backend/db
+copia="smartpocket_lite.backup-$(date +%Y%m%d-%H%M%S).db"
+sqlite3 smartpocket_lite.db "VACUUM INTO '$copia'"
+sqlite3 mudanza.db "VACUUM INTO 'smartpocket_lite.nueva.db'"
+[ "$(sqlite3 "$copia" "PRAGMA integrity_check" | tr -d '\r')" = ok ]
+[ "$(sqlite3 smartpocket_lite.nueva.db "PRAGMA integrity_check" | tr -d '\r')" = ok ]
+rm -f smartpocket_lite.db-wal smartpocket_lite.db-shm
+mv smartpocket_lite.nueva.db smartpocket_lite.db
+echo LISTO
+)
+```
+
+Si no termina en `LISTO`, frenó antes de reemplazar: revisá el error y borrá `smartpocket_lite.nueva.db` antes de repetir. Los worktrees nuevos copian esta base, así que también van a tener los datos reales.
+
+## 5. Pasar a PROD
 
 Solo con el OK del usuario. Leé antes `docs/agents/servidor.md`: la base del servidor la maneja él.
 

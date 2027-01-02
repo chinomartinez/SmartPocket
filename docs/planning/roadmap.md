@@ -298,7 +298,7 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 
 #### 3.9: Data Import & Migration
 
-**Estado:** 🔄 En curso: la mudanza funciona en la PC; falta pasarla a PROD
+**Estado:** 🔄 En curso: la mudanza funciona en la PC; ya reemplazó la base de desarrollo (2/1/2027); falta pasarla a PROD
 
 **Resultado de Usuario:** El usuario puede pasar a SmartPocket su historial de la app que usa hoy, a partir de un backup, eligiendo qué datos se importan y con validación automática de integridad.
 

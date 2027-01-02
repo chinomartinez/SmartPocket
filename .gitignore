@@ -262,6 +262,11 @@ __pycache__/
 # Database files
 backend/db/*.db*
 
+# Backup de la app anterior para la importación (datos financieros reales)
+backend/imports/
+*.mmbackup
+MyFinance.db*
+
 # ============================================
 # Node.js / JavaScript / TypeScript (Webapp)
 # ============================================

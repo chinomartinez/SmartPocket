@@ -131,7 +131,7 @@ SmartPocket es una aplicación web full-stack de gestión financiera personal qu
 ### User Journey
 
 - **Adopción**: Validar que MVP tiene paridad funcional completa con app actual
-- **Migración**: Importar datos históricos desde Excel, validar integridad
+- **Migración**: Importar datos históricos desde un backup de la app actual, validar integridad
 - **Validación**: Uso paralelo (1-2 semanas) confirmando confiabilidad sin bugs críticos
 - **Uso Exclusivo**: Desinstalar app comercial, SmartPocket es la única herramienta financiera
 - **Steady State**: Registro diario desktop/mobile según contexto + revisión bimestral de gráficos

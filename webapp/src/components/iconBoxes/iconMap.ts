@@ -37,6 +37,7 @@ export const ICON_MAP: Record<string, IconOption> = {
   target: { code: "target", symbol: "🎯", label: "Objetivo" },
   house: { code: "house", symbol: "🏠", label: "Casa" },
   car: { code: "car", symbol: "🚗", label: "Auto" },
+  savings: { code: "savings", symbol: "🔒", label: "Ahorro" },
 
   // ============================================================================
   // Iconos de Categorías - Gastos
@@ -51,6 +52,14 @@ export const ICON_MAP: Record<string, IconOption> = {
   education: { code: "education", symbol: "📚", label: "Educación" },
   services: { code: "services", symbol: "💡", label: "Servicios" },
   restaurant: { code: "restaurant", symbol: "🍽️", label: "Restaurante" },
+  bills: { code: "bills", symbol: "🧾", label: "Facturas" },
+  family: { code: "family", symbol: "👨‍👩‍👧", label: "Familia" },
+  couple: { code: "couple", symbol: "❤️", label: "Pareja" },
+  pets: { code: "pets", symbol: "🐶", label: "Mascotas" },
+  tech: { code: "tech", symbol: "💻", label: "Tecnología" },
+  moving: { code: "moving", symbol: "🔑", label: "Alquiler" },
+  motorcycle: { code: "motorcycle", symbol: "🏍️", label: "Moto" },
+  loan: { code: "loan", symbol: "🤝", label: "Préstamo" },
 
   // ============================================================================
   // Iconos de Categorías - Ingresos
@@ -62,7 +71,7 @@ export const ICON_MAP: Record<string, IconOption> = {
   bonus: { code: "bonus", symbol: "🎉", label: "Bonificación" },
 
   // ============================================================================
-  // Iconos por origen de la transacción (no se eligen en cuentas ni en categorías)
+  // Iconos por origen de la transacción (no se eligen en cuentas)
   // ============================================================================
   transfer: { code: "transfer", symbol: "🔄", label: "Transferencia" },
 
@@ -120,6 +129,8 @@ export function getAccountIcons(): IconOption[] {
     "target",
     "house",
     "car",
+    "savings",
+    "investment",
   ];
   return MapToIcon(accountCodes);
 }
@@ -132,7 +143,17 @@ export function getAccountIcons(): IconOption[] {
 export function getCategoryIcons(isIncome: boolean): IconOption[] {
   if (isIncome) {
     // Iconos de ingresos
-    const incomeCodes = ["salary", "investment", "gift", "freelance", "bonus", "others"];
+    const incomeCodes = [
+      "salary",
+      "investment",
+      "gift",
+      "freelance",
+      "bonus",
+      "bank",
+      "coin",
+      "transfer",
+      "others",
+    ];
     return MapToIcon(incomeCodes);
   } else {
     // Iconos de gastos
@@ -147,6 +168,18 @@ export function getCategoryIcons(isIncome: boolean): IconOption[] {
       "education",
       "services",
       "restaurant",
+      "bills",
+      "family",
+      "couple",
+      "pets",
+      "tech",
+      "moving",
+      "motorcycle",
+      "loan",
+      "gift",
+      "dollar",
+      "investment",
+      "transfer",
       "others",
     ];
 

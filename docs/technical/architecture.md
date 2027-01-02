@@ -176,7 +176,7 @@ No se evalúan starters nuevos porque:
 **Important Decisions (Shape Architecture):**
 
 - Cache invalidation: estrategia mixta (prefijo + explícito cross-feature)
-- Importación de datos: feature frontend + API backend para upload de archivo
+- Importación de datos: fuera de la app, con una skill y un script (`docs/planning/mudanza/spec.md`)
 
 **Deferred Decisions (Post-MVP):**
 
@@ -202,12 +202,11 @@ No se evalúan starters nuevos porque:
 - `HasQueryFilter(x => !x.IsDeleted)` en `CommonEntityConfiguration` filtra automáticamente todas las queries
 - Para queries que necesiten incluir eliminados: usar `.IgnoreQueryFilters()`
 
-**Importación de Datos (Excel → SmartPocket)**
+**Importación de Datos (backup de la app anterior → SmartPocket)**
 
-- Feature dedicada: UI de upload en frontend + endpoint API que recibe archivo
-- Backend procesa el archivo y crea transacciones en batch
-- Validación de datos durante importación
-- Timing: evaluar como último feature del MVP o post-MVP
+- Sin pantalla ni endpoint: un script arma una base nueva a partir del backup
+- Siempre sobre una base vacía, y compara los saldos con los del backup
+- Detalle: `docs/planning/mudanza/spec.md`
 
 ### Authentication & Security
 
@@ -271,7 +270,7 @@ No se evalúan starters nuevos porque:
 1. Cada módulo nuevo sigue los patrones establecidos (vertical slices, handlers, validators)
 2. Balance on-the-fly requiere query de SUM en cada lectura de cuenta — definir query/projection eficiente
 3. Cache invalidation cross-feature se implementa progresivamente al agregar cada módulo
-4. Importación de datos se evalúa como feature al final del MVP
+4. Importación de datos: fase 3.9, con un script fuera de la app
 
 **Cross-Component Dependencies:**
 
@@ -714,7 +713,7 @@ User Action
 
 - 8 módulos MVP con soporte completo (vertical slices, patterns, cache invalidation)
 - Transferencias editables: arquitectura atómica de reversión + aplicación
-- Importación de datos: upload + batch processing (timing flexible)
+- Importación de datos: script fuera de la app (fase 3.9)
 
 **Non-Functional Requirements:** Cubiertos con decisiones diferidas documentadas.
 
@@ -739,7 +738,7 @@ User Action
 | 3   | CI/CD Pipeline                | Diferido              | GitHub Actions como candidato probable                    |
 | 4   | Librería de Gráficos          | Diferido a Sub-fase 7 | Se evalúa al implementar módulo de visualización          |
 | 5   | Migración SQLite → PostgreSQL | Diferido              | EF Core abstrae provider. Sin features SQLite-específicas |
-| 6   | Importación de Datos (timing) | Flexible              | Último feature MVP o post-MVP — arquitectura lista        |
+| 6   | Importación de Datos          | Definido              | Fase 3.9: script fuera de la app, desde un backup         |
 
 ### Architecture Completeness Checklist
 

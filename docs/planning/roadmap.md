@@ -11,7 +11,7 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 
 - **Fase Actual**: Fase 3 - Desarrollo del MVP
 - **Hecho**: fases 3.1 a 3.8 y 3.10
-- **Próxima fase**: 3.9 - Importar desde Excel
+- **Próxima fase**: 3.9 - Importar desde el backup de la app anterior
 - **Última Actualización**: 1/1/2027
 
 ---
@@ -62,7 +62,7 @@ Este documento define el plan de desarrollo para la aplicación web SmartPocket.
 
 **Objetivo**: Implementar funcionalidades core con integración completa al backend API .NET.
 
-**Orden de Implementación**: Cuentas → Categorías → Transacciones → Transferencias → Próximos Pagos → Dashboard Real → Tarjetas de crédito → Gráficos → Importar desde Excel → Puesta en producción → Pulido → Validación
+**Orden de Implementación**: Cuentas → Categorías → Transacciones → Transferencias → Próximos Pagos → Dashboard Real → Tarjetas de crédito → Gráficos → Importar desde el backup → Puesta en producción → Pulido → Validación
 
 La puesta en producción va después de los gráficos y la importación, con todas las funciones hechas, y antes del pulido, para pulir con lo que aparezca en el uso real.
 
@@ -298,15 +298,26 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 
 #### 3.9: Data Import & Migration
 
-**Estado:** ⏳ Pendiente
+**Estado:** 🔄 En curso: la mudanza funciona en la PC; falta pasarla a PROD
 
-**Resultado de Usuario:** El usuario puede importar sus datos financieros históricos desde archivos Excel con validación automática de integridad, permitiendo migrar desde otras herramientas sin pérdida de información.
+**Resultado de Usuario:** El usuario puede pasar a SmartPocket su historial de la app que usa hoy, a partir de un backup, eligiendo qué datos se importan y con validación automática de integridad.
 
-**Alcance:** una importación de un solo uso, sin pantalla. Al terminar, se comparan los totales importados con los del Excel.
+**Detalle:** [spec de la mudanza](mudanza/spec.md).
+
+**Alcance:** una herramienta de uso puntual, sin pantalla ni cambios en el backend: una skill con un script. Al terminar, se comparan los saldos importados con los del backup.
+
+**Origen de los datos:** el backup de la app actual (`.mmbackup`), un ZIP que contiene una base SQLite (`MyFinance.db`). Reemplaza al Excel (decisión del 29/12/2026): trae cuentas, categorías, transacciones y transferencias con sus relaciones y los saldos para validar. El archivo va en `backend/imports/` y no se sube al repo.
+
+**Cuándo se usa:**
+
+- **En producción:** una o dos veces, tres como mucho, después de la puesta en producción (3.10), para empezar a usar SmartPocket con el historial.
+- **En desarrollo:** las veces que haga falta, para ajustar la importación y trabajar con datos reales.
+
+**Repetirla:** siempre se arma una base nueva, sin combinar con datos existentes. Hasta el día de corte, la fuente de verdad es la app anterior.
 
 **FRs:**
 
-- [] FR38: Importar datos financieros históricos desde Excel
+- [] FR38: Importar datos financieros históricos desde el backup de la app anterior
 - [] FR39: Validar integridad de datos durante importación
 
 ---
@@ -346,6 +357,8 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 
 **Resultado de Usuario:** El usuario experimenta una aplicación pulida y confiable con performance óptima (1000-2000 transacciones sin degradación), acceso multi-dispositivo responsive (desktop/tablet/mobile), navegación por teclado completa, y 0 bugs críticos para adopción definitiva.
 
+**Lista abierta:** el usuario ya sabe que hay más cosas para pulir y las va a ir sumando, sobre todo durante la prueba en PROD. Antes de empezar la fase, repasarla con él.
+
 **FRs:**
 
 - [] FR40: Manejar 1000-2000 transacciones sin degradación de performance
@@ -358,6 +371,11 @@ Los recientes y la tarjeta de ingresos y gastos del mes incluyen las transaccion
 - [] Requisitos no funcionales que no se cubren en la 3.10 ni quedan para después del MVP
 - [] Quitar la página de prueba `/test-errors` y la de "Configuración", que está vacía
 - [] Cambiar el título "Vite + React + TS" y el ícono de Vite por los de SmartPocket (`webapp/index.html`)
+- [] Transacciones: botones para ir al período anterior y al siguiente (semana, mes o año). Hoy, para ver el mes anterior hay que elegir "Personalizado" y cargar las fechas
+- [] Categorías: los nombres largos de una sola palabra, como "Alimentación", se ven cortados
+- [] Reportes: las categorías de un período no salen ordenadas por monto cuando la región del equipo usa coma decimal, como la PC del usuario. Los montos están bien
+  - **Causa (confirmada).** Para ordenar decimales en SQLite, EF Core (10.0.12) los lee con la región actual: con `es-AR` toma el punto como separador de miles. Con `en-US` o sin región ordena bien; falta comprobar el celular
+  - **Arreglo propuesto.** En `ReportBreakdownQueryHandler`, el único que ordena por monto en la base, ordenar en memoria después de traer los grupos, con un test en `es-AR`
 
 ---
 

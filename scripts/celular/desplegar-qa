@@ -1,0 +1,60 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Instala en QA el paquete que llega por la entrada. No toca PROD: solo copia su base.
+# Uso: desplegar-qa [--copiar] < smartpocket-qa-3f2a1bc.tar.gz
+# Sin --copiar sigue con la base que tenía QA; la primera vez copia siempre la de PROD.
+base=${SMARTPOCKET_QA_BASE:-/root/smartpocket_qa}
+espera=${SMARTPOCKET_ESPERA:-60}
+proceso="$base/actual/app/SmartPocket[.]WebApi"
+log=~/smartpocket-qa.log
+
+fallar() { echo "FALLÓ QA: $*"; exit 1; }
+instalar() { proot-distro login debian -- "$base/instalar-qa.sh" "$@"; }
+corriendo() { pgrep -f "$proceso" > /dev/null; }
+
+detener() {
+  pkill -f "$proceso"
+  for _ in $(seq 20); do corriendo || return 0; sleep 1; done
+  pkill -9 -f "$proceso"
+  sleep 2
+  ! corriendo
+}
+
+# setsid la separa de esta sesión, y cierra el candado (9) para que no lo herede.
+arrancar() {
+  setsid nohup proot-distro login debian -- "$base/instalar-qa.sh" iniciar > "$log" 2>&1 < /dev/null 9>&- &
+}
+
+# Pide la webapp y las cuentas: así comprueba también la base. No muestra la respuesta.
+responde() {
+  local limite=$((SECONDS + espera))
+  while ((SECONDS < limite)); do
+    curl -sf -o /dev/null --max-time 5 http://127.0.0.1:8081/ \
+      && curl -sf -o /dev/null --max-time 5 http://127.0.0.1:8081/api/accounts && return 0
+    sleep 1
+  done
+  return 1
+}
+
+if [[ $# -gt 1 || ${1:---copiar} != --copiar || -t 0 ]]; then
+  echo "Uso: desplegar-qa [--copiar] < paquete.tar.gz" >&2
+  exit 1
+fi
+
+exec 9> ~/.desplegar-qa.lock
+flock -n 9 || fallar "ya hay un despliegue de QA en curso"
+# Durante un despliegue de PROD su base cambia de lugar: no es momento de copiarla.
+flock -n ~/.desplegar.lock true || fallar "hay un despliegue de PROD en curso; probar en un minuto"
+
+instalar recibir || fallar "no se cambió nada"
+estaba=
+corriendo && estaba=1
+detener || fallar "no se pudo detener la versión anterior"
+if ! instalar migrar "$@" < /dev/null; then
+  [[ -n $estaba ]] || fallar "no se cambió nada"
+  arrancar
+  responde || fallar "la versión anterior tampoco responde; el detalle está en $log"
+  fallar "quedó andando la versión anterior"
+fi
+arrancar
+responde || fallar "la versión nueva no responde; el detalle está en $log"
+echo "LISTO: QA está andando"

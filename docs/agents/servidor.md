@@ -48,6 +48,8 @@ salida puede mostrar datos reales, avisá antes de leerlo.
 El servidor tiene datos reales desde el 2/1/2027. En la mudanza (skill `mudanza`), la IA sube una base armada
 en la PC, con el OK del usuario; la que ya está en el servidor no la lee.
 
+La base de QA es una copia de la real: tampoco se lee.
+
 ## Seguridad del equipo
 
 Estas reglas son instrucciones, no una barrera. Las barreras son:

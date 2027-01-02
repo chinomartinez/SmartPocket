@@ -170,6 +170,23 @@ Se genera desde `backend/src/` con `dotnet ef migrations bundle --project SmartP
 
 **Y en el Debian del celular (31/12/2026)**, con `DOTNET_GCHeapHardLimit=40000000` y sin detener la app: crea una base desde cero con las 10 migraciones en 8 segundos, y la segunda corrida no cambia nada. Copiarlo por SSH tardó 9 segundos. En Debian falta `sqlite3`, que `desplegar` necesita para el backup, el WAL y las revisiones.
 
+## QA y despliegue desde GitHub
+
+Decidido el 2/1/2027, en curso. QA sirve para probar una rama desde el celular antes de unirla.
+
+- **Un solo QA**, en `/root/smartpocket_qa`, puerto 8081, por Tailscale. Sin backups y con datos reales, copiados de PROD.
+- **Después de un reinicio queda apagado**, hasta el próximo despliegue.
+- **No está aislado de PROD:** corre en el mismo Debian y con el mismo usuario.
+- **Nombre de la versión:** `qa-<commit>`, que se ve en el menú lateral.
+- **Si falla la preparación o una migración,** vuelve a iniciar la versión que estaba. Si la nueva no responde, queda así.
+- **Los logs de GitHub son públicos:** ahí no pueden salir datos ni direcciones.
+
+En este orden:
+
+1. [x] `desplegar-qa` e `instalar-qa.sh`. Simulados en la PC el 2/1/2027, en WSL, con la app real y una base inventada: con copia y sin copia, paquete cortado, migración que falla, rama sin las migraciones de la base, versión que no arranca, saldos que cambian, y PROD y QA andando a la vez sin afectarse. En el celular, ese mismo día: 31 segundos desde la PC con copia de PROD, 105 MB de memoria, y PROD siguió con el mismo proceso. Sin copiar y las fallas solo se probaron en la PC
+2. [ ] Workflow con un botón: elige la rama y si copia la base de PROD. Necesita una clave de GitHub limitada a `desplegar-qa`
+3. [ ] PROD se instala sola al subir un tag, solo si el commit está en `main`, con otra clave limitada a `desplegar`. Un botón crea el tag
+
 ## Accesos por SSH
 
 Decidido el 31/12/2026, en curso. El objetivo del usuario es tocar el celular lo menos posible.

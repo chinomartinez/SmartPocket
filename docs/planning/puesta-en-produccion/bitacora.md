@@ -78,6 +78,15 @@ Historia de lo charlado: por qué se decidió cada cosa, qué falló y qué preg
 - **Acceso de Google:** proyecto y app `smartpocket-backup`, creados por el usuario. Para publicarla, Google pidió una página principal y una política de privacidad: se usan el repo y `docs/privacidad.md`, cuyo enlace apunta a `main` y funciona recién al unir la rama. Sin logo, porque exige verificación.
 - **Tailscale no manda mensajes**, y Taildrop no se puede usar desde los scripts con la app de Android.
 
+### 2/1/2027: QA y despliegue desde GitHub
+
+- **¿Por qué QA?** El usuario pide cambios a Claude desde el celular y recibe una rama que no puede probar. La idea es suya: `smartpocket_qa/` en el mismo celular, sin backups y con una copia de la base de PROD.
+- **El usuario elige qué va a QA**, con un botón de GitHub. Se descartó desplegar solas las ramas `claude/...`.
+- **La copia de la base es una opción del botón**, pedida por el usuario: sin copiar, sigue con lo que cargó para probar.
+- **PROD se instala sola al subir un tag**, sin otro OK. Un botón crea el tag cuando no hay PC a mano.
+- **¿Por qué no cambian los scripts de PROD?** Buscan la app como `./SmartPocket.WebApi`, y QA se inicia con su ruta completa, así que no la ven.
+- **¿Por qué el paquete llega por la entrada de `desplegar-qa`?** Una rama no tiene Release, y descargar un artefacto de GitHub exige un token en el celular.
+
 ## Qué falló y cómo se resolvió
 
 - **El botón de SSH no apagaba.** `pgrep -x sshd` no encuentra el proceso cuando se inició con la ruta completa. Se usa `pgrep sshd`.

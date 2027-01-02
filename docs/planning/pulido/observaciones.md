@@ -116,7 +116,32 @@ Objetivo general del usuario: que sea ágil, poner los datos necesarios y acepta
 - **Dispositivo:** ambos (visto en el celular).
 - **Tipo:** error.
 - **Estado:** anotado, sin empezar.
-- **Qué pasa:** al elegir "Personalizado" la página falla.
+- **Qué pasa:** al elegir "Personalizado" se cae la página (confirmado por el usuario).
 - **Qué se espera:** que aparezcan las dos fechas y se pueda elegir el rango.
-- **Causa (por lectura del código, falta reproducirla):** la primera vez no hay un rango guardado. `setPeriod` (`webapp/src/features/transfers/useTransferFilters.ts`) cambia el período sin crear uno, y `getPeriodRange` (`webapp/src/utils/dateHelpers.ts`) lanza un error cuando falta. Como el error corta el render, los campos de fecha no llegan a mostrarse.
+- **Causa (por lectura del código):** la primera vez no hay un rango guardado. `setPeriod` (`webapp/src/features/transfers/useTransferFilters.ts`) cambia el período sin crear uno, y `getPeriodRange` (`webapp/src/utils/dateHelpers.ts`) lanza un error cuando falta. Como el error corta el render, los campos de fecha no llegan a mostrarse.
 - **Arreglo propuesto:** el mismo de Transacciones: al elegir "Personalizado", empezar con el mes actual hasta hoy (`getCurrentMonthToDateRange`).
+
+### 13. Recurrentes: más lugar para Próximos y Reglas, menos para los filtros
+
+- **Pantalla:** Recurrentes, pestañas Próximos y Reglas.
+- **Dispositivo:** ambos (visto en el celular).
+- **Tipo:** rediseño. Relacionado con el punto 11: conviene resolver los filtros de las dos pantallas igual.
+- **Estado:** anotado, sin empezar. Para debatir antes de implementar.
+- **Qué pasa:** los cinco filtros están siempre a la vista (período o estado, tipo, cuenta, categoría y búsqueda). En el celular van uno debajo del otro, antes de la lista.
+- **Qué se espera:** ocultarlos o cambiarlos para que la lista sea lo principal.
+- **Dónde:** `UpcomingFilters.tsx`, `RuleFilterPanel.tsx` y `RecurringFilterFields.tsx` (`webapp/src/features/recurring-transactions/`).
+- **A decidir:** qué filtro queda a la vista en cada pestaña.
+
+### 14. Recurrentes: al volver del detalle de una regla no se vuelve a donde se estaba
+
+- **Pantalla:** detalle de una regla.
+- **Dispositivo:** ambos.
+- **Tipo:** error.
+- **Estado:** anotado, sin empezar. El usuario lo recuerda de antes; falta verlo con datos cargados.
+- **Qué pasa:** al entrar a una regla y volver, no se vuelve al lugar anterior.
+- **Qué se espera:** volver a la misma pestaña, con los mismos filtros y a la misma altura de la lista.
+- **Causas encontradas en el código:**
+  - El enlace a Recurrentes del detalle (`RecurringRuleDetailPage.tsx`) va siempre a `/recurring`, que abre Próximos, aunque se haya entrado desde Reglas.
+  - Los filtros viven en la memoria de cada pestaña (`useRuleFilters.ts`, `useUpcomingFilters.ts`) y se pierden al salir, también con el botón de volver del celular.
+  - Nada en la app guarda la posición de la lista.
+- **Arreglo a evaluar:** filtros en la URL, como la búsqueda y el orden de Transacciones, y que el enlace vuelva a la pantalla anterior.

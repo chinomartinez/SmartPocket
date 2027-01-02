@@ -103,8 +103,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           {/* Footer */}
           <div className="p-6 border-t border-border-subtle">
             <div className="bg-secondary/50 rounded-xl p-4">
-              <p className="text-xs text-text-quaternary mb-2">Version</p>
-              <p className="text-sm font-medium text-foreground">v1.0.0</p>
+              <p className="text-xs text-text-quaternary mb-2">Versión</p>
+              <p className="text-sm font-medium text-foreground">{import.meta.env.VITE_APP_VERSION ?? "desarrollo"}</p>
             </div>
           </div>
         </div>

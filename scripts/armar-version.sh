@@ -15,6 +15,8 @@ trap 'rm -rf "$trabajo"' EXIT
 # La factory de EF exige una connection string, pero armar el bundle no abre ninguna base.
 export ConnectionStrings__SmartPocketContext="Data Source=no-usar.db"
 
+# La webapp muestra este número en el menú lateral.
+export VITE_APP_VERSION="$version"
 (cd "$raiz/webapp" && pnpm run build) > "$trabajo/webapp.log" 2>&1 &
 webapp=$!
 

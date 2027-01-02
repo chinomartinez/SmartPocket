@@ -139,7 +139,7 @@ Decidido el 31/12/2026, sin programar. Cada parte hace una sola cosa:
 
 **Scripts** (31/12/2026):
 
-- **`scripts/armar-version.sh v0.1.0`** arma el paquete en `artifacts/`: app, webapp, bundle, lista de migraciones y suma de control. Tarda unos 50 segundos y pesa 92 MB. Es el que va a usar GitHub Actions.
+- **`scripts/armar-version.sh v0.1.0`** arma el paquete en `artifacts/`: app, webapp, bundle, lista de migraciones y suma de control. Tarda unos 50 segundos y pesa 92 MB. Es el que va a usar GitHub Actions. El menú lateral de la webapp muestra ese número, que le llega en `VITE_APP_VERSION`; en desarrollo dice "desarrollo".
 - **`desplegar`** corre en Termux: detiene e inicia la app y decide si hay que volver atrás. Si se corta la conexión, termina igual. Queda en `~/desplegar.log`.
 - **`instalar.sh`** corre en Debian: paquete, backup, migración, revisiones y cambio de versión.
 - **Simulados en la PC:** despliegue normal, migración que falla, versión que no responde, paquete dañado, saldos que cambian (con y sin `--saldos-cambian`), versión más vieja que la base, versión repetida y versión inválida. En todas las fallas la base quedó idéntica y volvió la versión anterior.
